@@ -25,7 +25,18 @@ Definitions (fixed before looking at the results):
 Only the first alert per site per storm day counts. Storms (days) are the independent
 units: summaries are given per storm and over storms, not over alerts.
 
+Added 2026-11-05 (tasks/plan_test2_replication.md S2, fixed before the new storms were scored):
+  usable issue  an issue time is skipped (and listed) when its own 30 min of context has an
+                archive gap or a blank frame -- e.g. NEA never published 12:50-13:45 SGT on
+                2 Nov. Days without gaps are unchanged.
+  quiet sites   every location that ever raised a geocoded FLOOD_RISK alert (the known
+                sensor sites) that did NOT alert on that storm day. Per storm: how many
+                quiet sites the model warned for at least once over the day's issue times,
+                the share of issue times warned, and whether heavy rain was observed there
+                (a warning where heavy rain fell but no drain alerted is not a forecast error).
+
 Usage:  python scripts/drain_alert_benchmark.py [--seed 7000]   (another seed = a seed-sensitivity re-run)
+        python scripts/drain_alert_benchmark.py --end 2026-11-04T23:55 --out results/test2/drain_alert_benchmark.json
 Output: results/drain_alert_benchmark.json
         (forecasts cached in data/processed/eval_cache/drain_bench_<day>.npz)
 """
@@ -59,16 +70,33 @@ def box_max(a, i, j):
     return a[..., max(i - BOX_R, 0):i + BOX_R + 1, max(j - BOX_R, 0):j + BOX_R + 1].max(axis=(-2, -1))
 
 
-def load_alerts():
+def load_alerts(end=None, all_time=False):
+    """Out-of-sample alerts, first per site per day. all_time=True keeps every date: used
+    only to list the known sensor sites, never to score."""
     ev = pd.read_parquet(ROOT / "data" / "processed" / "flood_eval_dataset.parquet")
     ev = ev[ev.geocoded & ev.message_type.isin(["FLOOD_RISK", "FLASH_FLOOD"])].copy()
     t = pd.to_datetime(ev.event_datetime.astype(str))
     ev["t"] = t.dt.tz_convert(None) if t.dt.tz is not None else t          # stored as UTC
-    ev = ev[ev.t >= pd.Timestamp(SPLIT_TEST_START)].sort_values("t")
+    if not all_time:
+        ev = ev[ev.t >= pd.Timestamp(SPLIT_TEST_START)]
+    if end is not None:
+        ev = ev[ev.t <= pd.Timestamp(end)]
+    ev = ev.sort_values("t", kind="stable")                                # same-minute alerts keep file order
     ev["day"] = (ev.t + SGT).dt.strftime("%Y-%m-%d")
     ev["name"] = ev.location_str.astype(str).str.split("[").str[0].str.split().str.join(" ")
     ev["site"] = list(zip(ev.location_lat_idx.astype(int), ev.location_lon_idx.astype(int)))
     return ev.drop_duplicates(["day", "message_type", "site"])             # first alert per site
+
+
+def usable_issue(da, times, issue, cf):
+    """(kept, dropped) issue times: kept ones have cf contiguous, NaN-free context frames
+    ending at the issue frame."""
+    a = np.searchsorted(times, issue) + 1
+    lo = a.min() - cf
+    block = da.isel(time=slice(lo, a.max())).values
+    ok = np.array([k - cf >= 0 and bool(np.all(np.diff(times[k - cf:k]) == STEP))
+                   and not np.isnan(block[k - cf - lo:k - lo]).any() for k in a])
+    return issue[ok], issue[~ok]
 
 
 def forecasts_for_day(model, da, times, day, issue, seed):
@@ -88,11 +116,11 @@ def forecasts_for_day(model, da, times, day, issue, seed):
     if not all(times[a - 1] == t for a, t in zip(anchors, issue)):
         sys.exit(f"{day}: an issue-time frame is missing from the archive")
     lo = anchors.min() - cf
-    if np.any(np.diff(times[lo:anchors.max()]) != STEP):
-        sys.exit(f"{day}: archive gap inside the forecast span")
+    if any(np.any(np.diff(times[a - cf:a]) != STEP) for a in anchors):
+        sys.exit(f"{day}: archive gap inside a forecast's context (filter with usable_issue)")
     block = da.isel(time=slice(lo, anchors.max())).values.astype(np.float32)
-    if np.isnan(block).any():
-        sys.exit(f"{day}: a context frame is blank (failed scrape)")
+    if any(np.isnan(block[a - cf - lo:a - lo]).any() for a in anchors):
+        sys.exit(f"{day}: a context frame is blank (filter with usable_issue)")
     dev = next(model.parameters()).device
     ens = np.empty((len(anchors), MEMBERS, *block.shape[1:]), np.float16)
     for k, a in enumerate(anchors):
@@ -121,8 +149,14 @@ def first_lead(flags, issue, t_alert):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--seed", type=int, default=7000, help="base random seed of the ensembles")
-    seed = ap.parse_args().seed
-    alerts = load_alerts()
+    ap.add_argument("--end", default=None, help="last alert time, UTC (pins the event list)")
+    ap.add_argument("--out", default=None, help="results JSON, relative to the repo root")
+    args = ap.parse_args()
+    seed = args.seed
+    alerts = load_alerts(args.end)
+    known = load_alerts(args.end, all_time=True)
+    known = known[known.message_type == "FLOOD_RISK"].drop_duplicates("site")
+    sensor_sites = dict(zip(known.site, known["name"]))
     da = xr.open_zarr(ZARR_PATH, consolidated=True)["rain_rate"]
     times = da.time.values.astype("datetime64[m]")
     model = load_model(CKPT, "cuda" if torch.cuda.is_available() else "cpu")
@@ -132,19 +166,25 @@ def main():
 
     test_ens = np.load(TEST_CACHE)["ens"].astype(np.float32)                 # (200, 8, H, W)
 
-    out = {"model": str(CKPT.relative_to(ROOT)), "seed": seed, "definitions": __doc__.split("Definitions")[1].split("Usage")[0].strip(),
-           "alerts": [], "storms": {}}
+    out = {"model": str(CKPT.relative_to(ROOT)), "seed": seed, "end": args.end,
+           "definitions": __doc__.split("Definitions")[1].split("Usage")[0].strip(),
+           "alerts": [], "storms": {}, "skipped_issue_times_utc": {}, "quiet_sites": {}}
     for day, g in alerts.groupby("day"):
         t0 = np.datetime64(g.t.min(), "m") - np.timedelta64(WINDOW, "m")
         t1 = np.datetime64(g.t.max(), "m")
         t0 -= np.timedelta64(int(t0.astype("int64") % 5), "m")              # onto the 5-min grid
         issue = np.arange(t0, t1 + np.timedelta64(1, "m"), STEP)
         issue = issue[np.isin(issue, times)]                                 # frames that exist
+        issue, skipped = usable_issue(da, times, issue, model.data_cfg["context_frames"])
+        if len(skipped):
+            out["skipped_issue_times_utc"][day] = [str(t) for t in skipped]
         ens = forecasts_for_day(model, da, times, day, issue, seed)
         obs_idx = np.searchsorted(times, issue)
         obs = da.isel(time=obs_idx).values.astype(np.float32)                # radar at issue time
-        valid_idx = np.searchsorted(times, issue + valid_after)
+        valid_idx = np.minimum(np.searchsorted(times, issue + valid_after), len(times) - 1)
         valid_obs = da.isel(time=valid_idx).values.astype(np.float32)        # what then happened
+        valid_obs[times[valid_idx] != issue + valid_after] = 0.0             # frame missing: no evidence
+        valid_obs = np.nan_to_num(valid_obs, nan=0.0)
         for _, r in g.iterrows():
             i, j = r.site
             ta = np.datetime64(r.t, "m")
@@ -169,6 +209,25 @@ def main():
                 "heavy_rain_observed_at_site": rained,
                 "background_warning_rate": bg,
             })
+        if (g.message_type == "FLOOD_RISK").any():                           # storm-day false alarms
+            alerted = set(g[g.message_type == "FLOOD_RISK"].site)
+            rows = []
+            for (i, j), name in sensor_sites.items():
+                if (i, j) in alerted:
+                    continue
+                warned = (box_max(ens, i, j) >= HEAVY).mean(1) >= WARN
+                rows.append({"site": name, "issue_share_warned": float(warned.mean()),
+                             "warned": bool(warned.any()),
+                             "heavy_rain_observed": bool((box_max(valid_obs, i, j) >= HEAVY).any())})
+            q = pd.DataFrame(rows)
+            w = q[q.warned]
+            out["quiet_sites"][day] = {
+                "issue_times": int(len(issue)), "quiet_sites": int(len(q)),
+                "warned_at_least_once": int(len(w)),
+                "warned_and_heavy_rain_observed": int(w.heavy_rain_observed.sum()),
+                "warned_no_heavy_rain_observed": int((~w.heavy_rain_observed).sum()),
+                "mean_issue_share_warned": float(q.issue_share_warned.mean()),
+                "sites_warned_without_heavy_rain": w[~w.heavy_rain_observed].site.tolist()}
         del ens
 
     A = pd.DataFrame(out["alerts"])
@@ -197,15 +256,17 @@ def main():
         }
 
     out["caveats"] = [
-        "Three storm days (18, 22, 27 Sep 2026): a small sample; per-alert numbers are not independent.",
+        f"{len(out['storms']['FLOOD_RISK'])} storm days: a small sample; per-alert numbers are not independent.",
+        "Only alerts the standard geocoder resolves are scored; most 'Junction of X and Y' alerts are not.",
         "Warnings are counted in a 2 x 2 km box around the geocoded road name, not the drain sensor itself.",
         "Earliest warning in a 120-min window can come from an earlier, unrelated shower; 'held' shows "
         "whether the warning persisted to the alert.",
         "Forecast issue assumes the radar frame is available immediately; NEA publishes frames a few "
         "minutes late, so real leads are a few minutes shorter.",
     ]
-    path = ROOT / "results" / ("drain_alert_benchmark.json" if seed == 7000
-                               else f"drain_alert_benchmark_seed{seed}.json")
+    path = ROOT / (args.out or ("results/drain_alert_benchmark.json" if seed == 7000
+                                else f"results/drain_alert_benchmark_seed{seed}.json"))
+    path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(out, indent=2, default=float), encoding="utf-8")
     pd.set_option("display.width", 200)
     print(A[["day", "type", "site", "alert_sgt", "model_lead_min", "model_held", "radar_lead_min",
@@ -214,6 +275,8 @@ def main():
         print(kind, json.dumps(out[f"summary_{kind}"]))
         for d, s in out["storms"][kind].items():
             print("  ", d, json.dumps(s))
+    for d, s in out["quiet_sites"].items():
+        print("  quiet sites", d, json.dumps({k: v for k, v in s.items() if k != "sites_warned_without_heavy_rain"}))
     print("->", path)
 
 

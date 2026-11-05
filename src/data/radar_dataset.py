@@ -69,6 +69,11 @@ CROP_RAIN_FRAC = 0.8
 SPLIT_VAL_START = np.datetime64("2026-09-02T06:50")
 SPLIT_TEST_START = np.datetime64("2026-09-14T03:20")
 SPLIT_TEST_END = np.datetime64("2026-09-25T23:55")      # inclusive
+# Second test period (tasks/plan_test2_replication.md, pinned 2026-11-05): the
+# fresh holdout after SPLIT_TEST_END, scored ONCE with frozen models. Not part of
+# train/val/test; after that study it counts as seen.
+SPLIT_TEST2_START = np.datetime64("2026-09-26T00:00")
+SPLIT_TEST2_END = np.datetime64("2026-11-04T23:55")     # inclusive
 
 # One encoded archive per process, shared by every split (see _attach_shared).
 # Keyed on (resolved zarr path, frame count).
@@ -216,7 +221,7 @@ class RadarDataset(Dataset):
     """
     Parameters
     ----------
-    split         : 'train', 'val', or 'test'
+    split         : 'train', 'val', 'test', or 'test2' (second holdout, scoring only)
     context_frames: number of past frames to use as conditioning
     target_offset : how many steps ahead to predict
     zarr_path     : path to radar.zarr (default: data/processed/radar.zarr)
@@ -277,7 +282,10 @@ class RadarDataset(Dataset):
         vs = int(np.searchsorted(times, SPLIT_VAL_START))
         ts = int(np.searchsorted(times, SPLIT_TEST_START))
         te = int(np.searchsorted(times, SPLIT_TEST_END, side="right"))  # exclusive
-        self.split_bounds = {"train": (0, vs), "val": (vs, ts), "test": (ts, te)}
+        t2s = int(np.searchsorted(times, SPLIT_TEST2_START))
+        t2e = int(np.searchsorted(times, SPLIT_TEST2_END, side="right"))
+        self.split_bounds = {"train": (0, vs), "val": (vs, ts), "test": (ts, te),
+                             "test2": (t2s, t2e)}
         lo, hi = self.split_bounds[split]
 
         # Anchor t reads context t-CF..t-1 and TARGET t+target_offset. Keep an

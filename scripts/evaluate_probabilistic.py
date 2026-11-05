@@ -23,6 +23,9 @@ GPU (--from-cache).
 Usage:
     python scripts/evaluate_probabilistic.py --checkpoint checkpoints/nowcaster/ckpt_step_300000.pt
     python scripts/evaluate_probabilistic.py --checkpoint ... --from-cache
+    python scripts/evaluate_probabilistic.py --checkpoint ... --split test2 --n-samples 400
+        (second test period, tasks/plan_test2_replication.md; cache and results carry
+        the split name, so a Test 1 cache can never be read for Test 2)
 """
 
 import argparse
@@ -53,20 +56,43 @@ def km(px: int) -> str:
 
 # ── ensemble generation (cached) ──────────────────────────────────────────────
 
-def generate(model, ds, anchors, members, device, seed0) -> np.ndarray:
-    """(N, M, H, W) float16 mm/hr. Fixed seeds so reruns are identical."""
+def generate(model, ds, anchors, members, device, seed0, partial=None) -> np.ndarray:
+    """(N, M, H, W) float16 mm/hr. Fixed seeds so reruns are identical.
+
+    partial: optional .npz path. Progress is saved there every 25 forecasts and a
+    rerun resumes from it (only if it covers the same anchor times and seed), so a
+    shutdown loses at most 25 forecasts. Deleted once the run completes."""
     out = np.empty((len(anchors), members, *ds.codes.shape[1:]), np.float16)
+    a_times = ds.times[np.array(anchors, dtype=int)].astype("datetime64[m]")
+    done = 0
+    if partial is not None and partial.exists():
+        try:
+            with np.load(partial) as z:            # closed at once: Windows cannot replace an open file
+                if np.array_equal(z["anchor_times"], a_times) and int(z["seed0"]) == seed0:
+                    done = int(z["done"])
+                    out[:done] = z["ens"][:done]
+                    print(f"  resuming at {done}/{len(anchors)} from {partial.name}", flush=True)
+        except (OSError, ValueError, KeyError) as e:     # unreadable: start this block over
+            print(f"  ignoring unreadable {partial.name} ({e})", flush=True)
     t0 = time.time()
     for k, t in enumerate(anchors):
+        if k < done:
+            continue
         torch.manual_seed(seed0 + k)
         with torch.no_grad():
             e = model.ensemble_sample(ds.context_at(t).unsqueeze(0).to(device),
                                       n_members=members, eta=1.0)
         out[k] = ds.denormalise(e.cpu().float()[0, :, 0]).numpy().astype(np.float16)
-        if k % 25 == 0:
+        if (k + 1) % 25 == 0:
             el = time.time() - t0
-            eta = el / (k + 1) * (len(anchors) - k - 1) / 60
-            print(f"  {k}/{len(anchors)}  ~{eta:.0f} min left", flush=True)
+            eta = el / (k + 1 - done) * (len(anchors) - k - 1) / 60
+            print(f"  {k + 1}/{len(anchors)}  ~{eta:.0f} min left", flush=True)
+            if partial is not None and k + 1 < len(anchors):
+                tmp = partial.with_name(partial.stem + ".tmp.npz")   # atomic: a shutdown mid-write
+                np.savez_compressed(tmp, ens=out, anchor_times=a_times, seed0=seed0, done=k + 1)
+                tmp.replace(partial)                                 # never leaves a broken file
+    if partial is not None:
+        partial.unlink(missing_ok=True)
     return out
 
 
@@ -110,6 +136,8 @@ def main():
     ap.add_argument("--members", type=int, default=8)
     ap.add_argument("--out", default=None,  # default: results/probabilistic_eval_lead<N>.json
                     help="Results JSON, relative to the repo root")
+    ap.add_argument("--split", choices=["test", "test2"], default="test",
+                    help="test = pinned test period; test2 = second holdout (scoring only)")
     ap.add_argument("--from-cache", action="store_true",
                     help="Skip generation; fail if the cache is missing")
     args = ap.parse_args()
@@ -119,14 +147,16 @@ def main():
     model = load_model(ckpt, device, args.parameterization)
     global LEAD
     LEAD = model.target_offset
-    ds = RadarDataset("test", target_offset=LEAD, **model.data_cfg)
+    ds = RadarDataset(args.split, target_offset=LEAD, **model.data_cfg)
 
     step = torch.load(ckpt, map_location="cpu", weights_only=True).get("step", "x")
     # Key includes the checkpoint's folder: probes all save as ckpt_step_<N>.pt,
     # so filename + step alone would let one model silently reuse another's
     # cached forecasts.
+    tag = "" if args.split == "test" else f"_{args.split}"   # Test 1 names unchanged
     cache = CACHE_DIR / (f"ens_{ckpt.parent.name}_{ckpt.stem}_s{step}"
-                         f"_n{args.n_samples}_m{args.members}.npz")
+                         f"_n{args.n_samples}_m{args.members}{tag}.npz")
+    part = lambda name: cache.with_name(cache.stem + f".{name}.partial.npz")  # noqa: E731
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
 
     # Anchors spread evenly over the whole test period, not its first hours.
@@ -199,23 +229,26 @@ def main():
                          f"forbids generating the new flood forecasts")
             print(f"Flood-event list changed ({len(z['flood_times'])} -> {len(f_times)}); "
                   f"regenerating flood-event forecasts only")
-            fens = generate(model, ds, f_anchor, args.members, device, seed0=5000)
+            fens = generate(model, ds, f_anchor, args.members, device, seed0=5000,
+                            partial=part("flood"))
             np.savez_compressed(cache, ens=ens, fens=fens,
                                 anchor_times=a_times, flood_times=f_times)
     elif args.from_cache:
         sys.exit(f"--from-cache given but {cache.name} does not exist")
     else:
         print(f"Generating {len(anchors)} test forecasts x {args.members} members...")
-        ens = generate(model, ds, anchors, args.members, device, seed0=1000)
+        ens = generate(model, ds, anchors, args.members, device, seed0=1000,
+                       partial=part("ens"))
         print(f"Generating {len(f_anchor)} flood-event forecasts...")
-        fens = generate(model, ds, f_anchor, args.members, device, seed0=5000)
+        fens = generate(model, ds, f_anchor, args.members, device, seed0=5000,
+                        partial=part("flood"))
         np.savez_compressed(cache, ens=ens, fens=fens,
                             anchor_times=a_times, flood_times=f_times)
         print(f"Cached -> {cache}")
     ens = ens.astype(np.float32)
     fens = fens.astype(np.float32)
 
-    report = {"checkpoint": str(args.checkpoint), "step": step,
+    report = {"checkpoint": str(args.checkpoint), "step": step, "split": args.split,
               "test_period": [str(a_times[0]), str(a_times[-1])],
               "n_samples": len(anchors), "members": args.members,
               "nominal_lead_min": LEAD * 5,
@@ -337,7 +370,9 @@ def main():
 
     # Per-lead default: one shared file let the three lead models overwrite
     # each other's results.
-    out = ROOT / (args.out or f"results/probabilistic_eval_lead{LEAD * 5}.json")
+    default = (f"results/probabilistic_eval_lead{LEAD * 5}.json" if args.split == "test"
+               else f"results/{args.split}/probabilistic_eval_lead{LEAD * 5}.json")
+    out = ROOT / (args.out or default)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(report, indent=2, default=float), encoding="utf-8")
     print(f"\nSaved -> {out}")
