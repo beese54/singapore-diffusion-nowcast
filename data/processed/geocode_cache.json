@@ -785,5 +785,77 @@
     "method": "onemap",
     "simplified": "upper paya lebar road",
     "matched_name": "UPPER PAYA LEBAR ROAD"
+  },
+  "Punggol Way (slip road to TPE) [14:39 hours]": {
+    "lat": 1.414553,
+    "lon": 103.908235,
+    "lat_idx": 16,
+    "lon_idx": 131,
+    "method": "onemap",
+    "simplified": "punggol way",
+    "matched_name": "84 PUNGGOL WAY -  COCOA PODS BY THE COCOA TREES PUNGGOL COAST MALL"
+  },
+  "Riverside Road [14:45 hours]": {
+    "lat": 1.443579,
+    "lon": 103.781003,
+    "lat_idx": 5,
+    "lon_idx": 82,
+    "method": "onemap",
+    "simplified": "riverside road",
+    "matched_name": "RIVERSIDE ROAD"
+  },
+  "Mackenzie Rd (near Bt Timah Rd) [12:13 hours]": {
+    "lat": 1.305824,
+    "lon": 103.84807,
+    "lat_idx": 58,
+    "lon_idx": 108,
+    "method": "onemap",
+    "simplified": "mackenzie road",
+    "matched_name": "MACKENZIE ROAD"
+  },
+  "Bencoolen St [15:00 hours]": {
+    "lat": 1.30015,
+    "lon": 103.851388,
+    "lat_idx": 60,
+    "lon_idx": 109,
+    "method": "onemap",
+    "simplified": "bencoolen street",
+    "matched_name": "BENCOOLEN STREET"
+  },
+  "Junction of Balmoral Road and Stevens Road [14:55hours]": {
+    "lat": null,
+    "lon": null,
+    "method": "unresolved",
+    "simplified": "junction of balmoral road and stevens road",
+    "matched_name": null,
+    "note": "OneMap returned no in-SG match; edit this entry by hand"
+  },
+  "Junction of West Coast Rd and West Coast Way (near Japanese Kindergarten)": {
+    "lat": 1.313835,
+    "lon": 103.754469,
+    "method": "manual",
+    "simplified": "junction of west coast road and west coast way",
+    "matched_name": "JAPANESE KINDERGARTEN",
+    "note": "Hand-fixed 2026-11-10: placed on the landmark PUB named (Japanese Kindergarten, 251 West Coast Rd, OneMap), ~240 m from the West Coast Way point",
+    "lat_idx": 55,
+    "lon_idx": 72
+  },
+  "Mackenzie Rd (near Bt Timah Rd) [14:52 hours]": {
+    "lat": 1.305824,
+    "lon": 103.84807,
+    "lat_idx": 58,
+    "lon_idx": 108,
+    "method": "onemap",
+    "simplified": "mackenzie road",
+    "matched_name": "MACKENZIE ROAD"
+  },
+  "West Coast Way": {
+    "lat": 1.315745,
+    "lon": 103.755751,
+    "lat_idx": 54,
+    "lon_idx": 73,
+    "method": "onemap",
+    "simplified": "west coast way",
+    "matched_name": "WEST COAST WAY"
   }
 }

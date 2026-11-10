@@ -21,6 +21,11 @@
 - [x] Notebook 02 §7, RESULTS §4, dashboard explorer (third case, with a note)
 - [ ] Add the 30 Sep events to the §3 / §3b scored tables at the next scripted re-run (Apr 2027)
 
+### New event — 10 Nov 2026 flash flood (West Coast Rd / West Coast Way, 14:35 SGT)
+- [x] Labels synced by hand 2026-11-10 (after the 09:00 task), radar preprocessed, flood_eval_dataset rebuilt: flood events 108/108 matched. Geocode hand-fixed to the landmark PUB named (Japanese Kindergarten, 251 West Coast Rd), cell (55,72). Not a PUB flood-prone site
+- [x] Observed (7x7 box): dry to 13:45 SGT (box max <= 4 mm/hr), 13.7 at 13:50, then **cell 44-61 mm/hr 13:55-14:20** (box max 85), over by 14:30. Flood reported 14:35, ~15 min after the rain eased. Same afternoon: flood-risk alerts at West Coast Way 14:25, Mackenzie Rd 14:52, Bencoolen St 15:00
+- [ ] Optional: `case_study_forecasts.py --start 2026-11-10T05:00 --end 2026-11-10T06:40 --name 10nov` x3 leads (very sudden onset, like 30 Sep: expect a late or missed flag), then notebook 02 §7 / RESULTS §4 / dashboard `CASES`
+
 ### D. Heavy-rain data
 - [x] D1a Probe NEA 240 km product: 5-min, 480x480 RGBA PNG ~45 KB, **served ~30 days back** (70 km: ~7 d). ~13 MB/day.
 - [x] D1b `scrape_radar.py --product 240km` -> `data/raw/radar_240km/` (70 km default unchanged)
