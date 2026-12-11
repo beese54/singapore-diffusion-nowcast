@@ -44,7 +44,11 @@ Read these before using any result from this repository.
 11. **Locations are points.** Road names are geocoded to one point (junctions to the first road
     named); PUB's flood-prone list is names, not areas.
 12. **Radar is a proxy for rain at the ground.** It is NEA's colour-coded product at 33 intensity
-    levels, capped at 100 mm/hr; there is no gauge calibration yet.
+    levels, capped at 100 mm/hr; there is no gauge calibration yet. A partial comparison with rain
+    gauges (22 May – 27 Sep) puts 30-min radar totals at a median of 0.34 of the gauge total; this is
+    not final. No frame in the archive is free of wet pixels: a typical frame carries about 70
+    isolated ones, which look like non-rain echo and have not yet been checked against gauges
+    (`results/data_audit.json`).
 13. **Data cannot be redistributed.** The radar archive is built from NEA images that NEA keeps for
     about 7 days (70 km) or 30 days (240 km) and does not license for redistribution, so it is not
     published. The scripts rebuild it only for dates within NEA's retention window — **past data

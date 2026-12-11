@@ -26,6 +26,23 @@
 - [x] Observed (7x7 box): dry to 13:45 SGT (box max <= 4 mm/hr), 13.7 at 13:50, then **cell 44-61 mm/hr 13:55-14:20** (box max 85), over by 14:30. Flood reported 14:35, ~15 min after the rain eased. Same afternoon: flood-risk alerts at West Coast Way 14:25, Mackenzie Rd 14:52, Bencoolen St 15:00
 - [ ] Optional: `case_study_forecasts.py --start 2026-11-10T05:00 --end 2026-11-10T06:40 --name 10nov` x3 leads (very sudden onset, like 30 Sep: expect a late or missed flag), then notebook 02 §7 / RESULTS §4 / dashboard `CASES`
 
+### New event — 1 Dec 2026 flash flood (junction of Pesawat Drive and Jurong Port Road, 16:03 SGT)
+- [ ] In the labels (found by the 11 Dec audit) but not yet written up: check the geocode by hand (junction), note the observed rain, commit the pending `geocode_cache.json` entries. Optional case study as for 10 Nov
+
+### H. Data-collection audit (2026-12-11) — `tasks/data_audit.md`
+> Read-only audit, findings and numbers in `tasks/data_audit.md` / `results/data_audit.json`
+> (`python scripts/audit_collection.py`). **The changes below are proposals: none is approved yet.**
+> Healthy: 70 km 95.8% of slots, 240 km 99.9%, zarr in step, the 10 Dec laptop-off gap refilled itself.
+> Found: radar ~1/3 of gauge rain (partial data); no frame is ever dry (isolated wet pixels, 4 hotspots);
+> 7 flash-flood reports on 5 days; no fetch log; one laptop.
+- [ ] H1 Second independent radar collector + offline copy of the raw PNGs (check the OneDrive copy first)
+- [ ] H2 Fetch log in `scrape_radar.py`: fetch time, size, SHA-256, never-published slots
+- [ ] H3 = F3: does PUB publish live drain water levels? (`app.pub.gov.sg` did not resolve on 11 Dec)
+- [ ] H4 After §G S0: calibrate the 33 radar colours against gauges, per radar colour (Pattern L)
+- [ ] H5 Noise mask as a derived layer, after checking isolated pixels and the 4 hotspots against gauges
+- [ ] H6 Sensor alerts as the main label: PUB sensor-location layer (data.gov.sg collection 1541), alert end times, quiet sensor sites as negatives
+- [ ] H7 Mid-Jan check-in: re-run `scripts/audit_collection.py`; re-probe lightning history depth
+
 ### D. Heavy-rain data
 - [x] D1a Probe NEA 240 km product: 5-min, 480x480 RGBA PNG ~45 KB, **served ~30 days back** (70 km: ~7 d). ~13 MB/day.
 - [x] D1b `scrape_radar.py --product 240km` -> `data/raw/radar_240km/` (70 km default unchanged)

@@ -1,0 +1,465 @@
+{
+  "definitions": "(fixed here, so a later run is comparable):\n  slot        one 5-min time step. Coverage = PNGs on disk / slots between the first and last PNG\n  gap         two consecutive PNGs more than 5 min apart\n  wet pixel   rain_rate > 0 (the lowest of NEA's 33 levels is 0.5 mm/hr)\n  heavy frame a frame with >= 50 px (~4 km2 at 0.29 km/px) at or above the threshold\n  storm day   an SGT day with >= 3 frames that have >= 50 px at >= 30 mm/hr\n  speckle     wet pixels in 8-connected groups of <= 3 px, in 1,500 frames drawn with seed 0\n  hotspot     a pixel that is wet in more than 3x the median pixel's share of frames\n  flood day   an SGT day with at least one FLASH_FLOOD report (several reports, one storm)",
+  "run_utc": "2026-12-11T04:09Z",
+  "radar_70km": {
+    "first_utc": "2026-05-22T01:55:00",
+    "last_utc": "2026-12-11T03:50:00",
+    "slots": 58488,
+    "present": 56020,
+    "coverage": 0.9578033100807003,
+    "per_month": {
+      "2026-05": {
+        "frames": 1316,
+        "days": 10,
+        "days_ge_280": 3,
+        "days_lt_240": 7,
+        "min_per_day": 8
+      },
+      "2026-06": {
+        "frames": 7904,
+        "days": 29,
+        "days_ge_280": 22,
+        "days_lt_240": 4,
+        "min_per_day": 171
+      },
+      "2026-07": {
+        "frames": 8792,
+        "days": 31,
+        "days_ge_280": 28,
+        "days_lt_240": 1,
+        "min_per_day": 228
+      },
+      "2026-08": {
+        "frames": 8898,
+        "days": 31,
+        "days_ge_280": 30,
+        "days_lt_240": 0,
+        "min_per_day": 278
+      },
+      "2026-09": {
+        "frames": 8629,
+        "days": 30,
+        "days_ge_280": 30,
+        "days_lt_240": 0,
+        "min_per_day": 285
+      },
+      "2026-10": {
+        "frames": 8927,
+        "days": 31,
+        "days_ge_280": 31,
+        "days_lt_240": 0,
+        "min_per_day": 287
+      },
+      "2026-11": {
+        "frames": 8627,
+        "days": 30,
+        "days_ge_280": 29,
+        "days_lt_240": 0,
+        "min_per_day": 276
+      },
+      "2026-12": {
+        "frames": 2927,
+        "days": 11,
+        "days_ge_280": 10,
+        "days_lt_240": 1,
+        "min_per_day": 47
+      }
+    },
+    "gaps": 338,
+    "gaps_ge_30min": 63,
+    "gaps_ge_3h": [
+      {
+        "from_utc": "2026-05-22T03:45:00",
+        "to_utc": "2026-05-22T08:30:00",
+        "hours": 4.8
+      },
+      {
+        "from_utc": "2026-05-22T09:30:00",
+        "to_utc": "2026-05-22T20:25:00",
+        "hours": 10.9
+      },
+      {
+        "from_utc": "2026-05-22T20:25:00",
+        "to_utc": "2026-05-23T02:10:00",
+        "hours": 5.8
+      },
+      {
+        "from_utc": "2026-05-23T06:25:00",
+        "to_utc": "2026-05-23T10:30:00",
+        "hours": 4.1
+      },
+      {
+        "from_utc": "2026-05-23T11:50:00",
+        "to_utc": "2026-05-23T21:20:00",
+        "hours": 9.5
+      },
+      {
+        "from_utc": "2026-05-23T21:20:00",
+        "to_utc": "2026-05-24T03:45:00",
+        "hours": 6.4
+      },
+      {
+        "from_utc": "2026-05-24T07:50:00",
+        "to_utc": "2026-05-24T10:55:00",
+        "hours": 3.1
+      },
+      {
+        "from_utc": "2026-05-24T13:05:00",
+        "to_utc": "2026-05-24T17:45:00",
+        "hours": 4.7
+      },
+      {
+        "from_utc": "2026-05-24T17:45:00",
+        "to_utc": "2026-05-25T02:00:00",
+        "hours": 8.2
+      },
+      {
+        "from_utc": "2026-05-25T08:30:00",
+        "to_utc": "2026-05-25T11:45:00",
+        "hours": 3.2
+      },
+      {
+        "from_utc": "2026-05-25T13:15:00",
+        "to_utc": "2026-05-25T18:15:00",
+        "hours": 5.0
+      },
+      {
+        "from_utc": "2026-05-25T18:15:00",
+        "to_utc": "2026-05-25T22:05:00",
+        "hours": 3.8
+      },
+      {
+        "from_utc": "2026-05-26T03:15:00",
+        "to_utc": "2026-05-26T06:25:00",
+        "hours": 3.2
+      },
+      {
+        "from_utc": "2026-05-28T12:10:00",
+        "to_utc": "2026-05-28T16:40:00",
+        "hours": 4.5
+      },
+      {
+        "from_utc": "2026-06-14T23:55:00",
+        "to_utc": "2026-06-15T09:30:00",
+        "hours": 9.6
+      },
+      {
+        "from_utc": "2026-06-21T05:40:00",
+        "to_utc": "2026-06-21T11:15:00",
+        "hours": 5.6
+      },
+      {
+        "from_utc": "2026-06-28T15:10:00",
+        "to_utc": "2026-06-30T03:20:00",
+        "hours": 36.2
+      },
+      {
+        "from_utc": "2026-07-07T04:10:00",
+        "to_utc": "2026-07-07T09:00:00",
+        "hours": 4.8
+      }
+    ]
+  },
+  "radar_240km": {
+    "first_utc": "2026-08-27T16:00:00",
+    "last_utc": "2026-12-11T03:55:00",
+    "slots": 30384,
+    "present": 30344,
+    "coverage": 0.9986835176408636,
+    "per_month": {
+      "2026-08": {
+        "frames": 1247,
+        "days": 5,
+        "days_ge_280": 4,
+        "days_lt_240": 1,
+        "min_per_day": 96
+      },
+      "2026-09": {
+        "frames": 8619,
+        "days": 30,
+        "days_ge_280": 30,
+        "days_lt_240": 0,
+        "min_per_day": 284
+      },
+      "2026-10": {
+        "frames": 8923,
+        "days": 31,
+        "days_ge_280": 31,
+        "days_lt_240": 0,
+        "min_per_day": 287
+      },
+      "2026-11": {
+        "frames": 8627,
+        "days": 30,
+        "days_ge_280": 29,
+        "days_lt_240": 0,
+        "min_per_day": 276
+      },
+      "2026-12": {
+        "frames": 2928,
+        "days": 11,
+        "days_ge_280": 10,
+        "days_lt_240": 1,
+        "min_per_day": 48
+      }
+    },
+    "gaps": 26,
+    "gaps_ge_30min": 1,
+    "gaps_ge_3h": []
+  },
+  "radar_content_70km": {
+    "zarr": {
+      "frames": 56020,
+      "first_utc": "2026-05-22 01:55:00",
+      "last_utc": "2026-12-11 03:50:00",
+      "strictly_increasing": true,
+      "all_nan_frames": 0,
+      "frames_with_no_wet_pixel": 0,
+      "minutes_behind_last_png": 0
+    },
+    "wet_px_per_frame": {
+      "grid_px": 26040,
+      "p1": 22.0,
+      "p10": 44.0,
+      "p50": 187.0,
+      "p90": 2167.0,
+      "p99": 12708.809999999998
+    },
+    "per_month_sgt": {
+      "2026-05": {
+        "frames": 1220,
+        "frames_ge10": 151,
+        "frames_ge30": 110,
+        "frames_ge60": 29,
+        "frames_with_px_at_cap": 21,
+        "storm_days": 6
+      },
+      "2026-06": {
+        "frames": 7909,
+        "frames_ge10": 866,
+        "frames_ge30": 405,
+        "frames_ge60": 35,
+        "frames_with_px_at_cap": 110,
+        "storm_days": 17
+      },
+      "2026-07": {
+        "frames": 8789,
+        "frames_ge10": 1433,
+        "frames_ge30": 605,
+        "frames_ge60": 98,
+        "frames_with_px_at_cap": 163,
+        "storm_days": 27
+      },
+      "2026-08": {
+        "frames": 8896,
+        "frames_ge10": 527,
+        "frames_ge30": 303,
+        "frames_ge60": 88,
+        "frames_with_px_at_cap": 162,
+        "storm_days": 13
+      },
+      "2026-09": {
+        "frames": 8629,
+        "frames_ge10": 767,
+        "frames_ge30": 487,
+        "frames_ge60": 207,
+        "frames_with_px_at_cap": 239,
+        "storm_days": 16
+      },
+      "2026-10": {
+        "frames": 8927,
+        "frames_ge10": 790,
+        "frames_ge30": 430,
+        "frames_ge60": 162,
+        "frames_with_px_at_cap": 167,
+        "storm_days": 18
+      },
+      "2026-11": {
+        "frames": 8627,
+        "frames_ge10": 1397,
+        "frames_ge30": 785,
+        "frames_ge60": 240,
+        "frames_with_px_at_cap": 175,
+        "storm_days": 28
+      },
+      "2026-12": {
+        "frames": 3023,
+        "frames_ge10": 522,
+        "frames_ge30": 294,
+        "frames_ge60": 106,
+        "frames_with_px_at_cap": 69,
+        "storm_days": 10
+      }
+    },
+    "heavy_frames_ge30_by_sgt_hour": {
+      "0": 17,
+      "1": 23,
+      "2": 26,
+      "3": 22,
+      "4": 42,
+      "5": 55,
+      "6": 99,
+      "7": 143,
+      "8": 181,
+      "9": 148,
+      "10": 179,
+      "11": 192,
+      "12": 256,
+      "13": 326,
+      "14": 406,
+      "15": 328,
+      "16": 342,
+      "17": 259,
+      "18": 163,
+      "19": 95,
+      "20": 54,
+      "21": 35,
+      "22": 16,
+      "23": 12
+    },
+    "speckle": {
+      "frames_sampled": 1500,
+      "seed": 0,
+      "max_group_px": 3,
+      "px_per_frame_p10_p50_p90": [
+        29.0,
+        71.0,
+        213.0
+      ],
+      "share_of_all_wet_px": 0.1011914283636817,
+      "median_share_of_a_frames_wet_px": 0.5513722730471499,
+      "mm_hr_p50_p90_p99": [
+        0.8199999928474426,
+        2.2200000286102295,
+        7.070000171661377
+      ],
+      "share_ge10_mm_hr": 0.005330979216708753,
+      "frames_with_speckle_px_ge10": 0.344
+    },
+    "hotspots": {
+      "median_pixel_wet_share": 0.03468404141378079,
+      "pixels_above_3x_median": 4,
+      "top": [
+        {
+          "row": 40,
+          "col": 144,
+          "lat": 1.3518,
+          "lon": 103.9412,
+          "wet_share": 0.1687
+        },
+        {
+          "row": 70,
+          "col": 107,
+          "lat": 1.2738,
+          "lon": 103.8449,
+          "wet_share": 0.1481
+        },
+        {
+          "row": 43,
+          "col": 140,
+          "lat": 1.344,
+          "lon": 103.9308,
+          "wet_share": 0.1327
+        },
+        {
+          "row": 18,
+          "col": 124,
+          "lat": 1.4091,
+          "lon": 103.8892,
+          "wet_share": 0.1169
+        }
+      ]
+    }
+  },
+  "gauges": {
+    "days_on_disk": 132,
+    "first": "20260522",
+    "last": "20260930"
+  },
+  "flood_labels": {
+    "messages": 259,
+    "last_message_sgt": "2026-12-10 14:19:00",
+    "by_type": {
+      "FLOOD_RISK": 135,
+      "RAIN_WARNING": 110,
+      "FLASH_FLOOD": 7,
+      "OTHER": 7
+    },
+    "by_month_sgt": {
+      "2026-05": {
+        "RAIN_WARNING": 6
+      },
+      "2026-06": {
+        "FLOOD_RISK": 11,
+        "RAIN_WARNING": 11
+      },
+      "2026-07": {
+        "FLOOD_RISK": 13,
+        "RAIN_WARNING": 11
+      },
+      "2026-08": {
+        "FLOOD_RISK": 1,
+        "RAIN_WARNING": 8
+      },
+      "2026-09": {
+        "FLASH_FLOOD": 5,
+        "FLOOD_RISK": 49,
+        "OTHER": 5,
+        "RAIN_WARNING": 19
+      },
+      "2026-10": {
+        "FLOOD_RISK": 8,
+        "RAIN_WARNING": 19
+      },
+      "2026-11": {
+        "FLASH_FLOOD": 1,
+        "FLOOD_RISK": 41,
+        "OTHER": 1,
+        "RAIN_WARNING": 25
+      },
+      "2026-12": {
+        "FLASH_FLOOD": 1,
+        "FLOOD_RISK": 12,
+        "OTHER": 1,
+        "RAIN_WARNING": 11
+      }
+    },
+    "flash_flood_reports": [
+      {
+        "sgt": "2026-09-22 17:11:00",
+        "where": "King's Road (from Prince Road to Lutheran Road)"
+      },
+      {
+        "sgt": "2026-09-22 17:15:00",
+        "where": "Coronation Road (from Prince Road to Bukit Timah Road)"
+      },
+      {
+        "sgt": "2026-09-27 11:57:00",
+        "where": "Junction of Neo Pee Teck Lane and Pasir Panjang Road"
+      },
+      {
+        "sgt": "2026-09-30 15:13:00",
+        "where": "Riverside Road"
+      },
+      {
+        "sgt": "2026-09-30 15:38:00",
+        "where": "Neo Tiew Road (near Neo Tiew Harvest Link)"
+      },
+      {
+        "sgt": "2026-11-10 14:35:00",
+        "where": "Junction of West Coast Rd and West Coast Way (near Japanese Kindergarten)"
+      },
+      {
+        "sgt": "2026-12-01 16:03:00",
+        "where": "junction of Pesawat Drive and Jurong Port Road"
+      }
+    ],
+    "flash_flood_days": [
+      "2026-09-22",
+      "2026-09-27",
+      "2026-09-30",
+      "2026-11-10",
+      "2026-12-01"
+    ]
+  }
+}
