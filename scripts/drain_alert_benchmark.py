@@ -35,6 +35,13 @@ Added 2026-11-05 (tasks/plan_test2_replication.md S2, fixed before the new storm
                 the share of issue times warned, and whether heavy rain was observed there
                 (a warning where heavy rain fell but no drain alerted is not a forecast error).
 
+Added 2026-12-15 (plan amendment 4, fixed before the new storms were scored):
+  extrapolation warns  DIS optical-flow extrapolation (src/data/motion.motion_forecast, frames at
+                issue -15 min and issue time) moved 35 min ahead has >= 10 mm/hr in the site box.
+                Lead, held and quiet-site counts are computed exactly as for the model.
+  warned >= 30 min ahead  the method warned at some usable issue time from alert -120 min to
+                alert -30 min, i.e. its lead is >= 30 min.
+
 Usage:  python scripts/drain_alert_benchmark.py [--seed 7000]   (another seed = a seed-sensitivity re-run)
         python scripts/drain_alert_benchmark.py --end 2026-11-04T23:55 --out results/test2/drain_alert_benchmark.json
 Output: results/drain_alert_benchmark.json
@@ -55,6 +62,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
 from evaluate import load_model  # noqa: E402
+from src.data.motion import FLOW_GAP_FRAMES, motion_forecast  # noqa: E402
 from src.data.radar_dataset import (SPLIT_TEST_START, ZARR_PATH,  # noqa: E402
                                     build_context, denormalise_rain, load_stats)
 
@@ -62,6 +70,7 @@ CKPT = ROOT / "checkpoints" / "nowcaster" / "ckpt_step_300000.pt"
 TEST_CACHE = ROOT / "data" / "processed" / "eval_cache" / "ens_nowcaster_ckpt_step_300000_s300000_n200_m8.npz"
 CACHE = ROOT / "data" / "processed" / "eval_cache"
 BOX_R, HEAVY, WARN, WINDOW, MEMBERS = 3, 10.0, 0.25, 120, 8
+AHEAD = 30                                                      # minutes: the user's warning goal
 SGT = pd.Timedelta(hours=8)
 STEP = np.timedelta64(5, "m")
 
@@ -131,7 +140,9 @@ def forecasts_for_day(model, da, times, day, issue, seed):
             e = model.ensemble_sample(torch.from_numpy(ctx).unsqueeze(0).to(dev),
                                       n_members=MEMBERS, eta=1.0)
         ens[k] = denormalise_rain(e.cpu().float()[0, :, 0], log_max).numpy()
-    np.savez_compressed(cache, ens=ens, issue=issue, lead_steps=off)
+    tmp = cache.with_name(cache.stem + ".tmp.npz")                      # atomic: a stop mid-write
+    np.savez_compressed(tmp, ens=ens, issue=issue, lead_steps=off)       # never leaves a broken cache
+    tmp.replace(cache)
     print(f"  {day}: {len(issue)} forecasts cached")
     return ens.astype(np.float32)
 
@@ -185,6 +196,12 @@ def main():
         valid_obs = da.isel(time=valid_idx).values.astype(np.float32)        # what then happened
         valid_obs[times[valid_idx] != issue + valid_after] = 0.0             # frame missing: no evidence
         valid_obs = np.nan_to_num(valid_obs, nan=0.0)
+        lo = obs_idx.min() - FLOW_GAP_FRAMES                                 # usable_issue: contiguous, NaN-free
+        block = da.isel(time=slice(lo, obs_idx.max() + 1)).values.astype(np.float32)
+        assert np.all(times[obs_idx - FLOW_GAP_FRAMES] == issue - FLOW_GAP_FRAMES * STEP)
+        ex_min = int(valid_after / np.timedelta64(1, "m"))
+        dex = np.stack([motion_forecast(block[k - FLOW_GAP_FRAMES - lo:k + 1 - lo], ex_min)
+                        for k in obs_idx])                                   # extrapolation, valid with the model
         for _, r in g.iterrows():
             i, j = r.site
             ta = np.datetime64(r.t, "m")
@@ -194,6 +211,8 @@ def main():
             radar_flags = box_max(obs[win], i, j) >= HEAVY
             m_lead, held = first_lead(model_flags, issue[win], ta)
             r_lead, _ = first_lead(radar_flags, issue[win], ta)
+            extrap_flags = box_max(dex[win], i, j) >= HEAVY
+            e_lead, e_held = first_lead(extrap_flags, issue[win], ta)
             bg = float(((box_max(test_ens, i, j) >= HEAVY).mean(1) >= WARN).mean())
             # did heavy rain actually reach the site box within the window (valid times)?
             rained = bool((box_max(valid_obs[win], i, j) >= HEAVY).any())
@@ -204,6 +223,10 @@ def main():
                                             if m_lead is not None else None),
                 "model_lead_min": m_lead, "model_held": held,
                 "radar_lead_min": r_lead,
+                "extrap_lead_min": e_lead, "extrap_held": e_held,
+                "model_ahead_30": m_lead is not None and m_lead >= AHEAD,
+                "radar_ahead_30": r_lead is not None and r_lead >= AHEAD,
+                "extrap_ahead_30": e_lead is not None and e_lead >= AHEAD,
                 "head_start_min": (m_lead - (r_lead or 0)) if m_lead is not None else None,
                 "max_member_share": float(p.max()),
                 "heavy_rain_observed_at_site": rained,
@@ -216,8 +239,11 @@ def main():
                 if (i, j) in alerted:
                     continue
                 warned = (box_max(ens, i, j) >= HEAVY).mean(1) >= WARN
+                ewarned = box_max(dex, i, j) >= HEAVY
                 rows.append({"site": name, "issue_share_warned": float(warned.mean()),
                              "warned": bool(warned.any()),
+                             "extrap_issue_share_warned": float(ewarned.mean()),
+                             "extrap_warned": bool(ewarned.any()),
                              "heavy_rain_observed": bool((box_max(valid_obs, i, j) >= HEAVY).any())})
             q = pd.DataFrame(rows)
             w = q[q.warned]
@@ -227,8 +253,11 @@ def main():
                 "warned_and_heavy_rain_observed": int(w.heavy_rain_observed.sum()),
                 "warned_no_heavy_rain_observed": int((~w.heavy_rain_observed).sum()),
                 "mean_issue_share_warned": float(q.issue_share_warned.mean()),
-                "sites_warned_without_heavy_rain": w[~w.heavy_rain_observed].site.tolist()}
-        del ens
+                "sites_warned_without_heavy_rain": w[~w.heavy_rain_observed].site.tolist(),
+                "extrap_warned_at_least_once": int(q.extrap_warned.sum()),
+                "extrap_warned_no_heavy_rain_observed": int((q.extrap_warned & ~q.heavy_rain_observed).sum()),
+                "extrap_mean_issue_share_warned": float(q.extrap_issue_share_warned.mean())}
+        del ens, dex
 
     A = pd.DataFrame(out["alerts"])
     for kind in ("FLOOD_RISK", "FLASH_FLOOD"):
@@ -253,6 +282,11 @@ def main():
             "median_radar_lead_min": float(a.radar_lead_min.median()) if a.radar_lead_min.notna().any() else None,
             "storms_with_positive_median_head_start": sum(
                 1 for s in per.values() if (s["median_head_start_min"] or 0) > 0),
+            "extrap_warned_sites": int(a.extrap_lead_min.notna().sum()),
+            "median_extrap_lead_min": (float(a.extrap_lead_min.median())
+                                       if a.extrap_lead_min.notna().any() else None),
+            "ahead_30_model": int(a.model_ahead_30.sum()), "ahead_30_radar": int(a.radar_ahead_30.sum()),
+            "ahead_30_extrap": int(a.extrap_ahead_30.sum()),
         }
 
     out["caveats"] = [
@@ -270,7 +304,7 @@ def main():
     path.write_text(json.dumps(out, indent=2, default=float), encoding="utf-8")
     pd.set_option("display.width", 200)
     print(A[["day", "type", "site", "alert_sgt", "model_lead_min", "model_held", "radar_lead_min",
-             "head_start_min", "background_warning_rate"]].to_string(index=False))
+             "extrap_lead_min", "head_start_min", "background_warning_rate"]].to_string(index=False))
     for kind in ("FLOOD_RISK", "FLASH_FLOOD"):
         print(kind, json.dumps(out[f"summary_{kind}"]))
         for d, s in out["storms"][kind].items():

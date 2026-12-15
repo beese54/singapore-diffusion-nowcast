@@ -78,6 +78,32 @@ The outcome is reported whichever way it falls. **A "does not hold" changes the 
    "Junction of X and Y" alerts usually stay unresolved, including 4 of the 11 on 2 Nov. The count is reported.
    Geocoding junctions would also change the 27 Sep site list, so it is a separate, optional sensitivity check.
 
+4. **The drain-alert question and an extrapolation baseline (2026-12-15, proposed; no drain-alert result on the
+   new storms has been looked at).** The user's goal is stated as: *can the 30-min model warn at least 30 minutes
+   before a PUB drain sensor alerts?* §3b only compared the model with watching the radar. Added to
+   `drain_alert_benchmark.py`, all with the existing site box, window, alert list and quiet sites:
+   - **Extrapolation warns** = DIS extrapolation (`src/data/motion.motion_forecast`, frames at issue −15 min and
+     issue time, the inputs `hybrid_warning.py` uses) moved 35 min ahead has ≥ 10 mm/hr in the 7 × 7 px site box.
+     Its lead, "held" and quiet-site counts are computed exactly as the model's.
+   - **Warned ≥ 30 min ahead** = the method warned at some usable issue time from alert −120 min to alert −30 min.
+   - **Storms scored:** primary = storm days 30 Sep – 4 Nov (not yet looked at). 18, 22 and 27 Sep are reported
+     beside them as already seen. Storm days are the unit: CIs bootstrap over days (2,000 resamples), both seeds
+     reported, verdicts read on seed 7000 and must point the same way on seed 8000.
+
+   | # | Question | Holds if (primary storms) |
+   |---|---|---|
+   | D1 | The model warns ≥ 30 min before most drain alerts | Share of alerts warned ≥ 30 min ahead ≥ 0.67 and its CI lower bound ≥ 0.5 |
+   | D2 | It warns earlier than watching the radar | Share ≥ 30 min ahead: model − radar, CI > 0 |
+   | D3 | It beats plain extrapolation | Share ≥ 30 min ahead: model − extrapolation, CI > 0, **and** the model's quiet-site warnings without heavy rain observed are not more frequent than extrapolation's |
+   | D4 | Its warnings are specific enough to act on | Reported, not a verdict: per storm, quiet sensor sites warned without heavy rain observed, model and extrapolation side by side |
+
+   If D3 does not hold, extrapolation is reported as the simpler warning that does the same job, as at 60 min.
+
+5. **Optional extension, needs the user's go: Test 2b drain alerts, 5 Nov – 14 Dec.** Eleven more storm days with
+   drain alerts (6 Nov – 11 Dec). About 24 of those alerts (29 Nov – 11 Dec) are not geocoded yet; each needs the
+   hand check of S2 before scoring. Same definitions as amendment 4; scored as its own block, not pooled until both
+   blocks are read. GPU cost about 1 h more.
+
 ## Steps
 
 **S0 — Gauges (CPU, ~2 h download, resumable per day).**
