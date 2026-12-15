@@ -1,0 +1,317 @@
+{
+  "checkpoint": "checkpoints/nowcaster/lead60_warm/ckpt_step_100000.pt",
+  "step": 100000,
+  "split": "test2",
+  "test_period": [
+    "2026-09-26T00:00",
+    "2026-11-04T22:55"
+  ],
+  "n_samples": 400,
+  "members": 8,
+  "nominal_lead_min": 60,
+  "lead_min_from_last_frame": 65,
+  "pixel_km": 0.29,
+  "A_fss": {
+    "0.5": {
+      "persistence": {
+        "6.1 km": 0.5713821369741539,
+        "11.9 km": 0.6722300307740736,
+        "23.5 km": 0.7822992549943855
+      },
+      "model: ensemble probability": {
+        "6.1 km": 0.6282032605917791,
+        "11.9 km": 0.7112462968903339,
+        "23.5 km": 0.8033887429339824
+      },
+      "model: single member": {
+        "6.1 km": 0.5211596370615047,
+        "11.9 km": 0.6114136110642681,
+        "23.5 km": 0.7205008949513988
+      },
+      "useful_threshold": 0.5192038210445469
+    },
+    "2.0": {
+      "persistence": {
+        "6.1 km": 0.44290501902138824,
+        "11.9 km": 0.5512001308901724,
+        "23.5 km": 0.6850408715524814
+      },
+      "model: ensemble probability": {
+        "6.1 km": 0.32323177634199596,
+        "11.9 km": 0.4049227247554472,
+        "23.5 km": 0.5232158686240701
+      },
+      "model: single member": {
+        "6.1 km": 0.18750118334513755,
+        "11.9 km": 0.25528010302021586,
+        "23.5 km": 0.3615678714341356
+      },
+      "useful_threshold": 0.5057623847926267
+    },
+    "10.0": {
+      "persistence": {
+        "6.1 km": 0.07228769200611418,
+        "11.9 km": 0.10241296095377972,
+        "23.5 km": 0.1596775440482716
+      },
+      "model: ensemble probability": {
+        "6.1 km": 0.05409387133329224,
+        "11.9 km": 0.09899455122063805,
+        "23.5 km": 0.1810344041257157
+      },
+      "model: single member": {
+        "6.1 km": 0.0684833674218579,
+        "11.9 km": 0.1306989896708568,
+        "23.5 km": 0.24186387622260141
+      },
+      "useful_threshold": 0.5012494239631337
+    }
+  },
+  "B_crps": {
+    "all pixels": {
+      "model": 0.14094848930835724,
+      "persistence": 0.21660920977592468,
+      "skill": 0.34929595350925313
+    },
+    "rain-relevant pixels": {
+      "model": 0.8935603499412537,
+      "persistence": 1.4109724760055542,
+      "skill": 0.36670603775991994
+    }
+  },
+  "C_boxes": {
+    "2.9 km": {
+      "crps_model": 0.4135514497756958,
+      "crps_persistence": 0.6351351141929626,
+      "crps_skill": 0.34887641930933566,
+      "brier_model": 0.021520492311507936,
+      "brier_persistence": 0.03395833447575569,
+      "brier_skill": 0.3662677323921073,
+      "event_rate": 0.027093253968253968,
+      "model_p>=0.5": {
+        "hits": 959,
+        "misses": 1772,
+        "false_alarms": 849,
+        "POD": 0.35115342365433905,
+        "FAR": 0.46957964601769914,
+        "CSI": 0.267877094972067
+      },
+      "persistence": {
+        "hits": 1020,
+        "misses": 1711,
+        "false_alarms": 1712,
+        "POD": 0.373489564262175,
+        "FAR": 0.6266471449487555,
+        "CSI": 0.22957461174881835
+      }
+    },
+    "6.1 km": {
+      "crps_model": 0.4105421304702759,
+      "crps_persistence": 0.6217913627624512,
+      "crps_skill": 0.33974295067987437,
+      "brier_model": 0.02299296875,
+      "brier_persistence": 0.03519999980926514,
+      "brier_skill": 0.34679065697188083,
+      "event_rate": 0.03075,
+      "model_p>=0.5": {
+        "hits": 216,
+        "misses": 399,
+        "false_alarms": 146,
+        "POD": 0.35121951219512193,
+        "FAR": 0.40331491712707185,
+        "CSI": 0.28383705650459923
+      },
+      "persistence": {
+        "hits": 254,
+        "misses": 361,
+        "false_alarms": 343,
+        "POD": 0.41300813008130083,
+        "FAR": 0.5745393634840871,
+        "CSI": 0.2651356993736952
+      }
+    },
+    "11.9 km": {
+      "crps_model": 0.3516315519809723,
+      "crps_persistence": 0.5424220561981201,
+      "crps_skill": 0.3517381014231129,
+      "brier_model": 0.02891796875,
+      "brier_persistence": 0.04100000113248825,
+      "brier_skill": 0.29468370850640035,
+      "event_rate": 0.03925,
+      "model_p>=0.5": {
+        "hits": 51,
+        "misses": 106,
+        "false_alarms": 32,
+        "POD": 0.3248407643312102,
+        "FAR": 0.3855421686746988,
+        "CSI": 0.2698412698412698
+      },
+      "persistence": {
+        "hits": 75,
+        "misses": 82,
+        "false_alarms": 82,
+        "POD": 0.47770700636942676,
+        "FAR": 0.5222929936305732,
+        "CSI": 0.3138075313807531
+      }
+    }
+  },
+  "D_flood_events": {
+    "excluded_in_sample": 29,
+    "test": {
+      "n_events": 9,
+      "types": {
+        "FLOOD_RISK": 7,
+        "FLASH_FLOOD": 2
+      },
+      "event_times": [
+        "2026-09-18T10:55",
+        "2026-09-22T07:45",
+        "2026-09-22T07:45",
+        "2026-09-22T07:50",
+        "2026-09-22T07:55",
+        "2026-09-22T08:05",
+        "2026-09-22T08:10",
+        "2026-09-22T08:10",
+        "2026-09-22T08:15"
+      ],
+      ">=2.0 mm/hr within 1.4 km": {
+        "model_hits": 6,
+        "persistence_hits": 5,
+        "observed": 9,
+        "n_events": 9,
+        "model_alarm_rate_ordinary": 0.010416666666666666,
+        "persistence_alarm_rate_ordinary": 0.10666666666666667,
+        "observed_rate_ordinary": 0.10583333333333333
+      },
+      ">=2.0 mm/hr within 4.9 km": {
+        "model_hits": 8,
+        "persistence_hits": 9,
+        "observed": 9,
+        "n_events": 9,
+        "model_alarm_rate_ordinary": 0.03833333333333333,
+        "persistence_alarm_rate_ordinary": 0.73625,
+        "observed_rate_ordinary": 0.7254166666666667
+      },
+      ">=10.0 mm/hr within 1.4 km": {
+        "model_hits": 0,
+        "persistence_hits": 3,
+        "observed": 9,
+        "n_events": 9,
+        "model_alarm_rate_ordinary": 0.0,
+        "persistence_alarm_rate_ordinary": 0.01125,
+        "observed_rate_ordinary": 0.007083333333333333
+      },
+      ">=10.0 mm/hr within 4.9 km": {
+        "model_hits": 1,
+        "persistence_hits": 8,
+        "observed": 9,
+        "n_events": 9,
+        "model_alarm_rate_ordinary": 0.004166666666666667,
+        "persistence_alarm_rate_ordinary": 0.050416666666666665,
+        "observed_rate_ordinary": 0.03958333333333333
+      }
+    },
+    "after_test": {
+      "n_events": 56,
+      "types": {
+        "FLOOD_RISK": 53,
+        "FLASH_FLOOD": 3
+      },
+      "event_times": [
+        "2026-09-27T02:10",
+        "2026-09-27T02:25",
+        "2026-09-27T02:25",
+        "2026-09-27T02:25",
+        "2026-09-27T02:35",
+        "2026-09-27T02:45",
+        "2026-09-27T02:50",
+        "2026-09-27T02:50",
+        "2026-09-27T02:50",
+        "2026-09-27T02:55",
+        "2026-09-27T02:55",
+        "2026-09-27T03:00",
+        "2026-09-27T03:00",
+        "2026-09-27T03:05",
+        "2026-09-27T03:05",
+        "2026-09-27T03:10",
+        "2026-09-27T03:25",
+        "2026-09-30T06:30",
+        "2026-09-30T06:40",
+        "2026-10-01T05:15",
+        "2026-10-14T22:50",
+        "2026-10-14T22:50",
+        "2026-10-24T04:50",
+        "2026-10-25T09:35",
+        "2026-10-28T02:45",
+        "2026-11-04T10:40",
+        "2026-11-06T05:40",
+        "2026-11-06T05:45",
+        "2026-11-09T02:35",
+        "2026-11-09T03:15",
+        "2026-11-10T05:25",
+        "2026-11-10T05:35",
+        "2026-11-10T05:50",
+        "2026-11-10T06:00",
+        "2026-11-16T07:25",
+        "2026-11-16T07:40",
+        "2026-11-16T07:40",
+        "2026-11-16T07:45",
+        "2026-11-16T08:00",
+        "2026-11-16T10:15",
+        "2026-11-17T09:40",
+        "2026-11-24T06:10",
+        "2026-11-24T06:15",
+        "2026-11-28T18:00",
+        "2026-11-28T18:05",
+        "2026-11-28T20:25",
+        "2026-11-29T16:05",
+        "2026-11-29T16:25",
+        "2026-11-29T17:10",
+        "2026-12-01T06:25",
+        "2026-12-01T06:30",
+        "2026-12-01T07:40",
+        "2026-12-04T04:00",
+        "2026-12-04T04:35",
+        "2026-12-10T05:20",
+        "2026-12-11T07:20"
+      ],
+      ">=2.0 mm/hr within 1.4 km": {
+        "model_hits": 14,
+        "persistence_hits": 21,
+        "observed": 56,
+        "n_events": 56,
+        "model_alarm_rate_ordinary": 0.010390625,
+        "persistence_alarm_rate_ordinary": 0.12125,
+        "observed_rate_ordinary": 0.117265625
+      },
+      ">=2.0 mm/hr within 4.9 km": {
+        "model_hits": 24,
+        "persistence_hits": 50,
+        "observed": 56,
+        "n_events": 56,
+        "model_alarm_rate_ordinary": 0.0384375,
+        "persistence_alarm_rate_ordinary": 0.5825,
+        "observed_rate_ordinary": 0.567265625
+      },
+      ">=10.0 mm/hr within 1.4 km": {
+        "model_hits": 1,
+        "persistence_hits": 7,
+        "observed": 54,
+        "n_events": 56,
+        "model_alarm_rate_ordinary": 0.0003125,
+        "persistence_alarm_rate_ordinary": 0.00984375,
+        "observed_rate_ordinary": 0.010078125
+      },
+      ">=10.0 mm/hr within 4.9 km": {
+        "model_hits": 9,
+        "persistence_hits": 19,
+        "observed": 56,
+        "n_events": 56,
+        "model_alarm_rate_ordinary": 0.005703125,
+        "persistence_alarm_rate_ordinary": 0.03921875,
+        "observed_rate_ordinary": 0.03765625
+      }
+    }
+  }
+}

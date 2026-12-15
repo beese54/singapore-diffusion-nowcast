@@ -1,0 +1,144 @@
+{
+  "definitions": "gauge   data.gov.sg 5-min total (mm) for the 5 min ENDING at its timestamp, x 12 = mm/hr;\n          tipping-bucket steps of 0.2 mm, so rates come in steps of 2.4 mm/hr\n  radar   rain_rate (mm/hr) of the radar frame at that timestamp, over the 3 x 3 px\n          (~0.9 x 0.9 km) around the gauge: mean and max. NEA's product has 33 levels and\n          stops at 100 mm/hr\n  scope   gauges inside the 70 km grid; frames present in radar.zarr; 22 May - 4 Nov 2026\nReported:\n  - by gauge-intensity bin: pairs, median radar (mean / max of 3 x 3), median radar / gauge\n  - heavy rain: gauge >= 10 mm/hr (in practice >= 1.0 mm in 5 min = 12 mm/hr): share the\n    radar also shows >= 10 mm/hr (3 x 3 max)\n  - gauge readings >= 100 mm/hr (above the radar's cap)\n  - 30-min totals (6 gauge intervals vs radar mean rate x 0.5 h) where the gauge has >= 5 mm\n  - timing check: correlation of the 3 x 3 mean with the gauge rate at radar lags -10..+10 min\n  - the 5 flash-flood reports: nearest gauge, its peak 5-min rate within +-60 min, and the radar there",
+  "gauge_days": [
+    "20260522",
+    "20261104"
+  ],
+  "stations_in_grid": 91,
+  "stations_total": 91,
+  "timing_corr_radar_lag": {
+    "-10 min": 0.4787504390581485,
+    "-5 min": 0.5672873618400169,
+    "+0 min": 0.6303468799330182,
+    "+5 min": 0.6119296882035759,
+    "+10 min": 0.5218715157242599
+  },
+  "pairs": 3733027,
+  "wet_pairs_gauge_gt0": 52745,
+  "by_gauge_intensity": [
+    {
+      "gauge_mm_hr": "2.4-10",
+      "pairs": 37352,
+      "median_gauge": 2.4000000953674316,
+      "median_radar_mean3x3": 1.415555477142334,
+      "median_radar_max3x3": 1.8799999952316284,
+      "median_ratio_radar_mean_to_gauge": 0.42731478810310364,
+      "share_radar_max_ge10": 0.10773184836153352
+    },
+    {
+      "gauge_mm_hr": "10-30",
+      "pairs": 8658,
+      "median_gauge": 16.799999237060547,
+      "median_radar_mean3x3": 4.427778244018555,
+      "median_radar_max3x3": 7.070000171661377,
+      "median_ratio_radar_mean_to_gauge": 0.256404310464859,
+      "share_radar_max_ge10": 0.4115269115269115
+    },
+    {
+      "gauge_mm_hr": "30-60",
+      "pairs": 4368,
+      "median_gauge": 40.80000305175781,
+      "median_radar_mean3x3": 11.76388931274414,
+      "median_radar_max3x3": 19.100000381469727,
+      "median_ratio_radar_mean_to_gauge": 0.2748945951461792,
+      "share_radar_max_ge10": 0.6266025641025641
+    },
+    {
+      "gauge_mm_hr": "60-100",
+      "pairs": 1875,
+      "median_gauge": 72.0,
+      "median_radar_mean3x3": 22.704444885253906,
+      "median_radar_max3x3": 31.3799991607666,
+      "median_ratio_radar_mean_to_gauge": 0.3101852238178253,
+      "share_radar_max_ge10": 0.7664
+    },
+    {
+      "gauge_mm_hr": ">=100",
+      "pairs": 492,
+      "median_gauge": 112.79999542236328,
+      "median_radar_mean3x3": 42.551666259765625,
+      "median_radar_max3x3": 51.56999969482422,
+      "median_ratio_radar_mean_to_gauge": 0.3553808927536011,
+      "share_radar_max_ge10": 0.9024390243902439
+    }
+  ],
+  "heavy_rain": {
+    "gauge_ge10_pairs": 15393,
+    "radar_max3x3_ge10_share": 0.5314753459364646,
+    "radar_mean3x3_ge10_share": 0.4394854804131748,
+    "radar_ge10_pairs": 15084,
+    "of_which_gauge_ge10_share": 0.5423627684964201,
+    "gauge_ge100_pairs": 492,
+    "gauge_ge100_share_of_gauge_ge10": 0.03196258039368544,
+    "gauge_max_mm_hr": 236.40000915527344
+  },
+  "totals_30min": {
+    "blocks_gauge_ge5mm": 3178,
+    "median_gauge_mm": 10.100000381469727,
+    "median_radar_mm": 4.121805191040039,
+    "median_ratio_radar_to_gauge": 0.3707929253578186,
+    "share_radar_below_half_of_gauge": 0.6107614852108244
+  },
+  "flash_floods": [
+    {
+      "report_sgt": "2026-09-22 17:11",
+      "site": "King's Road (from Prince Road to Lutheran Road)",
+      "gauge": "S213",
+      "gauge_km_away": 0.5,
+      "gauge_peak_mm_hr": 124.80000000000001,
+      "gauge_peak_sgt": "16:50",
+      "radar_mean3x3_at_peak": 71.80999755859375,
+      "radar_max3x3_at_peak": 71.80999755859375
+    },
+    {
+      "report_sgt": "2026-09-22 17:15",
+      "site": "Coronation Road (from Prince Road to Bukit Timah Road)",
+      "gauge": "S187",
+      "gauge_km_away": 0.45,
+      "gauge_peak_mm_hr": 127.19999999999999,
+      "gauge_peak_sgt": "16:25",
+      "radar_mean3x3_at_peak": 40.51777648925781,
+      "radar_max3x3_at_peak": 60.849998474121094
+    },
+    {
+      "report_sgt": "2026-09-27 11:57",
+      "site": "Junction of Neo Pee Teck Lane and Pasir Panjang Road",
+      "gauge": "S203",
+      "gauge_km_away": 0.17,
+      "gauge_peak_mm_hr": null,
+      "gauge_peak_sgt": null,
+      "radar_mean3x3_at_peak": null,
+      "radar_max3x3_at_peak": null
+    },
+    {
+      "report_sgt": "2026-09-30 15:13",
+      "site": "Riverside Road",
+      "gauge": "S104",
+      "gauge_km_away": 0.49,
+      "gauge_peak_mm_hr": 192.0,
+      "gauge_peak_sgt": "15:00",
+      "radar_mean3x3_at_peak": 90.0855484008789,
+      "radar_max3x3_at_peak": 100.0
+    },
+    {
+      "report_sgt": "2026-09-30 15:38",
+      "site": "Neo Tiew Road (near Neo Tiew Harvest Link)",
+      "gauge": "S301",
+      "gauge_km_away": 1.56,
+      "gauge_peak_mm_hr": 160.8,
+      "gauge_peak_sgt": "15:00",
+      "radar_mean3x3_at_peak": 100.0,
+      "radar_max3x3_at_peak": 100.0
+    },
+    {
+      "report_sgt": "2026-11-10 14:35",
+      "site": "Junction of West Coast Rd and West Coast Way (near Japanese Kindergarten)",
+      "gauge": "S130",
+      "gauge_km_away": 1.06,
+      "gauge_peak_mm_hr": null,
+      "gauge_peak_sgt": null,
+      "radar_mean3x3_at_peak": null,
+      "radar_max3x3_at_peak": null
+    }
+  ]
+}

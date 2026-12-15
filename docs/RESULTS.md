@@ -121,6 +121,8 @@ often at ordinary times.
 
 ## 3b. Minutes ahead of PUB's drain sensors (out of sample only)
 
+> **Superseded by §7a (Dec 2026).** On 20 later storm days the model warned ≥ 30 min ahead for about 6 drain alerts in 10, no better than plain extrapolation, and with more false warnings. The 23/23 below came from three large storms.
+
 `python scripts/drain_alert_benchmark.py [--seed N]` → `results/drain_alert_benchmark.json` (seed 7000;
 `_seed8000.json` is an independent re-draw). PUB's "Risk of Flash Floods" alert fires when a drain reaches
 90% of its depth, so each alert is a drain-sensor reading with a time and place. For each out-of-sample
@@ -214,3 +216,74 @@ Recorded in `results/ablations/` and `tasks/lessons.md`:
 Southwest Monsoon and inter-monsoon), chosen on 12 days and tested on 12 days with a handful of storm days, so the
 confidence intervals are wide. "Did not help" means **no measurable gain on this record**, not "cannot help". The
 comparisons are scripted and will be re-run once the archive covers the Northeast Monsoon (Dec–Mar).
+
+## 7. Second test period: drain alerts and the Phase 1/2 claims
+
+Plan and rules, fixed before scoring: `tasks/plan_test2_replication.md` (H1–H7; amendments 4 and 5 for D1–D4).
+Run 15–16 Dec 2026 (`scripts/run_overnight_test2.py`). The models of record were scored frozen on radar they
+never saw.
+
+### 7a. Can the 30-min model warn at least 30 minutes before a PUB drain sensor alerts? (D1–D4)
+
+`python scripts/drain_alert_benchmark.py --seed {7000,8000} --end 2026-12-14T15:55` then
+`python scripts/score_drain_d.py` → `results/test2/drain_verdicts.json`.
+
+**Definitions.**
+- **Alerts:** PUB "Risk of Flash Floods" alerts, first per site per storm day, at geocoded sites only.
+- **Warned ≥ 30 min ahead:** the method warned at some issue time between 120 and 30 minutes before the alert, in
+  the 2 × 2 km box around the site. The warning rules are as in §3b. **Extrapolation** means DIS optical flow of the
+  last radar frame, moved 35 min ahead.
+- **Quiet-site false warning:** a known sensor site that did not alert that day, was warned at least once, and
+  never saw heavy rain (≥ 10 mm/hr) at the forecast valid times.
+- **Statistics:** 95% CIs are a bootstrap over storm days. Seed 7000 is shown, and verdicts must agree on seed 8000.
+
+| Block | Storm days | Alerts | Warned ≥ 30 min ahead: model [CI] | Radar | Extrapolation | Quiet-site false warnings: model / extrapolation |
+|---|---|---|---|---|---|---|
+| 18, 22, 27 Sep (already seen) | 3 | 23 | 0.96 [0.94, 1.00] | 0.61 | 0.96 | 0.9% / 11.9% |
+| **30 Sep – 4 Nov (primary)** | 8 | 16 | **0.50** [0.22, 0.77] | 0.25 | **0.56** | **26% / 14%** |
+| 5 Nov – 14 Dec (extension) | 12 | 28 | **0.64** [0.42, 0.83] | 0.57 | **0.57** | **15% / 5%** |
+
+| # | Question | Primary block | Extension |
+|---|---|---|---|
+| D1 | Warns ≥ 30 min ahead for most alerts (≥ 0.67, CI lower bound ≥ 0.5) | **does not hold** (0.50; seed 8000: 0.62) | **does not hold** (0.64 [0.42, 0.83]) |
+| D2 | Earlier than watching the radar | **fragile**: seed 7000 +0.25 [−0.11, +0.50], seed 8000 +0.38 [+0.14, +0.67] | **does not hold** (+0.07 [−0.25, +0.36]) |
+| D3 | Better than extrapolation, with no more false warnings | **does not hold** (−0.06 [−0.30, 0.00]) | **does not hold** (+0.07 [−0.19, +0.29]) |
+| D4 | Specific enough to act on (reported) | the model's quiet-site false warnings are about 2× extrapolation's | about 3× |
+
+**What this means.**
+- **The September result does not generalise.** All 23 alerts in §3b came from three large, organised storms; every
+  method warns early for those. On the 20 storm days since then, the model warned ≥ 30 min ahead for about 6 alerts
+  in 10.
+- **Plain extrapolation does as well and raises fewer false warnings.** The diffusion model adds no reliable
+  warning time before drain alerts.
+- **The misses are mostly small storms with one or two alerts:** 1, 24 and 28 Oct, 4 and 9 Nov. The heavy rain
+  appeared on the radar only 5–19 min before the alert on four of these days. The exception is 28 Oct, where the
+  radar showed it 47 min before. No method warned 30 min ahead on these days, except the radar and extrapolation on
+  28 Oct.
+- **No consistent winner day by day.** The model's median lead was longer than extrapolation's on 15 Oct, 10 Nov,
+  1 Dec, 4 Dec and 11 Dec, and shorter on 28 Oct, 6 Nov, 16 Nov and 24 Nov.
+- **Flash-flood reports:** there are 6 with a location, on 4 days. All 6 were warned ≥ 30 min ahead by the model,
+  by extrapolation and by the radar alike, with median leads of 75, 62.5 and 55 min.
+
+**Caveats.** The windows include an earlier, unrelated shower for some alerts, so all three methods' shares may be
+slightly high. Alerts on "junction of X and Y" are not geocoded and are not scored. The 12 alerts from 16 Nov
+onwards were placed by hand: OneMap now refuses unauthenticated requests (commit de3d5e0). NEA publishes frames a
+few minutes late, so real leads are shorter.
+
+### 7b. The Phase 1/2 claims on Test 2 (H1–H7)
+
+`python scripts/score_test2.py` → `results/test2/replication.json`. There are 400 forecasts over 26 Sep – 4 Nov.
+CIs are a bootstrap over days, and Test 1 was re-scored the same way.
+
+| # | Claim | Test 1 | Test 2 | Test 2 value |
+|---|---|---|---|---|
+| H1 | 30-min beats persistence (CRPS) | holds | **holds** | +0.435 [+0.399, +0.482] |
+| H2 | 30-min places light rain at least as well as persistence | holds | **holds** | FSS ≥ 2 mm/hr diff +0.057 [+0.010, +0.156], now significant |
+| H3 | Heavy rain is not beaten at any lead | holds | **holds** | 30-min FSS ≥ 10 diff +0.041 [−0.103, +0.131] |
+| H4 | 60-min recalibrated rule beats the old rule | holds | **holds** | |
+| H5 | Extrapolation stays the 60-min heavy-rain warning | holds | **holds** | |
+| H6 | 30-min heavy-rain warning right about 1 in 3 | holds | **does not hold** | precision 0.19 [0.13, 0.22], catch 0.18 |
+| H7 | Probabilities are under-confident | does not hold | **does not hold** | 25–50% bin wet 18% of the time: over-confident at box level |
+
+Heavy rain was rarer in Test 2 than in Test 1: 0.67% of boxes against 1.2%. That lowers precision for any
+warning, so H6 partly reflects the season.

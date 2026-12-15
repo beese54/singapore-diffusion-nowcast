@@ -52,6 +52,19 @@
 - [x] D2 Rain-gauge API history depth (2026-11-05): data.gov.sg v2 `real-time/api/rainfall?date=` serves 5-min totals, 89 stations, back to >=2017; 25 readings/page, 429 after ~5 fast calls without a key (~45 s/day paced). **No collection needed** — download on demand. 27 Sep S201: 14.6 mm/5 min = 175 mm/hr (radar caps at 100)
 
 ### G. Second test period + gauges (plan `tasks/plan_test2_replication.md`, approved 2026-11-05)
+> **OVERNIGHT RUN 2026-12-15 23:45 SGT** (user approved amendments 4 + 5 and an unattended run, then slept).
+> Runner `scripts/run_overnight_test2.py` (pid 28504, detached): lead60 (resumed 200/400) -> lead90 -> drain
+> benchmark seeds 7000/8000 to 14 Dec -> `score_drain_d.py` (D1-D4) -> `score_test2.py` (H1-H7). Waits for
+> 5.5 GB free commit, stops a step below 0.5 GB and resumes it. Check: `python scripts/run_overnight_test2.py --status`
+> (log `logs/overnight/runner.log`, per-step `logs/overnight/<step>.out`). Re-launch after a stop is safe (skips
+> `.done` steps). Estimate ~3-4 h GPU. Already done today: gauges S0 complete (radar 30-min totals 0.37 of gauge,
+> 53% of gauge heavy rain seen by radar; `results/gauge_radar_check.json`); OneMap geocoding now 401 Unauthorized
+> (12 alerts filled by same-road copy / OSM hand check, commit de3d5e0) -- the daily geocoder needs a fix or token.
+> **DONE 2026-12-16 02:44** (no stops; helper watchers were reaped for low memory, the runner was not). Written up in
+> RESULTS §7. D1 no (0.50 primary / 0.64 extension, warned >= 30 min ahead), D2 fragile/no, D3 no (extrapolation as
+> good, 2-3x fewer quiet-site false warnings). H1-H5 hold on Test 2, H6 fails (precision 0.19), H7 fails.
+> **Still open (S3):** LIMITATIONS 6/7/12, README results line, dashboard (§3b headline changed), DATA (gauges);
+> fix the daily geocoder (OneMap 401).
 > **RESUME HERE (paused 2026-11-05 12:15).** Both jobs were stopped by Claude Code because the laptop ran out of
 > memory (commit ~38.7/42.8 GB: VS Code ~5 GB, Chrome ~3 GB, WSL ~2 GB, the CUDA job ~5 GB). Nothing failed and
 > nothing was lost beyond the checkpoints:
