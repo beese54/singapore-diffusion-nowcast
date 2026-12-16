@@ -70,6 +70,7 @@ CKPT = ROOT / "checkpoints" / "nowcaster" / "ckpt_step_300000.pt"
 TEST_CACHE = ROOT / "data" / "processed" / "eval_cache" / "ens_nowcaster_ckpt_step_300000_s300000_n200_m8.npz"
 CACHE = ROOT / "data" / "processed" / "eval_cache"
 BOX_R, HEAVY, WARN, WINDOW, MEMBERS = 3, 10.0, 0.25, 120, 8
+JUNCTION_METHODS = {"osm-junction", "osm-nearest", "manual-junction"}   # placed 16 Dec
 AHEAD = 30                                                      # minutes: the user's warning goal
 SGT = pd.Timedelta(hours=8)
 STEP = np.timedelta64(5, "m")
@@ -79,11 +80,14 @@ def box_max(a, i, j):
     return a[..., max(i - BOX_R, 0):i + BOX_R + 1, max(j - BOX_R, 0):j + BOX_R + 1].max(axis=(-2, -1))
 
 
-def load_alerts(end=None, all_time=False):
+def load_alerts(end=None, all_time=False, junctions=False):
     """Out-of-sample alerts, first per site per day. all_time=True keeps every date: used
-    only to list the known sensor sites, never to score."""
+    only to list the known sensor sites, never to score. junctions=False leaves out the
+    junction points placed on 16 Dec (tasks/plan_junctions.md), so earlier results reproduce."""
     ev = pd.read_parquet(ROOT / "data" / "processed" / "flood_eval_dataset.parquet")
     ev = ev[ev.geocoded & ev.message_type.isin(["FLOOD_RISK", "FLASH_FLOOD"])].copy()
+    if not junctions and "location_method" in ev:
+        ev = ev[~ev.location_method.isin(JUNCTION_METHODS)]
     t = pd.to_datetime(ev.event_datetime.astype(str))
     ev["t"] = t.dt.tz_convert(None) if t.dt.tz is not None else t          # stored as UTC
     if not all_time:
@@ -108,15 +112,18 @@ def usable_issue(da, times, issue, cf):
     return issue[ok], issue[~ok]
 
 
-def forecasts_for_day(model, da, times, day, issue, seed):
-    """Ensemble forecasts issued at every time in `issue` (UTC, datetime64[m]); cached."""
-    cache = CACHE / f"drain_bench_{day}_s{seed}.npz"
-    if cache.exists():
-        z = np.load(cache)
-        if np.array_equal(z["issue"], issue):
-            if int(z["lead_steps"]) != model.target_offset:            # same day+seed, other model
-                sys.exit(f"{cache.name} holds {int(z['lead_steps'])}-step forecasts; use another --seed")
-            return z["ens"].astype(np.float32)
+def forecasts_for_day(model, da, times, day, issue, seed, tag=""):
+    """Ensemble forecasts issued at every time in `issue` (UTC, datetime64[m]); cached.
+    A tagged run (e.g. "_j") writes its own cache, and reuses the untagged one when the
+    day's issue times are unchanged (same seed + same issue times = same forecasts)."""
+    cache = CACHE / f"drain_bench_{day}_s{seed}{tag}.npz"
+    for c in dict.fromkeys([cache, CACHE / f"drain_bench_{day}_s{seed}.npz"]):
+        if c.exists():
+            z = np.load(c)
+            if np.array_equal(z["issue"], issue):
+                if int(z["lead_steps"]) != model.target_offset:        # same day+seed, other model
+                    sys.exit(f"{c.name} holds {int(z['lead_steps'])}-step forecasts; use another --seed")
+                return z["ens"].astype(np.float32)
     off, cf = model.target_offset, model.data_cfg["context_frames"]
     tc = model.data_cfg["time_channels"]
     log_max = max(load_stats()["log_max"], 1e-6)
@@ -162,10 +169,13 @@ def main():
     ap.add_argument("--seed", type=int, default=7000, help="base random seed of the ensembles")
     ap.add_argument("--end", default=None, help="last alert time, UTC (pins the event list)")
     ap.add_argument("--out", default=None, help="results JSON, relative to the repo root")
+    ap.add_argument("--junctions", action="store_true",
+                    help="include the junction alerts placed on 16 Dec (tasks/plan_junctions.md)")
     args = ap.parse_args()
     seed = args.seed
-    alerts = load_alerts(args.end)
-    known = load_alerts(args.end, all_time=True)
+    tag = "_j" if args.junctions else ""
+    alerts = load_alerts(args.end, junctions=args.junctions)
+    known = load_alerts(args.end, all_time=True, junctions=args.junctions)
     known = known[known.message_type == "FLOOD_RISK"].drop_duplicates("site")
     sensor_sites = dict(zip(known.site, known["name"]))
     da = xr.open_zarr(ZARR_PATH, consolidated=True)["rain_rate"]
@@ -178,6 +188,7 @@ def main():
     test_ens = np.load(TEST_CACHE)["ens"].astype(np.float32)                 # (200, 8, H, W)
 
     out = {"model": str(CKPT.relative_to(ROOT)), "seed": seed, "end": args.end,
+           "junctions": args.junctions,
            "definitions": __doc__.split("Definitions")[1].split("Usage")[0].strip(),
            "alerts": [], "storms": {}, "skipped_issue_times_utc": {}, "quiet_sites": {}}
     for day, g in alerts.groupby("day"):
@@ -189,7 +200,7 @@ def main():
         issue, skipped = usable_issue(da, times, issue, model.data_cfg["context_frames"])
         if len(skipped):
             out["skipped_issue_times_utc"][day] = [str(t) for t in skipped]
-        ens = forecasts_for_day(model, da, times, day, issue, seed)
+        ens = forecasts_for_day(model, da, times, day, issue, seed, tag)
         obs_idx = np.searchsorted(times, issue)
         obs = da.isel(time=obs_idx).values.astype(np.float32)                # radar at issue time
         valid_idx = np.minimum(np.searchsorted(times, issue + valid_after), len(times) - 1)
@@ -218,6 +229,7 @@ def main():
             rained = bool((box_max(valid_obs[win], i, j) >= HEAVY).any())
             out["alerts"].append({
                 "day": day, "type": r.message_type, "site": r["name"], "i": i, "j": j,
+                "junction_added": bool(r.get("location_method") in JUNCTION_METHODS),
                 "alert_sgt": str(pd.Timestamp(r.t) + SGT)[11:16],
                 "model_first_warning_sgt": (str(pd.Timestamp(ta - np.timedelta64(m_lead, "m")) + SGT)[11:16]
                                             if m_lead is not None else None),

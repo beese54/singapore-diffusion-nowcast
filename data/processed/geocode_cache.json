@@ -6,7 +6,12 @@
     "lon_idx": 55,
     "method": "onemap",
     "simplified": "jalan boon lay",
-    "matched_name": "JALAN BOON LAY"
+    "matched_name": "JALAN BOON LAY",
+    "kind": "road",
+    "roads": [
+      "jalan boon lay"
+    ],
+    "label": "Jalan Boon Lay (from International Road to Enterprise Road)"
   },
   "Service Rd off Upper Paya Lebar Road (near Lim Teck Boo Road)": {
     "lat": 1.343141,
@@ -15,7 +20,12 @@
     "lon_idx": 122,
     "method": "onemap",
     "simplified": "upper paya lebar road",
-    "matched_name": "UPPER PAYA LEBAR ROAD"
+    "matched_name": "UPPER PAYA LEBAR ROAD",
+    "kind": "road",
+    "roads": [
+      "upper paya lebar road"
+    ],
+    "label": "Service Rd off Upper Paya Lebar Road (near Lim Teck Boo Road)"
   },
   "Thomson Rd (Balestier Rd to Novena Rise) [11:21 hours]": {
     "lat": 1.315058,
@@ -24,7 +34,12 @@
     "lon_idx": 107,
     "method": "onemap",
     "simplified": "thomson road",
-    "matched_name": "THE SINGAPORE THOMSON ROAD BAPTIST CHURCH"
+    "matched_name": "THE SINGAPORE THOMSON ROAD BAPTIST CHURCH",
+    "kind": "road",
+    "roads": [
+      "thomson road"
+    ],
+    "label": "Thomson Rd (Balestier Rd to Novena Rise)"
   },
   "14 Tractor Road [21:31 hours]": {
     "lat": 1.324953,
@@ -33,7 +48,12 @@
     "lon_idx": 54,
     "method": "onemap",
     "simplified": "14 tractor road",
-    "matched_name": "14 TRACTOR ROAD SINGAPORE 627973"
+    "matched_name": "14 TRACTOR ROAD SINGAPORE 627973",
+    "kind": "road",
+    "roads": [
+      "14 tractor road"
+    ],
+    "label": "14 Tractor Road"
   },
   "Jalan Boon Lay (from International Road to Enterprise Road) [07:04 hours]": {
     "lat": 1.333997,
@@ -42,7 +62,12 @@
     "lon_idx": 55,
     "method": "onemap",
     "simplified": "jalan boon lay",
-    "matched_name": "JALAN BOON LAY"
+    "matched_name": "JALAN BOON LAY",
+    "kind": "road",
+    "roads": [
+      "jalan boon lay"
+    ],
+    "label": "Jalan Boon Lay (from International Road to Enterprise Road)"
   },
   "Jalan Boon Lay (from International Road to Enterprise Road) [08:37 hours]": {
     "lat": 1.333997,
@@ -51,7 +76,12 @@
     "lon_idx": 55,
     "method": "onemap",
     "simplified": "jalan boon lay",
-    "matched_name": "JALAN BOON LAY"
+    "matched_name": "JALAN BOON LAY",
+    "kind": "road",
+    "roads": [
+      "jalan boon lay"
+    ],
+    "label": "Jalan Boon Lay (from International Road to Enterprise Road)"
   },
   "Jalan Boon Lay (from International Road to Enterprise Road) [21:23 hours]": {
     "lat": 1.333997,
@@ -60,7 +90,12 @@
     "lon_idx": 55,
     "method": "onemap",
     "simplified": "jalan boon lay",
-    "matched_name": "JALAN BOON LAY"
+    "matched_name": "JALAN BOON LAY",
+    "kind": "road",
+    "roads": [
+      "jalan boon lay"
+    ],
+    "label": "Jalan Boon Lay (from International Road to Enterprise Road)"
   },
   "KPE (towards ECP) slip road to Buangkok East Drive [21:34 hours]": {
     "lat": 1.3775120708697,
@@ -70,7 +105,12 @@
     "method": "manual",
     "simplified": "kpe slip road to buangkok east drive",
     "matched_name": "BUANGKOK EAST DRIVE",
-    "note": "hand-fixed 2026-07-10: slip road exits KPE at Buangkok East Drive; geocoded the junction road via OneMap"
+    "note": "hand-fixed 2026-07-10: slip road exits KPE at Buangkok East Drive; geocoded the junction road via OneMap",
+    "kind": "road",
+    "roads": [
+      "kpe slip road to buangkok east drive"
+    ],
+    "label": "KPE (towards ECP) slip road to Buangkok East Drive"
   },
   "Neo Tiew Rd (near Neo Tiew Harvest Link). [13:00 hours]": {
     "lat": 1.42177,
@@ -79,7 +119,12 @@
     "lon_idx": 58,
     "method": "onemap",
     "simplified": "neo tiew road.",
-    "matched_name": "111 NEO TIEW ROAD SINGAPORE 719019"
+    "matched_name": "111 NEO TIEW ROAD SINGAPORE 719019",
+    "kind": "road",
+    "roads": [
+      "neo tiew road"
+    ],
+    "label": "Neo Tiew Rd (near Neo Tiew Harvest Link)."
   },
   "Pesawat Drive [07:30 hours]": {
     "lat": 1.320105,
@@ -88,7 +133,12 @@
     "lon_idx": 58,
     "method": "onemap",
     "simplified": "pesawat drive",
-    "matched_name": "PESAWAT DRIVE"
+    "matched_name": "PESAWAT DRIVE",
+    "kind": "road",
+    "roads": [
+      "pesawat drive"
+    ],
+    "label": "Pesawat Drive"
   },
   "Enterprise Rd (Wan Lee Rd to Jln Boon Lay) [11:48 hours]": {
     "lat": 1.3342,
@@ -97,7 +147,12 @@
     "lon_idx": 54,
     "method": "gazetteer",
     "simplified": "enterprise road",
-    "matched_name": "enterprise road"
+    "matched_name": "enterprise road",
+    "kind": "road",
+    "roads": [
+      "enterprise road"
+    ],
+    "label": "Enterprise Rd (Wan Lee Rd to Jln Boon Lay)"
   },
   "Jalan Boon Lay (from International Road to Enterprise Road) [11:12 hours]": {
     "lat": 1.333997,
@@ -106,31 +161,62 @@
     "lon_idx": 55,
     "method": "onemap",
     "simplified": "jalan boon lay",
-    "matched_name": "JALAN BOON LAY"
+    "matched_name": "JALAN BOON LAY",
+    "kind": "road",
+    "roads": [
+      "jalan boon lay"
+    ],
+    "label": "Jalan Boon Lay (from International Road to Enterprise Road)"
   },
   "Junction of Chin Bee Rd and International Rd [11:51 hours]": {
-    "lat": null,
-    "lon": null,
-    "method": "unresolved",
+    "lat": 1.329202,
+    "lon": 103.712858,
+    "lat_idx": 49,
+    "lon_idx": 56,
+    "method": "osm-junction",
     "simplified": "junction of chin bee road and international road",
-    "matched_name": null,
-    "note": "OneMap returned no in-SG match; edit this entry by hand"
+    "matched_name": "Chin Bee Road × International Road (junction)",
+    "kind": "junction",
+    "roads": [
+      "chin bee road",
+      "international road"
+    ],
+    "label": "Chin Bee Road × International Road (junction)",
+    "gap_m": 0.0,
+    "auto": true
   },
   "Junction of Gul Avenue and Gul Circle [11:36 hours]": {
-    "lat": null,
-    "lon": null,
-    "method": "unresolved",
+    "lat": 1.314425,
+    "lon": 103.670861,
+    "method": "manual-junction",
     "simplified": "junction of gul avenue and gul circle",
-    "matched_name": null,
-    "note": "OneMap returned no in-SG match; edit this entry by hand"
+    "matched_name": "Gul Avenue × Gul Circle (junction)",
+    "kind": "junction",
+    "roads": [
+      "gul avenue",
+      "gul circle"
+    ],
+    "label": "Gul Avenue × Gul Circle (junction)",
+    "note": "Gul Avenue and Gul Circle meet at 2 places 1.3 km apart (1.31344,103.66489 and 1.31541,103.67683); no PUB sensor within 700 m of either (list of Apr 2026). Placed at the midpoint: the 2x2 km scoring box covers both crossings. Hand decision 2026-12-16.",
+    "lat_idx": 54,
+    "lon_idx": 40
   },
   "Junction of Jln Tukang and Chin Bee Rd [11:44 hours]": {
-    "lat": null,
-    "lon": null,
-    "method": "unresolved",
+    "lat": 1.326379,
+    "lon": 103.713503,
+    "lat_idx": 50,
+    "lon_idx": 57,
+    "method": "osm-junction",
     "simplified": "junction of jalan tukang and chin bee road",
-    "matched_name": null,
-    "note": "OneMap returned no in-SG match; edit this entry by hand"
+    "matched_name": "Jalan Tukang × Chin Bee Road (junction)",
+    "kind": "junction",
+    "roads": [
+      "jalan tukang",
+      "chin bee road"
+    ],
+    "label": "Jalan Tukang × Chin Bee Road (junction)",
+    "gap_m": 0.0,
+    "auto": true
   },
   "Pesawat Drive [11:23 hours]": {
     "lat": 1.320105,
@@ -139,7 +225,12 @@
     "lon_idx": 58,
     "method": "onemap",
     "simplified": "pesawat drive",
-    "matched_name": "PESAWAT DRIVE"
+    "matched_name": "PESAWAT DRIVE",
+    "kind": "road",
+    "roads": [
+      "pesawat drive"
+    ],
+    "label": "Pesawat Drive"
   },
   "Tractor Road [11:16 hours]": {
     "lat": 1.324905,
@@ -148,7 +239,12 @@
     "lon_idx": 54,
     "method": "onemap",
     "simplified": "tractor road",
-    "matched_name": "TRACTOR ROAD"
+    "matched_name": "TRACTOR ROAD",
+    "kind": "road",
+    "roads": [
+      "tractor road"
+    ],
+    "label": "Tractor Road"
   },
   "Cambridge Rd;": {
     "lat": 1.314057,
@@ -157,7 +253,12 @@
     "lon_idx": 108,
     "method": "onemap",
     "simplified": "cambridge road;",
-    "matched_name": "31C CAMBRIDGE ROAD SINGAPORE 219714"
+    "matched_name": "31C CAMBRIDGE ROAD SINGAPORE 219714",
+    "kind": "road",
+    "roads": [
+      "cambridge road"
+    ],
+    "label": "Cambridge Rd"
   },
   "Lorong Gambir (from Lorong Penchalak to Gambir Walk)": {
     "lat": 1.345476,
@@ -166,7 +267,12 @@
     "lon_idx": 119,
     "method": "onemap",
     "simplified": "lorong gambir",
-    "matched_name": "LORONG GAMBIR"
+    "matched_name": "LORONG GAMBIR",
+    "kind": "road",
+    "roads": [
+      "lorong gambir"
+    ],
+    "label": "Lorong Gambir (from Lorong Penchalak to Gambir Walk)"
   },
   "Puay Hee Ave (near Siak Kew Ave);": {
     "lat": 1.330172,
@@ -175,7 +281,12 @@
     "lon_idx": 117,
     "method": "onemap",
     "simplified": "puay hee avenue;",
-    "matched_name": "11B PUAY HEE AVENUE SINGAPORE 347480"
+    "matched_name": "11B PUAY HEE AVENUE SINGAPORE 347480",
+    "kind": "road",
+    "roads": [
+      "puay hee avenue"
+    ],
+    "label": "Puay Hee Ave (near Siak Kew Ave)"
   },
   "Sims Avenue (from Lor 35 Geylang to Lor 39 Geylang) [08:58 hours]": {
     "lat": 1.315846,
@@ -184,7 +295,12 @@
     "lon_idx": 123,
     "method": "onemap",
     "simplified": "sims avenue",
-    "matched_name": "SIMS AVENUE"
+    "matched_name": "SIMS AVENUE",
+    "kind": "road",
+    "roads": [
+      "sims avenue"
+    ],
+    "label": "Sims Avenue (from Lor 35 Geylang to Lor 39 Geylang)"
   },
   "Jalan Boon Lay (from International Road to Enterprise Road) [08:26 hours]": {
     "lat": 1.333997,
@@ -193,15 +309,29 @@
     "lon_idx": 55,
     "method": "onemap",
     "simplified": "jalan boon lay",
-    "matched_name": "JALAN BOON LAY"
+    "matched_name": "JALAN BOON LAY",
+    "kind": "road",
+    "roads": [
+      "jalan boon lay"
+    ],
+    "label": "Jalan Boon Lay (from International Road to Enterprise Road)"
   },
   "Traffic Junction of Pesawat Dr and Jurong Port Rd [08:29 hours]": {
-    "lat": null,
-    "lon": null,
-    "method": "unresolved",
+    "lat": 1.320402,
+    "lon": 103.72022,
+    "lat_idx": 52,
+    "lon_idx": 59,
+    "method": "osm-junction",
     "simplified": "traffic junction of pesawat drive and jurong port road",
-    "matched_name": null,
-    "note": "OneMap returned no in-SG match; edit this entry by hand"
+    "matched_name": "Pesawat Drive × Jurong Port Road (junction)",
+    "kind": "junction",
+    "roads": [
+      "pesawat drive",
+      "jurong port road"
+    ],
+    "label": "Pesawat Drive × Jurong Port Road (junction)",
+    "gap_m": 0.0,
+    "auto": true
   },
   "Bencoolen St [15:15 hours]": {
     "lat": 1.30015,
@@ -210,7 +340,12 @@
     "lon_idx": 109,
     "method": "onemap",
     "simplified": "bencoolen street",
-    "matched_name": "BENCOOLEN STREET"
+    "matched_name": "BENCOOLEN STREET",
+    "kind": "road",
+    "roads": [
+      "bencoolen street"
+    ],
+    "label": "Bencoolen St"
   },
   "Derbyshire Road   [15:25 hours]": {
     "lat": 1.316546,
@@ -219,15 +354,29 @@
     "lon_idx": 107,
     "method": "onemap",
     "simplified": "derbyshire road",
-    "matched_name": "DERBYSHIRE ROAD"
+    "matched_name": "DERBYSHIRE ROAD",
+    "kind": "road",
+    "roads": [
+      "derbyshire road"
+    ],
+    "label": "Derbyshire Road"
   },
   "Junction of Steven Road and Balmoral Road [15:00 hours]": {
-    "lat": null,
-    "lon": null,
-    "method": "unresolved",
+    "lat": 1.312959,
+    "lon": 103.829855,
+    "lat_idx": 55,
+    "lon_idx": 101,
+    "method": "osm-junction",
     "simplified": "junction of steven road and balmoral road",
-    "matched_name": null,
-    "note": "OneMap returned no in-SG match; edit this entry by hand"
+    "matched_name": "Stevens Road × Balmoral Road (junction)",
+    "kind": "junction",
+    "roads": [
+      "stevens road",
+      "balmoral road"
+    ],
+    "label": "Stevens Road × Balmoral Road (junction)",
+    "gap_m": 0.0,
+    "auto": true
   },
   "KG Java Rd (Newton Circus to CTE) [15:22 hours]": {
     "lat": 1.312969,
@@ -236,7 +385,12 @@
     "lon_idx": 106,
     "method": "onemap",
     "simplified": "kg java road",
-    "matched_name": "103 KAMPONG JAVA ROAD SINGAPORE 228869"
+    "matched_name": "103 KAMPONG JAVA ROAD SINGAPORE 228869",
+    "kind": "road",
+    "roads": [
+      "kg java road"
+    ],
+    "label": "KG Java Rd (Newton Circus to CTE)"
   },
   "Mackenzie Rd (near Bt Timah Rd) [15:05 hours]": {
     "lat": 1.305824,
@@ -245,7 +399,12 @@
     "lon_idx": 108,
     "method": "onemap",
     "simplified": "mackenzie road",
-    "matched_name": "MACKENZIE ROAD"
+    "matched_name": "MACKENZIE ROAD",
+    "kind": "road",
+    "roads": [
+      "mackenzie road"
+    ],
+    "label": "Mackenzie Rd (near Bt Timah Rd)"
   },
   "Thomson Rd (Balestier Rd to Novena Rise) [14:59 hours]": {
     "lat": 1.315058,
@@ -254,15 +413,28 @@
     "lon_idx": 107,
     "method": "onemap",
     "simplified": "thomson road",
-    "matched_name": "THE SINGAPORE THOMSON ROAD BAPTIST CHURCH"
+    "matched_name": "THE SINGAPORE THOMSON ROAD BAPTIST CHURCH",
+    "kind": "road",
+    "roads": [
+      "thomson road"
+    ],
+    "label": "Thomson Rd (Balestier Rd to Novena Rise)"
   },
   "Junction of Gul Circle and Gul Avenue. [09:25 hours]": {
-    "lat": null,
-    "lon": null,
-    "method": "unresolved",
+    "lat": 1.314425,
+    "lon": 103.670861,
+    "method": "manual-junction",
     "simplified": "junction of gul circle and gul avenue.",
-    "matched_name": null,
-    "note": "OneMap returned no in-SG match; edit this entry by hand"
+    "matched_name": "Gul Circle × Gul Avenue (junction)",
+    "kind": "junction",
+    "roads": [
+      "gul circle",
+      "gul avenue"
+    ],
+    "label": "Gul Circle × Gul Avenue (junction)",
+    "note": "Gul Avenue and Gul Circle meet at 2 places 1.3 km apart (1.31344,103.66489 and 1.31541,103.67683); no PUB sensor within 700 m of either (list of Apr 2026). Placed at the midpoint: the 2x2 km scoring box covers both crossings. Hand decision 2026-12-16.",
+    "lat_idx": 54,
+    "lon_idx": 40
   },
   "Punggol Way (slip road to TPE) [19:53 hours]": {
     "lat": 1.414553,
@@ -271,7 +443,12 @@
     "lon_idx": 131,
     "method": "onemap",
     "simplified": "punggol way",
-    "matched_name": "84 PUNGGOL WAY -  COCOA PODS BY THE COCOA TREES PUNGGOL COAST MALL"
+    "matched_name": "84 PUNGGOL WAY -  COCOA PODS BY THE COCOA TREES PUNGGOL COAST MALL",
+    "kind": "road",
+    "roads": [
+      "punggol way"
+    ],
+    "label": "Punggol Way (slip road to TPE)"
   },
   "Cluny Pk Rd (from Jln Kembang Melati to Bt Timah Rd) [16:54 hours]": {
     "lat": 1.318863,
@@ -280,7 +457,12 @@
     "lon_idx": 95,
     "method": "onemap",
     "simplified": "cluny pk road",
-    "matched_name": "41 CLUNY PARK ROAD SINGAPORE 257500"
+    "matched_name": "41 CLUNY PARK ROAD SINGAPORE 257500",
+    "kind": "road",
+    "roads": [
+      "cluny pk road"
+    ],
+    "label": "Cluny Pk Rd (from Jln Kembang Melati to Bt Timah Rd)"
   },
   "Coronation Road (from Prince Road to Bukit Timah Road)": {
     "lat": 1.321774,
@@ -289,7 +471,12 @@
     "lon_idx": 92,
     "method": "onemap",
     "simplified": "coronation road",
-    "matched_name": "CORONATION ROAD"
+    "matched_name": "CORONATION ROAD",
+    "kind": "road",
+    "roads": [
+      "coronation road"
+    ],
+    "label": "Coronation Road (from Prince Road to Bukit Timah Road)"
   },
   "Coronation Road [17:03 hours]": {
     "lat": 1.321774,
@@ -298,7 +485,12 @@
     "lon_idx": 92,
     "method": "onemap",
     "simplified": "coronation road",
-    "matched_name": "CORONATION ROAD"
+    "matched_name": "CORONATION ROAD",
+    "kind": "road",
+    "roads": [
+      "coronation road"
+    ],
+    "label": "Coronation Road"
   },
   "Hillcrest Rd (Watten Rise to Dunearn Rd) [16:52 hours]": {
     "lat": 1.331671,
@@ -307,39 +499,79 @@
     "lon_idx": 93,
     "method": "onemap",
     "simplified": "hillcrest road",
-    "matched_name": "HILLCREST ROAD"
+    "matched_name": "HILLCREST ROAD",
+    "kind": "road",
+    "roads": [
+      "hillcrest road"
+    ],
+    "label": "Hillcrest Rd (Watten Rise to Dunearn Rd)"
   },
   "Junc of Queen's Rd and Lutheran Rd [16:58 hours]": {
-    "lat": null,
-    "lon": null,
-    "method": "unresolved",
+    "lat": 1.321665,
+    "lon": 103.810244,
+    "lat_idx": 52,
+    "lon_idx": 94,
+    "method": "osm-junction",
     "simplified": "junc of queen's road and lutheran road",
-    "matched_name": null,
-    "note": "OneMap returned no in-SG match; edit this entry by hand"
+    "matched_name": "Queen's Road × Lutheran Road (junction)",
+    "kind": "junction",
+    "roads": [
+      "queen's road",
+      "lutheran road"
+    ],
+    "label": "Queen's Road × Lutheran Road (junction)",
+    "gap_m": 0.0,
+    "auto": true
   },
   "Junction of Commonwealth Lane and Commonwealth Dr [16:55 hours]": {
-    "lat": null,
-    "lon": null,
-    "method": "unresolved",
+    "lat": 1.303885,
+    "lon": 103.797892,
+    "lat_idx": 58,
+    "lon_idx": 89,
+    "method": "osm-junction",
     "simplified": "junction of commonwealth lane and commonwealth drive",
-    "matched_name": null,
-    "note": "OneMap returned no in-SG match; edit this entry by hand"
+    "matched_name": "Commonwealth Lane × Commonwealth Drive (junction)",
+    "kind": "junction",
+    "roads": [
+      "commonwealth lane",
+      "commonwealth drive"
+    ],
+    "label": "Commonwealth Lane × Commonwealth Drive (junction)",
+    "gap_m": 0.0,
+    "auto": true
   },
   "Junction of Craig Road and Tanjong Pagar Road [16:43 hours]": {
-    "lat": null,
-    "lon": null,
-    "method": "unresolved",
+    "lat": 1.277344,
+    "lon": 103.843569,
+    "lat_idx": 69,
+    "lon_idx": 106,
+    "method": "osm-junction",
     "simplified": "junction of craig road and tanjong pagar road",
-    "matched_name": null,
-    "note": "OneMap returned no in-SG match; edit this entry by hand"
+    "matched_name": "Craig Road × Tanjong Pagar Road (junction)",
+    "kind": "junction",
+    "roads": [
+      "craig road",
+      "tanjong pagar road"
+    ],
+    "label": "Craig Road × Tanjong Pagar Road (junction)",
+    "gap_m": 0.0,
+    "auto": true
   },
   "Junction of Gul Circle and Gul Avenue [16:41 hours]": {
-    "lat": null,
-    "lon": null,
-    "method": "unresolved",
+    "lat": 1.314425,
+    "lon": 103.670861,
+    "method": "manual-junction",
     "simplified": "junction of gul circle and gul avenue",
-    "matched_name": null,
-    "note": "OneMap returned no in-SG match; edit this entry by hand"
+    "matched_name": "Gul Circle × Gul Avenue (junction)",
+    "kind": "junction",
+    "roads": [
+      "gul circle",
+      "gul avenue"
+    ],
+    "label": "Gul Circle × Gul Avenue (junction)",
+    "note": "Gul Avenue and Gul Circle meet at 2 places 1.3 km apart (1.31344,103.66489 and 1.31541,103.67683); no PUB sensor within 700 m of either (list of Apr 2026). Placed at the midpoint: the 2x2 km scoring box covers both crossings. Hand decision 2026-12-16.",
+    "lat_idx": 54,
+    "lon_idx": 40
   },
   "King's Road (from Prince Road to Lutheran Road)": {
     "lat": 1.320412,
@@ -348,7 +580,12 @@
     "lon_idx": 93,
     "method": "onemap",
     "simplified": "king's road",
-    "matched_name": "KING'S ROAD"
+    "matched_name": "KING'S ROAD",
+    "kind": "road",
+    "roads": [
+      "king's road"
+    ],
+    "label": "King's Road (from Prince Road to Lutheran Road)"
   },
   "King's Road (from Prince Road to Lutheran Road)  [16:47 hours]": {
     "lat": 1.320412,
@@ -357,7 +594,12 @@
     "lon_idx": 93,
     "method": "onemap",
     "simplified": "king's road",
-    "matched_name": "KING'S ROAD"
+    "matched_name": "KING'S ROAD",
+    "kind": "road",
+    "roads": [
+      "king's road"
+    ],
+    "label": "King's Road (from Prince Road to Lutheran Road)"
   },
   "Punggol Way (slip road to TPE) [17:08 hours]": {
     "lat": 1.414553,
@@ -366,7 +608,12 @@
     "lon_idx": 131,
     "method": "onemap",
     "simplified": "punggol way",
-    "matched_name": "84 PUNGGOL WAY -  COCOA PODS BY THE COCOA TREES PUNGGOL COAST MALL"
+    "matched_name": "84 PUNGGOL WAY -  COCOA PODS BY THE COCOA TREES PUNGGOL COAST MALL",
+    "kind": "road",
+    "roads": [
+      "punggol way"
+    ],
+    "label": "Punggol Way (slip road to TPE)"
   },
   "Watten Drive [16:46 hours]": {
     "lat": 1.328575,
@@ -375,7 +622,12 @@
     "lon_idx": 93,
     "method": "onemap",
     "simplified": "watten drive",
-    "matched_name": "WATTEN DRIVE"
+    "matched_name": "WATTEN DRIVE",
+    "kind": "road",
+    "roads": [
+      "watten drive"
+    ],
+    "label": "Watten Drive"
   },
   "AYE (Towards City) (near University Flyover) [11:43hours]": {
     "lat": 1.307374,
@@ -384,7 +636,12 @@
     "lon_idx": 77,
     "method": "onemap",
     "simplified": "aye",
-    "matched_name": "AYE 10KM"
+    "matched_name": "AYE 10KM",
+    "kind": "road",
+    "roads": [
+      "aye"
+    ],
+    "label": "AYE (Towards City) (near University Flyover)"
   },
   "Alexandra Rd (Malan Rd to Pasir Panjang Rd) [11:26hours]": {
     "lat": 1.291537,
@@ -393,7 +650,12 @@
     "lon_idx": 96,
     "method": "onemap",
     "simplified": "alexandra road",
-    "matched_name": "ALEXANDRA ROAD"
+    "matched_name": "ALEXANDRA ROAD",
+    "kind": "road",
+    "roads": [
+      "alexandra road"
+    ],
+    "label": "Alexandra Rd (Malan Rd to Pasir Panjang Rd)"
   },
   "Bencoolen St [11:24hours]": {
     "lat": 1.30015,
@@ -402,7 +664,12 @@
     "lon_idx": 109,
     "method": "onemap",
     "simplified": "bencoolen street",
-    "matched_name": "BENCOOLEN STREET"
+    "matched_name": "BENCOOLEN STREET",
+    "kind": "road",
+    "roads": [
+      "bencoolen street"
+    ],
+    "label": "Bencoolen St"
   },
   "Bukit Timah Rd (near King Albert Park) [12:05hours]": {
     "lat": 1.344,
@@ -411,15 +678,29 @@
     "lon_idx": 82,
     "method": "gazetteer",
     "simplified": "bukit timah road",
-    "matched_name": "bukit timah road"
+    "matched_name": "bukit timah road",
+    "kind": "road",
+    "roads": [
+      "bukit timah road"
+    ],
+    "label": "Bukit Timah Rd (near King Albert Park)"
   },
   "Cambridge Rd; Carlisle Rd [11:57 hours]": {
-    "lat": null,
-    "lon": null,
-    "method": "unresolved",
+    "lat": 1.314435,
+    "lon": 103.847207,
+    "lat_idx": 54,
+    "lon_idx": 108,
+    "method": "osm-junction",
     "simplified": "cambridge road; carlisle road",
-    "matched_name": null,
-    "note": "OneMap returned no in-SG match; edit this entry by hand"
+    "matched_name": "Cambridge Road & Carlisle Road",
+    "kind": "two_roads",
+    "roads": [
+      "cambridge road",
+      "carlisle road"
+    ],
+    "label": "Cambridge Road & Carlisle Road",
+    "gap_m": 0.0,
+    "auto": true
   },
   "East Coast Park Service Road  [11:11hours]": {
     "lat": 1.307164,
@@ -428,7 +709,12 @@
     "lon_idx": 139,
     "method": "onemap",
     "simplified": "east coast park service road",
-    "matched_name": "EAST COAST PARK SERVICE ROAD"
+    "matched_name": "EAST COAST PARK SERVICE ROAD",
+    "kind": "road",
+    "roads": [
+      "east coast park service road"
+    ],
+    "label": "East Coast Park Service Road"
   },
   "Jalan Boon Lay (from International Road to Enterprise Road) [11:49hours]": {
     "lat": 1.333997,
@@ -437,7 +723,12 @@
     "lon_idx": 55,
     "method": "onemap",
     "simplified": "jalan boon lay",
-    "matched_name": "JALAN BOON LAY"
+    "matched_name": "JALAN BOON LAY",
+    "kind": "road",
+    "roads": [
+      "jalan boon lay"
+    ],
+    "label": "Jalan Boon Lay (from International Road to Enterprise Road)"
   },
   "Jln Pokok Serunai [12:06 hours]": {
     "lat": 1.313649,
@@ -446,63 +737,131 @@
     "lon_idx": 142,
     "method": "onemap",
     "simplified": "jalan pokok serunai",
-    "matched_name": "JALAN POKOK SERUNAI"
+    "matched_name": "JALAN POKOK SERUNAI",
+    "kind": "road",
+    "roads": [
+      "jalan pokok serunai"
+    ],
+    "label": "Jln Pokok Serunai"
   },
   "Junction of Balmoral Road and Stevens Road [11:29hours]": {
-    "lat": null,
-    "lon": null,
-    "method": "unresolved",
+    "lat": 1.312959,
+    "lon": 103.829855,
+    "lat_idx": 55,
+    "lon_idx": 101,
+    "method": "osm-junction",
     "simplified": "junction of balmoral road and stevens road",
-    "matched_name": null,
-    "note": "OneMap returned no in-SG match; edit this entry by hand"
+    "matched_name": "Balmoral Road × Stevens Road (junction)",
+    "kind": "junction",
+    "roads": [
+      "balmoral road",
+      "stevens road"
+    ],
+    "label": "Balmoral Road × Stevens Road (junction)",
+    "gap_m": 0.0,
+    "auto": true
   },
   "Junction of Clementi Rd and Ulu Pandan Rd [12:23hours]": {
-    "lat": null,
-    "lon": null,
-    "method": "unresolved",
+    "lat": 1.319067,
+    "lon": 103.771167,
+    "lat_idx": 53,
+    "lon_idx": 79,
+    "method": "osm-junction",
     "simplified": "junction of clementi road and ulu pandan road",
-    "matched_name": null,
-    "note": "OneMap returned no in-SG match; edit this entry by hand"
+    "matched_name": "Clementi Road × Ulu Pandan Road (junction)",
+    "kind": "junction",
+    "roads": [
+      "clementi road",
+      "ulu pandan road"
+    ],
+    "label": "Clementi Road × Ulu Pandan Road (junction)",
+    "gap_m": 0.0,
+    "auto": true
   },
   "Junction of Clementi Rd and West Coast Rd [11:43hours]": {
-    "lat": null,
-    "lon": null,
-    "method": "unresolved",
+    "lat": 1.292444,
+    "lon": 103.76802,
+    "lat_idx": 63,
+    "lon_idx": 77,
+    "method": "osm-junction",
     "simplified": "junction of clementi road and west coast road",
-    "matched_name": null,
-    "note": "OneMap returned no in-SG match; edit this entry by hand"
+    "matched_name": "Clementi Road × West Coast Road (junction)",
+    "kind": "junction",
+    "roads": [
+      "clementi road",
+      "west coast road"
+    ],
+    "label": "Clementi Road × West Coast Road (junction)",
+    "gap_m": 0.0,
+    "auto": true
   },
   "Junction of Clementi Road and Pasir Panjang Road [11:37hours]": {
-    "lat": null,
-    "lon": null,
-    "method": "unresolved",
+    "lat": 1.292391,
+    "lon": 103.768085,
+    "lat_idx": 63,
+    "lon_idx": 77,
+    "method": "osm-junction",
     "simplified": "junction of clementi road and pasir panjang road",
-    "matched_name": null,
-    "note": "OneMap returned no in-SG match; edit this entry by hand"
+    "matched_name": "Clementi Road × Pasir Panjang Road (junction)",
+    "kind": "junction",
+    "roads": [
+      "clementi road",
+      "pasir panjang road"
+    ],
+    "label": "Clementi Road × Pasir Panjang Road (junction)",
+    "gap_m": 0.0,
+    "auto": true
   },
   "Junction of Craig Road and Tanjong Pagar Road. [11:05hours]": {
-    "lat": null,
-    "lon": null,
-    "method": "unresolved",
+    "lat": 1.277344,
+    "lon": 103.843569,
+    "lat_idx": 69,
+    "lon_idx": 106,
+    "method": "osm-junction",
     "simplified": "junction of craig road and tanjong pagar road.",
-    "matched_name": null,
-    "note": "OneMap returned no in-SG match; edit this entry by hand"
+    "matched_name": "Craig Road × Tanjong Pagar Road (junction)",
+    "kind": "junction",
+    "roads": [
+      "craig road",
+      "tanjong pagar road"
+    ],
+    "label": "Craig Road × Tanjong Pagar Road (junction)",
+    "gap_m": 0.0,
+    "auto": true
   },
   "Junction of Geylang Rd and Lor 1 Geylang [11:49hours]": {
-    "lat": null,
-    "lon": null,
-    "method": "unresolved",
+    "lat": 1.310457,
+    "lon": 103.872646,
+    "lat_idx": 56,
+    "lon_idx": 118,
+    "method": "osm-junction",
     "simplified": "junction of geylang road and lorong 1 geylang",
-    "matched_name": null,
-    "note": "OneMap returned no in-SG match; edit this entry by hand"
+    "matched_name": "Geylang Road × Lorong 1 Geylang (junction)",
+    "kind": "junction",
+    "roads": [
+      "geylang road",
+      "lorong 1 geylang"
+    ],
+    "label": "Geylang Road × Lorong 1 Geylang (junction)",
+    "gap_m": 0.0,
+    "auto": true
   },
   "Junction of Kg Bahru Rd and Spooner Rd [11:22hours]": {
-    "lat": null,
-    "lon": null,
-    "method": "unresolved",
+    "lat": 1.276282,
+    "lon": 103.831879,
+    "lat_idx": 69,
+    "lon_idx": 102,
+    "method": "osm-junction",
     "simplified": "junction of kg bahru road and spooner road",
-    "matched_name": null,
-    "note": "OneMap returned no in-SG match; edit this entry by hand"
+    "matched_name": "Kampong Bahru Road × Spooner Road (junction)",
+    "kind": "junction",
+    "roads": [
+      "kampong bahru road",
+      "spooner road"
+    ],
+    "label": "Kampong Bahru Road × Spooner Road (junction)",
+    "gap_m": 0.0,
+    "auto": true
   },
   "Junction of Neo Pee Teck Lane and Pasir Panjang Rd [11:34hours]": {
     "lat": 1.292623,
@@ -512,7 +871,13 @@
     "matched_name": "NEO PEE TECK LANE",
     "note": "Hand-fixed 2026-09-27: junction placed on the first road named (Neo Pee Teck Lane), same OneMap point as PUB flood-prone layer entry #26",
     "lat_idx": 63,
-    "lon_idx": 78
+    "lon_idx": 78,
+    "kind": "junction",
+    "roads": [
+      "neo pee teck lane",
+      "pasir panjang road"
+    ],
+    "label": "Neo Pee Teck Lane × Pasir Panjang Road (junction)"
   },
   "Junction of Neo Pee Teck Lane and Pasir Panjang Road": {
     "lat": 1.292623,
@@ -522,15 +887,30 @@
     "matched_name": "NEO PEE TECK LANE",
     "note": "Hand-fixed 2026-09-27: junction placed on the first road named (Neo Pee Teck Lane), same OneMap point as PUB flood-prone layer entry #26",
     "lat_idx": 63,
-    "lon_idx": 78
+    "lon_idx": 78,
+    "kind": "junction",
+    "roads": [
+      "neo pee teck lane",
+      "pasir panjang road"
+    ],
+    "label": "Neo Pee Teck Lane × Pasir Panjang Road (junction)"
   },
   "Junction of Sunset Drive and Sunset Terrace [11:52hours]": {
-    "lat": null,
-    "lon": null,
-    "method": "unresolved",
+    "lat": 1.325607,
+    "lon": 103.766499,
+    "lat_idx": 50,
+    "lon_idx": 77,
+    "method": "osm-junction",
     "simplified": "junction of sunset drive and sunset terrace",
-    "matched_name": null,
-    "note": "OneMap returned no in-SG match; edit this entry by hand"
+    "matched_name": "Sunset Drive × Sunset Terrace (junction)",
+    "kind": "junction",
+    "roads": [
+      "sunset drive",
+      "sunset terrace"
+    ],
+    "label": "Sunset Drive × Sunset Terrace (junction)",
+    "gap_m": 0.0,
+    "auto": true
   },
   "Kg Java Rd (Newton Circus to CTE) [11:58 hours]": {
     "lat": 1.312915,
@@ -539,7 +919,12 @@
     "lon_idx": 106,
     "method": "onemap",
     "simplified": "kg java road",
-    "matched_name": "102 KAMPONG JAVA ROAD SINGAPORE 228868"
+    "matched_name": "102 KAMPONG JAVA ROAD SINGAPORE 228868",
+    "kind": "road",
+    "roads": [
+      "kg java road"
+    ],
+    "label": "Kg Java Rd (Newton Circus to CTE)"
   },
   "Lor Gambir [12:00 hours]": {
     "lat": 1.345476,
@@ -548,7 +933,12 @@
     "lon_idx": 119,
     "method": "onemap",
     "simplified": "lorong gambir",
-    "matched_name": "LORONG GAMBIR"
+    "matched_name": "LORONG GAMBIR",
+    "kind": "road",
+    "roads": [
+      "lorong gambir"
+    ],
+    "label": "Lor Gambir"
   },
   "Mackenzie Rd (near Bt Timah Rd) [11:26hours]": {
     "lat": 1.305824,
@@ -557,7 +947,12 @@
     "lon_idx": 108,
     "method": "onemap",
     "simplified": "mackenzie road",
-    "matched_name": "MACKENZIE ROAD"
+    "matched_name": "MACKENZIE ROAD",
+    "kind": "road",
+    "roads": [
+      "mackenzie road"
+    ],
+    "label": "Mackenzie Rd (near Bt Timah Rd)"
   },
   "Punggol Way (slip road to TPE) [12:25 hours]": {
     "lat": 1.414553,
@@ -566,7 +961,12 @@
     "lon_idx": 131,
     "method": "onemap",
     "simplified": "punggol way",
-    "matched_name": "84 PUNGGOL WAY -  COCOA PODS BY THE COCOA TREES PUNGGOL COAST MALL"
+    "matched_name": "84 PUNGGOL WAY -  COCOA PODS BY THE COCOA TREES PUNGGOL COAST MALL",
+    "kind": "road",
+    "roads": [
+      "punggol way"
+    ],
+    "label": "Punggol Way (slip road to TPE)"
   },
   "Queen Astrid Park [11:52hours]": {
     "lat": 1.317407,
@@ -575,7 +975,12 @@
     "lon_idx": 86,
     "method": "onemap",
     "simplified": "queen astrid park",
-    "matched_name": "QUEEN ASTRID PARK"
+    "matched_name": "QUEEN ASTRID PARK",
+    "kind": "road",
+    "roads": [
+      "queen astrid park"
+    ],
+    "label": "Queen Astrid Park"
   },
   "Service Road off Mountbatten Rd (near Jalan Seaview) [11:57hours]": {
     "lat": 1.300534,
@@ -584,7 +989,12 @@
     "lon_idx": 124,
     "method": "onemap",
     "simplified": "mountbatten road",
-    "matched_name": "MOUNTBATTEN ROAD"
+    "matched_name": "MOUNTBATTEN ROAD",
+    "kind": "road",
+    "roads": [
+      "mountbatten road"
+    ],
+    "label": "Service Road off Mountbatten Rd (near Jalan Seaview)"
   },
   "Service Road off Upper Paya Lebar Road (near Lim Teck Boo Road) [11:52hours]": {
     "lat": 1.343141,
@@ -593,7 +1003,12 @@
     "lon_idx": 122,
     "method": "onemap",
     "simplified": "upper paya lebar road",
-    "matched_name": "UPPER PAYA LEBAR ROAD"
+    "matched_name": "UPPER PAYA LEBAR ROAD",
+    "kind": "road",
+    "roads": [
+      "upper paya lebar road"
+    ],
+    "label": "Service Road off Upper Paya Lebar Road (near Lim Teck Boo Road)"
   },
   "Sims Ave East [12:10hours]": {
     "lat": 1.3137,
@@ -602,15 +1017,29 @@
     "lon_idx": 130,
     "method": "gazetteer",
     "simplified": "sims avenue east",
-    "matched_name": "sims avenue east"
+    "matched_name": "sims avenue east",
+    "kind": "road",
+    "roads": [
+      "sims avenue east"
+    ],
+    "label": "Sims Ave East"
   },
   "Traffic Junction of Pesawat Dr and Jurong Port Road  [12:20hours]": {
-    "lat": null,
-    "lon": null,
-    "method": "unresolved",
+    "lat": 1.320402,
+    "lon": 103.72022,
+    "lat_idx": 52,
+    "lon_idx": 59,
+    "method": "osm-junction",
     "simplified": "traffic junction of pesawat drive and jurong port road",
-    "matched_name": null,
-    "note": "OneMap returned no in-SG match; edit this entry by hand"
+    "matched_name": "Pesawat Drive × Jurong Port Road (junction)",
+    "kind": "junction",
+    "roads": [
+      "pesawat drive",
+      "jurong port road"
+    ],
+    "label": "Pesawat Drive × Jurong Port Road (junction)",
+    "gap_m": 0.0,
+    "auto": true
   },
   "Neo Tiew Rd (near Neo Tiew Harvest Link) [15:30hours]": {
     "lat": 1.426894,
@@ -619,7 +1048,12 @@
     "lon_idx": 59,
     "method": "onemap",
     "simplified": "neo tiew road",
-    "matched_name": "NEO TIEW ROAD"
+    "matched_name": "NEO TIEW ROAD",
+    "kind": "road",
+    "roads": [
+      "neo tiew road"
+    ],
+    "label": "Neo Tiew Rd (near Neo Tiew Harvest Link)"
   },
   "Neo Tiew Road (near Neo Tiew Harvest Link)": {
     "lat": 1.426894,
@@ -628,7 +1062,12 @@
     "lon_idx": 59,
     "method": "onemap",
     "simplified": "neo tiew road",
-    "matched_name": "NEO TIEW ROAD"
+    "matched_name": "NEO TIEW ROAD",
+    "kind": "road",
+    "roads": [
+      "neo tiew road"
+    ],
+    "label": "Neo Tiew Road (near Neo Tiew Harvest Link)"
   },
   "Riverside Road": {
     "lat": 1.443579,
@@ -637,7 +1076,12 @@
     "lon_idx": 82,
     "method": "onemap",
     "simplified": "riverside road",
-    "matched_name": "RIVERSIDE ROAD"
+    "matched_name": "RIVERSIDE ROAD",
+    "kind": "road",
+    "roads": [
+      "riverside road"
+    ],
+    "label": "Riverside Road"
   },
   "Riverside Road [15:03 hours]": {
     "lat": 1.443579,
@@ -646,7 +1090,12 @@
     "lon_idx": 82,
     "method": "onemap",
     "simplified": "riverside road",
-    "matched_name": "RIVERSIDE ROAD"
+    "matched_name": "RIVERSIDE ROAD",
+    "kind": "road",
+    "roads": [
+      "riverside road"
+    ],
+    "label": "Riverside Road"
   },
   "Jalan Boonlay (from International Road to Enterprise Road) [14:14hours]": {
     "lat": 1.339481,
@@ -655,15 +1104,29 @@
     "lon_idx": 56,
     "method": "onemap",
     "simplified": "jalan boonlay",
-    "matched_name": "249 JALAN BOON LAY SINGAPORE 619523"
+    "matched_name": "249 JALAN BOON LAY SINGAPORE 619523",
+    "kind": "road",
+    "roads": [
+      "jalan boonlay"
+    ],
+    "label": "Jalan Boonlay (from International Road to Enterprise Road)"
   },
   "Traffic Junction of Pesawat Dr and Jurong Port road  [14:13hours]": {
-    "lat": null,
-    "lon": null,
-    "method": "unresolved",
+    "lat": 1.320402,
+    "lon": 103.72022,
+    "lat_idx": 52,
+    "lon_idx": 59,
+    "method": "osm-junction",
     "simplified": "traffic junction of pesawat drive and jurong port road",
-    "matched_name": null,
-    "note": "OneMap returned no in-SG match; edit this entry by hand"
+    "matched_name": "Pesawat Drive × Jurong Port Road (junction)",
+    "kind": "junction",
+    "roads": [
+      "pesawat drive",
+      "jurong port road"
+    ],
+    "label": "Pesawat Drive × Jurong Port Road (junction)",
+    "gap_m": 0.0,
+    "auto": true
   },
   "Punggol Way (slip road to TPE) [13:48 hours]": {
     "lat": 1.414553,
@@ -672,7 +1135,12 @@
     "lon_idx": 131,
     "method": "onemap",
     "simplified": "punggol way",
-    "matched_name": "84 PUNGGOL WAY - CLIPPERS PUNGGOL COAST MALL"
+    "matched_name": "84 PUNGGOL WAY - CLIPPERS PUNGGOL COAST MALL",
+    "kind": "road",
+    "roads": [
+      "punggol way"
+    ],
+    "label": "Punggol Way (slip road to TPE)"
   },
   "Jalan Boon Lay (from International Road to Enterprise Road) [18:37 hours]": {
     "lat": 1.333997,
@@ -681,15 +1149,29 @@
     "lon_idx": 55,
     "method": "onemap",
     "simplified": "jalan boon lay",
-    "matched_name": "JALAN BOON LAY"
+    "matched_name": "JALAN BOON LAY",
+    "kind": "road",
+    "roads": [
+      "jalan boon lay"
+    ],
+    "label": "Jalan Boon Lay (from International Road to Enterprise Road)"
   },
   "Junction of Boon Lay Way and Corporation Rd [18:48 hours]": {
-    "lat": null,
-    "lon": null,
-    "method": "unresolved",
+    "lat": 1.342881,
+    "lon": 103.715983,
+    "lat_idx": 43,
+    "lon_idx": 57,
+    "method": "osm-junction",
     "simplified": "junction of boon lay way and corporation road",
-    "matched_name": null,
-    "note": "OneMap returned no in-SG match; edit this entry by hand"
+    "matched_name": "Boon Lay Way × Corporation Road (junction)",
+    "kind": "junction",
+    "roads": [
+      "boon lay way",
+      "corporation road"
+    ],
+    "label": "Boon Lay Way × Corporation Road (junction)",
+    "gap_m": 0.0,
+    "auto": true
   },
   "Yew Siang Rd [11:47hours]": {
     "lat": 1.277125,
@@ -698,7 +1180,12 @@
     "lon_idx": 87,
     "method": "onemap",
     "simplified": "yew siang road",
-    "matched_name": "YEW SIANG ROAD"
+    "matched_name": "YEW SIANG ROAD",
+    "kind": "road",
+    "roads": [
+      "yew siang road"
+    ],
+    "label": "Yew Siang Rd"
   },
   "Bencoolen St [14:54 hours]": {
     "lat": 1.30015,
@@ -707,7 +1194,12 @@
     "lon_idx": 109,
     "method": "onemap",
     "simplified": "bencoolen street",
-    "matched_name": "BENCOOLEN STREET"
+    "matched_name": "BENCOOLEN STREET",
+    "kind": "road",
+    "roads": [
+      "bencoolen street"
+    ],
+    "label": "Bencoolen St"
   },
   "Bukit Timah Rd (near King Albert Park) [14:20 hours]": {
     "lat": 1.344,
@@ -716,39 +1208,80 @@
     "lon_idx": 82,
     "method": "gazetteer",
     "simplified": "bukit timah road",
-    "matched_name": "bukit timah road"
+    "matched_name": "bukit timah road",
+    "kind": "road",
+    "roads": [
+      "bukit timah road"
+    ],
+    "label": "Bukit Timah Rd (near King Albert Park)"
   },
   "Junction of Balmoral Road and Stevens Road [14:59hours]": {
-    "lat": null,
-    "lon": null,
-    "method": "unresolved",
+    "lat": 1.312959,
+    "lon": 103.829855,
+    "lat_idx": 55,
+    "lon_idx": 101,
+    "method": "osm-junction",
     "simplified": "junction of balmoral road and stevens road",
-    "matched_name": null,
-    "note": "OneMap returned no in-SG match; edit this entry by hand"
+    "matched_name": "Balmoral Road × Stevens Road (junction)",
+    "kind": "junction",
+    "roads": [
+      "balmoral road",
+      "stevens road"
+    ],
+    "label": "Balmoral Road × Stevens Road (junction)",
+    "gap_m": 0.0,
+    "auto": true
   },
   "Junction of Craig Rd and Tanjong Pagar Road [14:54 hours]": {
-    "lat": null,
-    "lon": null,
-    "method": "unresolved",
+    "lat": 1.277344,
+    "lon": 103.843569,
+    "lat_idx": 69,
+    "lon_idx": 106,
+    "method": "osm-junction",
     "simplified": "junction of craig road and tanjong pagar road",
-    "matched_name": null,
-    "note": "OneMap returned no in-SG match; edit this entry by hand"
+    "matched_name": "Craig Road × Tanjong Pagar Road (junction)",
+    "kind": "junction",
+    "roads": [
+      "craig road",
+      "tanjong pagar road"
+    ],
+    "label": "Craig Road × Tanjong Pagar Road (junction)",
+    "gap_m": 0.0,
+    "auto": true
   },
   "Junction of Lorong Kismis and Kismis Place [14:18 hours]": {
-    "lat": null,
-    "lon": null,
-    "method": "unresolved",
+    "lat": 1.336676,
+    "lon": 103.765317,
+    "lat_idx": 46,
+    "lon_idx": 76,
+    "method": "osm-junction",
     "simplified": "junction of lorong kismis and kismis place",
-    "matched_name": null,
-    "note": "OneMap returned no in-SG match; edit this entry by hand"
+    "matched_name": "Lorong Kismis × Kismis Place (junction)",
+    "kind": "junction",
+    "roads": [
+      "lorong kismis",
+      "kismis place"
+    ],
+    "label": "Lorong Kismis × Kismis Place (junction)",
+    "gap_m": 0.0,
+    "auto": true
   },
   "Junction of Playfair Rd and Irving Rd [14:55hours]": {
-    "lat": null,
-    "lon": null,
-    "method": "unresolved",
+    "lat": 1.335347,
+    "lon": 103.886118,
+    "lat_idx": 46,
+    "lon_idx": 123,
+    "method": "osm-junction",
     "simplified": "junction of playfair road and irving road",
-    "matched_name": null,
-    "note": "OneMap returned no in-SG match; edit this entry by hand"
+    "matched_name": "Playfair Road × Irving Road (junction)",
+    "kind": "junction",
+    "roads": [
+      "playfair road",
+      "irving road"
+    ],
+    "label": "Playfair Road × Irving Road (junction)",
+    "gap_m": 0.0,
+    "auto": true
   },
   "Mackenzie Rd (near Bt Timah Rd) [14:51 hours]": {
     "lat": 1.305824,
@@ -757,7 +1290,12 @@
     "lon_idx": 108,
     "method": "onemap",
     "simplified": "mackenzie road",
-    "matched_name": "MACKENZIE ROAD"
+    "matched_name": "MACKENZIE ROAD",
+    "kind": "road",
+    "roads": [
+      "mackenzie road"
+    ],
+    "label": "Mackenzie Rd (near Bt Timah Rd)"
   },
   "Thomson Rd (Balestier Rd to Novena Rise) [14:55 hours]": {
     "lat": 1.315058,
@@ -766,7 +1304,12 @@
     "lon_idx": 107,
     "method": "onemap",
     "simplified": "thomson road",
-    "matched_name": "THE SINGAPORE THOMSON ROAD BAPTIST CHURCH"
+    "matched_name": "THE SINGAPORE THOMSON ROAD BAPTIST CHURCH",
+    "kind": "road",
+    "roads": [
+      "thomson road"
+    ],
+    "label": "Thomson Rd (Balestier Rd to Novena Rise)"
   },
   "Wan Tho Ave (Pheng Geck Ave) [14:34 hours]": {
     "lat": 1.332603,
@@ -775,7 +1318,12 @@
     "lon_idx": 117,
     "method": "onemap",
     "simplified": "wan tho avenue",
-    "matched_name": "WAN THO AVENUE"
+    "matched_name": "WAN THO AVENUE",
+    "kind": "road",
+    "roads": [
+      "wan tho avenue"
+    ],
+    "label": "Wan Tho Ave (Pheng Geck Ave)"
   },
   "Service Rd off Upper Paya Lebar Road (near Lim Teck Boo Road) [19:40 hours]": {
     "lat": 1.343141,
@@ -784,7 +1332,12 @@
     "lon_idx": 122,
     "method": "onemap",
     "simplified": "upper paya lebar road",
-    "matched_name": "UPPER PAYA LEBAR ROAD"
+    "matched_name": "UPPER PAYA LEBAR ROAD",
+    "kind": "road",
+    "roads": [
+      "upper paya lebar road"
+    ],
+    "label": "Service Rd off Upper Paya Lebar Road (near Lim Teck Boo Road)"
   },
   "Punggol Way (slip road to TPE) [14:39 hours]": {
     "lat": 1.414553,
@@ -793,7 +1346,12 @@
     "lon_idx": 131,
     "method": "onemap",
     "simplified": "punggol way",
-    "matched_name": "84 PUNGGOL WAY -  COCOA PODS BY THE COCOA TREES PUNGGOL COAST MALL"
+    "matched_name": "84 PUNGGOL WAY -  COCOA PODS BY THE COCOA TREES PUNGGOL COAST MALL",
+    "kind": "road",
+    "roads": [
+      "punggol way"
+    ],
+    "label": "Punggol Way (slip road to TPE)"
   },
   "Riverside Road [14:45 hours]": {
     "lat": 1.443579,
@@ -802,7 +1360,12 @@
     "lon_idx": 82,
     "method": "onemap",
     "simplified": "riverside road",
-    "matched_name": "RIVERSIDE ROAD"
+    "matched_name": "RIVERSIDE ROAD",
+    "kind": "road",
+    "roads": [
+      "riverside road"
+    ],
+    "label": "Riverside Road"
   },
   "Mackenzie Rd (near Bt Timah Rd) [12:13 hours]": {
     "lat": 1.305824,
@@ -811,7 +1374,12 @@
     "lon_idx": 108,
     "method": "onemap",
     "simplified": "mackenzie road",
-    "matched_name": "MACKENZIE ROAD"
+    "matched_name": "MACKENZIE ROAD",
+    "kind": "road",
+    "roads": [
+      "mackenzie road"
+    ],
+    "label": "Mackenzie Rd (near Bt Timah Rd)"
   },
   "Bencoolen St [15:00 hours]": {
     "lat": 1.30015,
@@ -820,15 +1388,29 @@
     "lon_idx": 109,
     "method": "onemap",
     "simplified": "bencoolen street",
-    "matched_name": "BENCOOLEN STREET"
+    "matched_name": "BENCOOLEN STREET",
+    "kind": "road",
+    "roads": [
+      "bencoolen street"
+    ],
+    "label": "Bencoolen St"
   },
   "Junction of Balmoral Road and Stevens Road [14:55hours]": {
-    "lat": null,
-    "lon": null,
-    "method": "unresolved",
+    "lat": 1.312959,
+    "lon": 103.829855,
+    "lat_idx": 55,
+    "lon_idx": 101,
+    "method": "osm-junction",
     "simplified": "junction of balmoral road and stevens road",
-    "matched_name": null,
-    "note": "OneMap returned no in-SG match; edit this entry by hand"
+    "matched_name": "Balmoral Road × Stevens Road (junction)",
+    "kind": "junction",
+    "roads": [
+      "balmoral road",
+      "stevens road"
+    ],
+    "label": "Balmoral Road × Stevens Road (junction)",
+    "gap_m": 0.0,
+    "auto": true
   },
   "Junction of West Coast Rd and West Coast Way (near Japanese Kindergarten)": {
     "lat": 1.313835,
@@ -838,7 +1420,13 @@
     "matched_name": "JAPANESE KINDERGARTEN",
     "note": "Hand-fixed 2026-11-10: placed on the landmark PUB named (Japanese Kindergarten, 251 West Coast Rd, OneMap), ~240 m from the West Coast Way point",
     "lat_idx": 55,
-    "lon_idx": 72
+    "lon_idx": 72,
+    "kind": "junction",
+    "roads": [
+      "west coast road",
+      "west coast way"
+    ],
+    "label": "West Coast Road × West Coast Way (junction, near Japanese Kindergarten)"
   },
   "Mackenzie Rd (near Bt Timah Rd) [14:52 hours]": {
     "lat": 1.305824,
@@ -847,7 +1435,12 @@
     "lon_idx": 108,
     "method": "onemap",
     "simplified": "mackenzie road",
-    "matched_name": "MACKENZIE ROAD"
+    "matched_name": "MACKENZIE ROAD",
+    "kind": "road",
+    "roads": [
+      "mackenzie road"
+    ],
+    "label": "Mackenzie Rd (near Bt Timah Rd)"
   },
   "West Coast Way": {
     "lat": 1.315745,
@@ -856,7 +1449,12 @@
     "lon_idx": 73,
     "method": "onemap",
     "simplified": "west coast way",
-    "matched_name": "WEST COAST WAY"
+    "matched_name": "WEST COAST WAY",
+    "kind": "road",
+    "roads": [
+      "west coast way"
+    ],
+    "label": "West Coast Way"
   },
   "Happy Ave North": {
     "lat": 1.33099,
@@ -865,15 +1463,29 @@
     "lon_idx": 121,
     "method": "onemap",
     "simplified": "happy avenue north",
-    "matched_name": "HAPPY AVENUE NORTH"
+    "matched_name": "HAPPY AVENUE NORTH",
+    "kind": "road",
+    "roads": [
+      "happy avenue north"
+    ],
+    "label": "Happy Ave North"
   },
   "Junction of Senoko Road and Admiralty Road West [17:10 hours]": {
-    "lat": null,
-    "lon": null,
-    "method": "unresolved",
+    "lat": 1.460156,
+    "lon": 103.805128,
+    "lat_idx": 0,
+    "lon_idx": 92,
+    "method": "osm-junction",
     "simplified": "junction of senoko road and admiralty road west",
-    "matched_name": null,
-    "note": "OneMap returned no in-SG match; edit this entry by hand"
+    "matched_name": "Senoko Road × Admiralty Road West (junction)",
+    "kind": "junction",
+    "roads": [
+      "senoko road",
+      "admiralty road west"
+    ],
+    "label": "Senoko Road × Admiralty Road West (junction)",
+    "gap_m": 0.0,
+    "auto": true
   },
   "Mackenzie Rd (near Bt Timah Rd) [19:15 hours]": {
     "lat": 1.305824,
@@ -882,7 +1494,12 @@
     "lon_idx": 108,
     "method": "onemap",
     "simplified": "mackenzie road",
-    "matched_name": "MACKENZIE ROAD"
+    "matched_name": "MACKENZIE ROAD",
+    "kind": "road",
+    "roads": [
+      "mackenzie road"
+    ],
+    "label": "Mackenzie Rd (near Bt Timah Rd)"
   },
   "Puay Hee Ave [16:39 hours]": {
     "lat": 1.331716,
@@ -891,7 +1508,12 @@
     "lon_idx": 117,
     "method": "onemap",
     "simplified": "puay hee avenue",
-    "matched_name": "PUAY HEE AVENUE"
+    "matched_name": "PUAY HEE AVENUE",
+    "kind": "road",
+    "roads": [
+      "puay hee avenue"
+    ],
+    "label": "Puay Hee Ave"
   },
   "Riverside Road [17:00 hours]": {
     "lat": 1.443579,
@@ -900,7 +1522,12 @@
     "lon_idx": 82,
     "method": "onemap",
     "simplified": "riverside road",
-    "matched_name": "RIVERSIDE ROAD"
+    "matched_name": "RIVERSIDE ROAD",
+    "kind": "road",
+    "roads": [
+      "riverside road"
+    ],
+    "label": "Riverside Road"
   },
   "Wan Tho Ave (Pheng Geck Ave) [16:42 hours]": {
     "lat": 1.332603,
@@ -909,7 +1536,12 @@
     "lon_idx": 117,
     "method": "onemap",
     "simplified": "wan tho avenue",
-    "matched_name": "WAN THO AVENUE"
+    "matched_name": "WAN THO AVENUE",
+    "kind": "road",
+    "roads": [
+      "wan tho avenue"
+    ],
+    "label": "Wan Tho Ave (Pheng Geck Ave)"
   },
   "Admiralty Road West (near Senoko Ave) [18:39 hours]": {
     "lat": 1.457843,
@@ -918,15 +1550,29 @@
     "lon_idx": 91,
     "method": "onemap",
     "simplified": "admiralty road west",
-    "matched_name": "ADMIRALTY ROAD WEST"
+    "matched_name": "ADMIRALTY ROAD WEST",
+    "kind": "road",
+    "roads": [
+      "admiralty road west"
+    ],
+    "label": "Admiralty Road West (near Senoko Ave)"
   },
   "Junction of Senoko Road and Admiralty Road West [18:33 hours]": {
-    "lat": null,
-    "lon": null,
-    "method": "unresolved",
+    "lat": 1.460156,
+    "lon": 103.805128,
+    "lat_idx": 0,
+    "lon_idx": 92,
+    "method": "osm-junction",
     "simplified": "junction of senoko road and admiralty road west",
-    "matched_name": null,
-    "note": "OneMap returned no in-SG match; edit this entry by hand"
+    "matched_name": "Senoko Road × Admiralty Road West (junction)",
+    "kind": "junction",
+    "roads": [
+      "senoko road",
+      "admiralty road west"
+    ],
+    "label": "Senoko Road × Admiralty Road West (junction)",
+    "gap_m": 0.0,
+    "auto": true
   },
   "Mackenzie Rd (near Bt Timah Rd) [15:13hours]": {
     "lat": 1.305824,
@@ -935,7 +1581,12 @@
     "lon_idx": 108,
     "method": "onemap",
     "simplified": "mackenzie road",
-    "matched_name": "MACKENZIE ROAD"
+    "matched_name": "MACKENZIE ROAD",
+    "kind": "road",
+    "roads": [
+      "mackenzie road"
+    ],
+    "label": "Mackenzie Rd (near Bt Timah Rd)"
   },
   "Tanglin Rd in front of Grace Assembly [15:12hours]": {
     "lat": 1.294422,
@@ -945,7 +1596,12 @@
     "matched_name": "Grace Assembly of God (Tanglin), 355 Tanglin Road",
     "note": "OneMap search now returns 401 Unauthorized (2026-12-15); resolved via OpenStreetMap Nominatim and checked by hand",
     "lat_idx": 62,
-    "lon_idx": 96
+    "lon_idx": 96,
+    "kind": "road",
+    "roads": [
+      "tanglin road in front of grace assembly"
+    ],
+    "label": "Tanglin Rd in front of Grace Assembly"
   },
   "Jln Pokok Serunai [05:23 hours]": {
     "lat": 1.313649,
@@ -955,7 +1611,12 @@
     "matched_name": "JALAN POKOK SERUNAI",
     "note": "OneMap search now returns 401 Unauthorized (2026-12-15); copied from a resolved entry for the same road",
     "lat_idx": 55,
-    "lon_idx": 142
+    "lon_idx": 142,
+    "kind": "road",
+    "roads": [
+      "jalan pokok serunai"
+    ],
+    "label": "Jln Pokok Serunai"
   },
   "Mtbatten Rd (junction of Mtbatten Rd and TG Katong Rd) [02:59 hours]": {
     "lat": 1.302925,
@@ -965,7 +1626,13 @@
     "matched_name": "Tanjong Katong Road at Mountbatten Road junction, Katong",
     "note": "OneMap search now returns 401 Unauthorized (2026-12-15); resolved via OpenStreetMap Nominatim and checked by hand",
     "lat_idx": 59,
-    "lon_idx": 127
+    "lon_idx": 127,
+    "kind": "junction",
+    "roads": [
+      "mountbatten road",
+      "tanjong katong road"
+    ],
+    "label": "Mountbatten Road × Tanjong Katong Road (junction)"
   },
   "Parkstone Rd [03:04 hours]": {
     "lat": 1.306494,
@@ -975,7 +1642,12 @@
     "matched_name": "Parkstone Road, Mountbatten",
     "note": "OneMap search now returns 401 Unauthorized (2026-12-15); resolved via OpenStreetMap Nominatim and checked by hand",
     "lat_idx": 57,
-    "lon_idx": 126
+    "lon_idx": 126,
+    "kind": "road",
+    "roads": [
+      "parkstone road"
+    ],
+    "label": "Parkstone Rd"
   },
   "Jln Pokok Serunai [01:05 hours]": {
     "lat": 1.313649,
@@ -985,31 +1657,62 @@
     "matched_name": "JALAN POKOK SERUNAI",
     "note": "OneMap search now returns 401 Unauthorized (2026-12-15); copied from a resolved entry for the same road",
     "lat_idx": 55,
-    "lon_idx": 142
+    "lon_idx": 142,
+    "kind": "road",
+    "roads": [
+      "jalan pokok serunai"
+    ],
+    "label": "Jln Pokok Serunai"
   },
   "Junction of Gul Avenue and Gul Circle [01:50 hours]": {
-    "lat": null,
-    "lon": null,
-    "method": "unresolved",
+    "lat": 1.314425,
+    "lon": 103.670861,
+    "method": "manual-junction",
     "simplified": "junction of gul avenue and gul circle",
-    "matched_name": null,
-    "note": "OneMap returned no in-SG match; edit this entry by hand"
+    "matched_name": "Gul Avenue × Gul Circle (junction)",
+    "kind": "junction",
+    "roads": [
+      "gul avenue",
+      "gul circle"
+    ],
+    "label": "Gul Avenue × Gul Circle (junction)",
+    "note": "Gul Avenue and Gul Circle meet at 2 places 1.3 km apart (1.31344,103.66489 and 1.31541,103.67683); no PUB sensor within 700 m of either (list of Apr 2026). Placed at the midpoint: the 2x2 km scoring box covers both crossings. Hand decision 2026-12-16.",
+    "lat_idx": 54,
+    "lon_idx": 40
   },
   "Junction of Pesawat Dr and Jurong Port Rd [01:26 hours]": {
-    "lat": null,
-    "lon": null,
-    "method": "unresolved",
+    "lat": 1.320402,
+    "lon": 103.72022,
+    "lat_idx": 52,
+    "lon_idx": 59,
+    "method": "osm-junction",
     "simplified": "junction of pesawat drive and jurong port road",
-    "matched_name": null,
-    "note": "OneMap returned no in-SG match; edit this entry by hand"
+    "matched_name": "Pesawat Drive × Jurong Port Road (junction)",
+    "kind": "junction",
+    "roads": [
+      "pesawat drive",
+      "jurong port road"
+    ],
+    "label": "Pesawat Drive × Jurong Port Road (junction)",
+    "gap_m": 0.0,
+    "auto": true
   },
   "Junction of Pesawat Dr and Jurong Port Rd [02:24 hours]": {
-    "lat": null,
-    "lon": null,
-    "method": "unresolved",
+    "lat": 1.320402,
+    "lon": 103.72022,
+    "lat_idx": 52,
+    "lon_idx": 59,
+    "method": "osm-junction",
     "simplified": "junction of pesawat drive and jurong port road",
-    "matched_name": null,
-    "note": "OneMap returned no in-SG match; edit this entry by hand"
+    "matched_name": "Pesawat Drive × Jurong Port Road (junction)",
+    "kind": "junction",
+    "roads": [
+      "pesawat drive",
+      "jurong port road"
+    ],
+    "label": "Pesawat Drive × Jurong Port Road (junction)",
+    "gap_m": 0.0,
+    "auto": true
   },
   "Pandan Road [01:26 hours]": {
     "lat": 1.3183,
@@ -1018,7 +1721,12 @@
     "lon_idx": 69,
     "method": "gazetteer",
     "simplified": "pandan road",
-    "matched_name": "pandan road"
+    "matched_name": "pandan road",
+    "kind": "road",
+    "roads": [
+      "pandan road"
+    ],
+    "label": "Pandan Road"
   },
   "Pandan Road [02:10 hours]": {
     "lat": 1.3183,
@@ -1027,7 +1735,12 @@
     "lon_idx": 69,
     "method": "gazetteer",
     "simplified": "pandan road",
-    "matched_name": "pandan road"
+    "matched_name": "pandan road",
+    "kind": "road",
+    "roads": [
+      "pandan road"
+    ],
+    "label": "Pandan Road"
   },
   "Jalan Boon Lay (from International Road to Enterprise Road) [15:30 hours]": {
     "lat": 1.333997,
@@ -1037,31 +1750,62 @@
     "matched_name": "JALAN BOON LAY",
     "note": "OneMap search now returns 401 Unauthorized (2026-12-15); copied from a resolved entry for the same road",
     "lat_idx": 47,
-    "lon_idx": 55
+    "lon_idx": 55,
+    "kind": "road",
+    "roads": [
+      "jalan boon lay"
+    ],
+    "label": "Jalan Boon Lay (from International Road to Enterprise Road)"
   },
   "Junction of Gul Avenue and Gul Circle [15:48 hours]": {
-    "lat": null,
-    "lon": null,
-    "method": "unresolved",
+    "lat": 1.314425,
+    "lon": 103.670861,
+    "method": "manual-junction",
     "simplified": "junction of gul avenue and gul circle",
-    "matched_name": null,
-    "note": "OneMap returned no in-SG match; edit this entry by hand"
+    "matched_name": "Gul Avenue × Gul Circle (junction)",
+    "kind": "junction",
+    "roads": [
+      "gul avenue",
+      "gul circle"
+    ],
+    "label": "Gul Avenue × Gul Circle (junction)",
+    "note": "Gul Avenue and Gul Circle meet at 2 places 1.3 km apart (1.31344,103.66489 and 1.31541,103.67683); no PUB sensor within 700 m of either (list of Apr 2026). Placed at the midpoint: the 2x2 km scoring box covers both crossings. Hand decision 2026-12-16.",
+    "lat_idx": 54,
+    "lon_idx": 40
   },
   "Junction of Pesawat Dr and Jurong Port Rd - 1": {
-    "lat": null,
-    "lon": null,
-    "method": "unresolved",
+    "lat": 1.320402,
+    "lon": 103.72022,
+    "lat_idx": 52,
+    "lon_idx": 59,
+    "method": "osm-junction",
     "simplified": "junction of pesawat drive and jurong port road - 1",
-    "matched_name": null,
-    "note": "OneMap returned no in-SG match; edit this entry by hand"
+    "matched_name": "Pesawat Drive × Jurong Port Road (junction)",
+    "kind": "junction",
+    "roads": [
+      "pesawat drive",
+      "jurong port road"
+    ],
+    "label": "Pesawat Drive × Jurong Port Road (junction)",
+    "gap_m": 0.0,
+    "auto": true
   },
   "Junction of Pesawat Dr and Jurong Port Rd [15:34 hours]": {
-    "lat": null,
-    "lon": null,
-    "method": "unresolved",
+    "lat": 1.320402,
+    "lon": 103.72022,
+    "lat_idx": 52,
+    "lon_idx": 59,
+    "method": "osm-junction",
     "simplified": "junction of pesawat drive and jurong port road",
-    "matched_name": null,
-    "note": "OneMap returned no in-SG match; edit this entry by hand"
+    "matched_name": "Pesawat Drive × Jurong Port Road (junction)",
+    "kind": "junction",
+    "roads": [
+      "pesawat drive",
+      "jurong port road"
+    ],
+    "label": "Pesawat Drive × Jurong Port Road (junction)",
+    "gap_m": 0.0,
+    "auto": true
   },
   "Labrador Villa Rd [15:23 hours]": {
     "lat": 1.271514,
@@ -1071,7 +1815,12 @@
     "matched_name": "Labrador Villa Road, Berlayar",
     "note": "OneMap search now returns 401 Unauthorized (2026-12-15); resolved via OpenStreetMap Nominatim and checked by hand",
     "lat_idx": 71,
-    "lon_idx": 90
+    "lon_idx": 90,
+    "kind": "road",
+    "roads": [
+      "labrador villa road"
+    ],
+    "label": "Labrador Villa Rd"
   },
   "Mackenzie Rd (near Bt Timah Rd) [16:39 hours]": {
     "lat": 1.305824,
@@ -1081,15 +1830,29 @@
     "matched_name": "MACKENZIE ROAD",
     "note": "OneMap search now returns 401 Unauthorized (2026-12-15); copied from a resolved entry for the same road",
     "lat_idx": 58,
-    "lon_idx": 108
+    "lon_idx": 108,
+    "kind": "road",
+    "roads": [
+      "mackenzie road"
+    ],
+    "label": "Mackenzie Rd (near Bt Timah Rd)"
   },
   "junction of Pesawat Drive and Jurong Port Road": {
-    "lat": null,
-    "lon": null,
-    "method": "unresolved",
+    "lat": 1.320402,
+    "lon": 103.72022,
+    "lat_idx": 52,
+    "lon_idx": 59,
+    "method": "osm-junction",
     "simplified": "junction of pesawat drive and jurong port road",
-    "matched_name": null,
-    "note": "OneMap returned no in-SG match; edit this entry by hand"
+    "matched_name": "Pesawat Drive × Jurong Port Road (junction)",
+    "kind": "junction",
+    "roads": [
+      "pesawat drive",
+      "jurong port road"
+    ],
+    "label": "Pesawat Drive × Jurong Port Road (junction)",
+    "gap_m": 0.0,
+    "auto": true
   },
   "Jalan Boon Lay (from International Road to Enterprise Road) [13:37 hours]": {
     "lat": 1.333997,
@@ -1099,23 +1862,45 @@
     "matched_name": "JALAN BOON LAY",
     "note": "OneMap search now returns 401 Unauthorized (2026-12-15); copied from a resolved entry for the same road",
     "lat_idx": 47,
-    "lon_idx": 55
+    "lon_idx": 55,
+    "kind": "road",
+    "roads": [
+      "jalan boon lay"
+    ],
+    "label": "Jalan Boon Lay (from International Road to Enterprise Road)"
   },
   "Junction of Gul Avenue and Gul Circle [13:57 hours]": {
-    "lat": null,
-    "lon": null,
-    "method": "unresolved",
+    "lat": 1.314425,
+    "lon": 103.670861,
+    "method": "manual-junction",
     "simplified": "junction of gul avenue and gul circle",
-    "matched_name": null,
-    "note": "OneMap returned no in-SG match; edit this entry by hand"
+    "matched_name": "Gul Avenue × Gul Circle (junction)",
+    "kind": "junction",
+    "roads": [
+      "gul avenue",
+      "gul circle"
+    ],
+    "label": "Gul Avenue × Gul Circle (junction)",
+    "note": "Gul Avenue and Gul Circle meet at 2 places 1.3 km apart (1.31344,103.66489 and 1.31541,103.67683); no PUB sensor within 700 m of either (list of Apr 2026). Placed at the midpoint: the 2x2 km scoring box covers both crossings. Hand decision 2026-12-16.",
+    "lat_idx": 54,
+    "lon_idx": 40
   },
   "Junction of Pesawat Dr and Jurong Port Rd [13:59 hours]": {
-    "lat": null,
-    "lon": null,
-    "method": "unresolved",
+    "lat": 1.320402,
+    "lon": 103.72022,
+    "lat_idx": 52,
+    "lon_idx": 59,
+    "method": "osm-junction",
     "simplified": "junction of pesawat drive and jurong port road",
-    "matched_name": null,
-    "note": "OneMap returned no in-SG match; edit this entry by hand"
+    "matched_name": "Pesawat Drive × Jurong Port Road (junction)",
+    "kind": "junction",
+    "roads": [
+      "pesawat drive",
+      "jurong port road"
+    ],
+    "label": "Pesawat Drive × Jurong Port Road (junction)",
+    "gap_m": 0.0,
+    "auto": true
   },
   "Service rd off Upp Paya Lebar Rd (near Lim Teck Boo Rd) [12:59 hours]": {
     "lat": 1.343141,
@@ -1125,15 +1910,28 @@
     "matched_name": "UPPER PAYA LEBAR ROAD",
     "note": "OneMap search now returns 401 Unauthorized (2026-12-15); copied from a resolved entry for the same road",
     "lat_idx": 43,
-    "lon_idx": 122
+    "lon_idx": 122,
+    "kind": "road",
+    "roads": [
+      "upper paya lebar road"
+    ],
+    "label": "Service rd off Upp Paya Lebar Rd (near Lim Teck Boo Rd)"
   },
   "Junction of Gul Avenue and Gul Circle [14:09 hours]": {
-    "lat": null,
-    "lon": null,
-    "method": "unresolved",
+    "lat": 1.314425,
+    "lon": 103.670861,
+    "method": "manual-junction",
     "simplified": "junction of gul avenue and gul circle",
-    "matched_name": null,
-    "note": "OneMap returned no in-SG match; edit this entry by hand"
+    "matched_name": "Gul Avenue × Gul Circle (junction)",
+    "kind": "junction",
+    "roads": [
+      "gul avenue",
+      "gul circle"
+    ],
+    "label": "Gul Avenue × Gul Circle (junction)",
+    "note": "Gul Avenue and Gul Circle meet at 2 places 1.3 km apart (1.31344,103.66489 and 1.31541,103.67683); no PUB sensor within 700 m of either (list of Apr 2026). Placed at the midpoint: the 2x2 km scoring box covers both crossings. Hand decision 2026-12-16.",
+    "lat_idx": 54,
+    "lon_idx": 40
   },
   "Tuas Ave 1 [14:19 hours]": {
     "lat": 1.326546,
@@ -1143,15 +1941,28 @@
     "matched_name": "Tuas Avenue 1, Tuas North",
     "note": "OneMap search now returns 401 Unauthorized (2026-12-15); resolved via OpenStreetMap Nominatim and checked by hand",
     "lat_idx": 50,
-    "lon_idx": 34
+    "lon_idx": 34,
+    "kind": "road",
+    "roads": [
+      "tuas avenue 1"
+    ],
+    "label": "Tuas Ave 1"
   },
   "Junction of Gul Avenue and Gul Circle [15:51 hours]": {
-    "lat": null,
-    "lon": null,
-    "method": "unresolved",
+    "lat": 1.314425,
+    "lon": 103.670861,
+    "method": "manual-junction",
     "simplified": "junction of gul avenue and gul circle",
-    "matched_name": null,
-    "note": "OneMap returned no in-SG match; edit this entry by hand"
+    "matched_name": "Gul Avenue × Gul Circle (junction)",
+    "kind": "junction",
+    "roads": [
+      "gul avenue",
+      "gul circle"
+    ],
+    "label": "Gul Avenue × Gul Circle (junction)",
+    "note": "Gul Avenue and Gul Circle meet at 2 places 1.3 km apart (1.31344,103.66489 and 1.31541,103.67683); no PUB sensor within 700 m of either (list of Apr 2026). Placed at the midpoint: the 2x2 km scoring box covers both crossings. Hand decision 2026-12-16.",
+    "lat_idx": 54,
+    "lon_idx": 40
   },
   "Mackenzie Rd (near Bt Timah Rd) [16:21 hours]": {
     "lat": 1.305824,
@@ -1161,6 +1972,11 @@
     "matched_name": "MACKENZIE ROAD",
     "note": "OneMap search now returns 401 Unauthorized (2026-12-15); copied from a resolved entry for the same road",
     "lat_idx": 58,
-    "lon_idx": 108
+    "lon_idx": 108,
+    "kind": "road",
+    "roads": [
+      "mackenzie road"
+    ],
+    "label": "Mackenzie Rd (near Bt Timah Rd)"
   }
 }

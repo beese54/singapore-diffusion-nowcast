@@ -19,6 +19,7 @@ A lock (logs/overnight/runner.lock) stops a second runner. Log: logs/overnight/r
 Usage (detached, survives the Claude session):
     powershell -Command "Start-Process python -ArgumentList '-u','scripts/run_overnight_test2.py' -WindowStyle Hidden"
     python scripts/run_overnight_test2.py --status
+    python scripts/run_overnight_test2.py --plan junctions [--status]   (tasks/plan_junctions.md)
 """
 
 import argparse
@@ -51,6 +52,24 @@ STEPS = [  # (name, command, needs)
     ("drain_verdicts", ["scripts/score_drain_d.py"], ["drain7000", "drain8000"]),
     ("replication", ["scripts/score_test2.py"], ["lead60", "lead90"]),
 ]
+
+# --plan junctions: the junction sensitivity check (tasks/plan_junctions.md, section 2)
+JR = "results/test2/drain_alert_benchmark_junctions_seed{}.json"
+PLANS = {
+    "test2": ("overnight", STEPS),
+    "junctions": ("overnight_junctions", [
+        ("eval_dataset", ["scripts/build_flood_eval_dataset.py"], []),
+        ("drain7000j", ["scripts/drain_alert_benchmark.py", "--junctions", "--seed", "7000", "--end", DRAIN_END,
+                        "--out", JR.format(7000)], ["eval_dataset"]),
+        ("drain8000j", ["scripts/drain_alert_benchmark.py", "--junctions", "--seed", "8000", "--end", DRAIN_END,
+                        "--out", JR.format(8000)], ["eval_dataset"]),
+        ("drain_verdicts_j", ["scripts/score_drain_d.py", "--junctions"], ["drain7000j", "drain8000j"]),
+        ("lead_curve_j", ["scripts/lead_curve.py", "--junctions"], ["drain7000j", "drain8000j"]),
+        ("warning_rules_j", ["scripts/warning_rules.py", "--junctions"], ["drain7000j", "drain8000j"]),
+        ("junctions_summary", ["scripts/score_junctions.py"],
+         ["drain_verdicts_j", "lead_curve_j", "warning_rules_j"]),
+    ]),
+}
 
 
 class MEMORYSTATUSEX(ctypes.Structure):
@@ -118,7 +137,13 @@ def status():
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--status", action="store_true")
-    if ap.parse_args().status:
+    ap.add_argument("--plan", choices=sorted(PLANS), default="test2")
+    a = ap.parse_args()
+    global DIR, LOG, LOCK, STEPS
+    sub, STEPS = PLANS[a.plan]
+    DIR = ROOT / "logs" / sub
+    LOG, LOCK = DIR / "runner.log", DIR / "runner.lock"
+    if a.status:
         return status()
     DIR.mkdir(parents=True, exist_ok=True)
     if LOCK.exists():
@@ -152,7 +177,7 @@ def main():
                     time.sleep(120)
                     continue
                 fails += 1
-                log(f"{name}: failed after {mins:.0f} min (attempt {fails}); see logs/overnight/{name}.out")
+                log(f"{name}: failed after {mins:.0f} min (attempt {fails}); see {DIR.relative_to(ROOT)}/{name}.out")
                 if fails > RETRIES:
                     (DIR / f"{name}.failed").write_text(datetime.now().isoformat())
                     break

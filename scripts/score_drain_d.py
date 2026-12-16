@@ -24,6 +24,7 @@ Output: results/test2/drain_verdicts.json
 """
 
 import json
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -32,6 +33,9 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parent.parent
 IN = ROOT / "results" / "test2" / "drain_alert_benchmark_seed{}.json"
 OUT = ROOT / "results" / "test2" / "drain_verdicts.json"
+if "--junctions" in sys.argv:                  # sensitivity run with junction alerts (plan_junctions.md)
+    IN = ROOT / "results" / "test2" / "drain_alert_benchmark_junctions_seed{}.json"
+    OUT = ROOT / "results" / "test2" / "drain_verdicts_junctions.json"
 SEEDS = (7000, 8000)
 BLOCKS = {"seen": ("2026-09-18", "2026-09-27"), "test2": ("2026-09-30", "2026-11-04"),
           "test2b": ("2026-11-05", "2026-12-14")}

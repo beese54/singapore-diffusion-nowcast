@@ -12,7 +12,13 @@ bad match, edit the cache entry by hand and re-run consumers.
 Resolution order per string:
   1. cache         (unless --refresh)
   2. curated gazetteer  (offline, hand-verified SG flood locations)
-  3. OneMap search API  (online; skipped with --offline)
+  3. junctions and two-road strings: OpenStreetMap road lines (Overpass), the point
+     where the two roads meet (tasks/plan_junctions.md); skipped with --offline
+  4. OneMap search API  (online; skipped with --offline)
+
+Every entry also carries kind (road | junction | two_roads), roads (each road in full)
+and label (a readable name, e.g. "Clementi Road x West Coast Road (junction)").
+Positions already in the cache are never moved by this.
 
 OneMap search needs a login since Dec 2026 (it answers 401 without one). Put
 the free OneMap API account's sign-in in .env (never committed):
@@ -155,6 +161,126 @@ def simplify(loc: str) -> str:
     return re.sub(r"\s+", " ", s).strip()
 
 
+_JUNC = re.compile(r"\b(?:traffic\s+)?junc(?:tion)?\.?\s+of\s+(.+?)\s+and\s+(.+?)\s*(?:[().\[;]|\s-\s*\d|$)",
+                   re.IGNORECASE)
+_ROAD_ALIAS = {r"^kg\b": "kampong", r"^steven road$": "stevens road",
+               r"^mtbatten\b": "mountbatten", r"^tg\b": "tanjong"}
+OVERPASS_URLS = ["https://maps.mail.ru/osm/tools/overpass/api/interpreter",  # a public mirror first
+                 "https://overpass-api.de/api/interpreter"]       # (the main server was at capacity, 16 Dec)
+OSM_UA = {"User-Agent": "sg-weather-research/1.0"}
+CROSSING_SPLIT_M, NEAREST_MAX_M = 150.0, 100.0
+
+
+def _road(name: str) -> str:
+    r = simplify(name).strip(" .;")
+    for pat, full in _ROAD_ALIAS.items():
+        r = re.sub(pat, full, r)
+    return r
+
+
+def describe(loc: str) -> dict:
+    """kind, roads and a readable label for a raw PUB location string."""
+    raw = re.sub(r"\s*\[[^\]]*\]", "", loc)
+    m = _JUNC.search(raw)
+    if m:
+        roads = [_road(m.group(1)), _road(m.group(2))]
+        kind = "junction"
+    else:
+        simp = simplify(loc)
+        parts = [x.strip(" .") for x in simp.split(";") if x.strip(" .")]
+        roads, kind = ([_road(x) for x in parts], "two_roads") if len(parts) == 2 else ([simp.strip(" .;")], "road")
+    title = [r.title().replace("'S", "'s") for r in roads]
+    near = re.search(r"\((near [^)]*)\)", raw, re.IGNORECASE)
+    if kind == "junction":
+        label = f"{title[0]} \u00d7 {title[1]} (junction{', ' + near.group(1) if near else ''})"
+    elif kind == "two_roads":
+        label = " & ".join(title)
+    else:                                            # PUB's own words, without the time tag
+        label = re.sub(r"\s+", " ", raw).strip(" ;")
+    return {"kind": kind, "roads": roads, "label": label}
+
+
+def _m(lat0, lon0, lat, lon):
+    return np.hypot((lat - lat0) * 111_200.0, (lon - lon0) * 111_200.0 * np.cos(np.radians(lat0)))
+
+
+_OSM: dict = {}
+
+
+def osm_road(name: str) -> list[dict]:
+    """Ways in Singapore with a highway tag and this name (case ignored): node ids + coords."""
+    if name in _OSM:
+        return _OSM[name]
+    rx = "".join(".?" if c == "'" else c for c in name if c.isalnum() or c in " '")
+    b = SG_BBOX
+    q = (f'[out:json][timeout:60];way({b["lat_min"]},{b["lon_min"]},{b["lat_max"]},{b["lon_max"]})'
+         f'["highway"]["name"~"^{rx}$",i];out body geom;')
+    for attempt in range(6):
+        try:
+            r = requests.post(OVERPASS_URLS[attempt % 2], data={"data": q}, headers=OSM_UA, timeout=75)
+            j = r.json() if r.status_code == 200 else {}
+            if r.status_code == 200 and "error" not in str(j.get("remark", "")).lower():
+                ways = [{"nodes": e["nodes"], "geom": [(g["lat"], g["lon"]) for g in e["geometry"]]}
+                        for e in j.get("elements", []) if e.get("type") == "way"]
+                _OSM[name] = ways
+                time.sleep(1.0)
+                return ways
+        except (requests.RequestException, ValueError):
+            pass
+        time.sleep(5 * (attempt + 1))
+    raise RuntimeError(f"Overpass did not answer for {name!r}")
+
+
+def osm_junction(roads: list[str]) -> dict:
+    """Point where two named roads meet. Returns a hit, or a dict with 'flag' saying why not."""
+    a, b = osm_road(roads[0]), osm_road(roads[1])
+    if not a or not b:
+        missing = [r for r, w in zip(roads, (a, b)) if not w]
+        return {"flag": f"road not found in OpenStreetMap: {', '.join(missing)}"}
+    pa = {n: g for w in a for n, g in zip(w["nodes"], w["geom"])}
+    pb = {n: g for w in b for n, g in zip(w["nodes"], w["geom"])}
+    shared = np.array([pa[n] for n in set(pa) & set(pb)])
+    if len(shared):
+        clusters = []                                        # greedy, 150 m
+        for pt in shared:
+            for c in clusters:
+                if _m(c[0][0], c[0][1], pt[0], pt[1]) <= CROSSING_SPLIT_M:
+                    c.append(pt)
+                    break
+            else:
+                clusters.append([pt])
+        merged = True                                        # greedy seeds can split one crossing:
+        while merged and len(clusters) > 1:                  # merge clusters whose centres are < 150 m apart
+            merged = False
+            for x in range(len(clusters)):
+                for y in range(x + 1, len(clusters)):
+                    cx, cy = np.mean(clusters[x], axis=0), np.mean(clusters[y], axis=0)
+                    if _m(cx[0], cx[1], cy[0], cy[1]) <= CROSSING_SPLIT_M:
+                        clusters[x] += clusters.pop(y)
+                        merged = True
+                        break
+                if merged:
+                    break
+        if len(clusters) > 1:
+            cands = [[round(float(x), 6) for x in np.mean(c, axis=0)] for c in clusters]
+            return {"flag": f"ambiguous: the roads meet at {len(clusters)} places", "candidates": cands}
+        lat, lon = np.mean(shared, axis=0)
+        return {"lat": float(lat), "lon": float(lon), "method": "osm-junction", "gap_m": 0.0,
+                "crossings": 1}
+    A, B = np.array(list(pa.values())), np.array(list(pb.values()))
+    best = (np.inf, None, None)
+    for k in range(0, len(A), 500):
+        d = _m(A[k:k + 500, None, 0], A[k:k + 500, None, 1], B[None, :, 0], B[None, :, 1])
+        i = np.unravel_index(np.argmin(d), d.shape)
+        if d[i] < best[0]:
+            best = (float(d[i]), A[k + i[0]], B[i[1]])
+    if best[0] <= NEAREST_MAX_M:
+        lat, lon = (best[1] + best[2]) / 2
+        return {"lat": float(lat), "lon": float(lon), "method": "osm-nearest", "gap_m": round(best[0], 1),
+                "crossings": 0}
+    return {"flag": f"the roads do not meet (closest {best[0]:.0f} m apart)"}
+
+
 def in_sg(lat: float, lon: float) -> bool:
     return (SG_BBOX["lat_min"] <= lat <= SG_BBOX["lat_max"] and
             SG_BBOX["lon_min"] <= lon <= SG_BBOX["lon_max"])
@@ -258,10 +384,25 @@ def save_cache(cache: dict) -> None:
 
 def resolve(loc: str, offline: bool, to_idx, auth_error: str | None = None) -> dict:
     simp = simplify(loc)
+    desc = describe(loc)
     # 1. gazetteer
     if simp in GAZETTEER:
         lat, lon = GAZETTEER[simp]
         method, matched = "gazetteer", simp
+    elif desc["kind"] != "road" and not offline:
+        try:
+            hit = osm_junction(desc["roads"])
+        except RuntimeError:
+            hit = {"flag": "OpenStreetMap (Overpass) did not answer; retried next run"}
+        if "flag" in hit:
+            return {"lat": None, "lon": None, "method": "unresolved", "simplified": simp,
+                    "matched_name": None, **desc, "note": f"junction: {hit['flag']}; check by hand",
+                    **({"candidates": hit["candidates"]} if "candidates" in hit else {})}
+        lat_idx, lon_idx = to_idx(hit["lat"], hit["lon"])
+        return {"lat": round(hit["lat"], 6), "lon": round(hit["lon"], 6),
+                "lat_idx": lat_idx, "lon_idx": lon_idx, "method": hit["method"],
+                "simplified": simp, "matched_name": desc["label"], **desc,
+                "gap_m": hit["gap_m"], "auto": True}
     elif auth_error:
         return {"lat": None, "lon": None, "method": "unresolved",
                 "simplified": simp, "matched_name": None,
@@ -283,7 +424,7 @@ def resolve(loc: str, offline: bool, to_idx, auth_error: str | None = None) -> d
     lat_idx, lon_idx = to_idx(lat, lon)
     return {"lat": round(lat, 6), "lon": round(lon, 6),
             "lat_idx": lat_idx, "lon_idx": lon_idx,
-            "method": method, "simplified": simp, "matched_name": matched}
+            "method": method, "simplified": simp, "matched_name": matched, **desc}
 
 
 def print_summary(cache: dict) -> None:
@@ -366,9 +507,13 @@ def main() -> None:
             print(f"WARNING: {auth_error}. OneMap lookups skipped for the rest of this run; "
                   f"see the module docstring for the .env lines.")
             cache[loc] = resolve(loc, args.offline, to_idx, auth_error)
+        save_cache(cache)                            # a stop loses at most one lookup
         updated += was_present
         new += not was_present
 
+    for loc, v in cache.items():                     # readable fields on every entry;
+        for k, x in describe(loc).items():           # positions are not touched
+            v.setdefault(k, x)
     save_cache(cache)
     print(f"Geocoded {len(strings)} flood-label location(s): "
           f"{new} new, {updated} re-resolved.\n")

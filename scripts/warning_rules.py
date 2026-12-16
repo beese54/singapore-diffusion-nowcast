@@ -54,6 +54,12 @@ CONTEXT_FRAMES, TARGET_OFFSET = 6, 6                                    # the 30
 RULES = ["E", "M2", "M3", "M4", "M2&E", "M3&E", "M2|E"]                 # simplest first
 BENCH = ROOT / "results" / "test2" / "drain_alert_benchmark_seed{}.json"
 OUT = ROOT / "results" / "test2" / "warning_rules_dev.json"
+JUNCTIONS = "--junctions" in sys.argv          # sensitivity run with junction alerts (plan_junctions.md)
+TAG = ""
+if JUNCTIONS:
+    BENCH = ROOT / "results" / "test2" / "drain_alert_benchmark_junctions_seed{}.json"
+    OUT = ROOT / "results" / "test2" / "warning_rules_dev_junctions.json"
+    TAG = "_j"
 
 
 def flags(share, ex):
@@ -76,8 +82,12 @@ def score_seed(seed, da, times, alerts, sensor_sites):
         issue = np.arange(t0, t1 + np.timedelta64(1, "m"), STEP)
         issue = issue[np.isin(issue, times)]
         issue, _ = usable_issue(da, times, issue, CONTEXT_FRAMES)
-        z = np.load(CACHE / f"drain_bench_{day}_s{seed}.npz")
-        if not np.array_equal(z["issue"], issue) or int(z["lead_steps"]) != TARGET_OFFSET:
+        z = None
+        for c in dict.fromkeys([CACHE / f"drain_bench_{day}_s{seed}{TAG}.npz", CACHE / f"drain_bench_{day}_s{seed}.npz"]):
+            if c.exists() and np.array_equal(np.load(c)["issue"], issue):
+                z = np.load(c)
+                break
+        if z is None or int(z["lead_steps"]) != TARGET_OFFSET:
             sys.exit(f"{day} s{seed}: cached forecasts do not match this day's issue times")
         ens = z["ens"].astype(np.float32)
         obs_idx = np.searchsorted(times, issue)
@@ -147,9 +157,9 @@ def choose(s):
 
 
 def main():
-    alerts = load_alerts(END_UTC)
+    alerts = load_alerts(END_UTC, junctions=JUNCTIONS)
     alerts = alerts[(alerts.day >= START) & (alerts.day <= END)]
-    known = load_alerts(END_UTC, all_time=True)
+    known = load_alerts(END_UTC, all_time=True, junctions=JUNCTIONS)
     known = known[known.message_type == "FLOOD_RISK"].drop_duplicates("site")
     sensor_sites = dict(zip(known.site, known["name"]))
     da = xr.open_zarr(ZARR_PATH, consolidated=True)["rain_rate"]

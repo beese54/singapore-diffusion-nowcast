@@ -154,6 +154,9 @@ def build(tolerance_min: int, cell_radius: int) -> pd.DataFrame:
             "location_lon": g["lon"] if has_cell else np.nan,
             "location_lat_idx": g["lat_idx"] if has_cell else -1,
             "location_lon_idx": g["lon_idx"] if has_cell else -1,
+            "location_method": g.get("method") if g else None,       # how it was placed
+            "location_kind": g.get("kind") if g else None,           # road | junction | two_roads
+            "location_label": g.get("label") if g else None,         # readable name
             "radar_rain_at_cell_mmhr": round(m["cell"], 2) if (matched and has_cell) else np.nan,
             "radar_rain_near_cell_mmhr": round(m["near"], 2) if (matched and has_cell) else np.nan,
             "cell_radius": cell_radius,

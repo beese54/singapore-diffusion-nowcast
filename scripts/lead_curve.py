@@ -17,6 +17,7 @@ Usage:  python scripts/lead_curve.py   ->  results/test2/lead_curve.json
 """
 
 import json
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -25,6 +26,9 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parent.parent
 IN = ROOT / "results" / "test2" / "drain_alert_benchmark_seed{}.json"
 OUT = ROOT / "results" / "test2" / "lead_curve.json"
+if "--junctions" in sys.argv:                  # sensitivity run with junction alerts (plan_junctions.md)
+    IN = ROOT / "results" / "test2" / "drain_alert_benchmark_junctions_seed{}.json"
+    OUT = ROOT / "results" / "test2" / "lead_curve_junctions.json"
 SEEDS, START, END = (7000, 8000), "2026-09-30", "2026-12-14"
 XS = list(range(60, -1, -5))
 METHODS = {"model": "model_lead_min", "radar": "radar_lead_min", "extrap": "extrap_lead_min"}
