@@ -287,3 +287,19 @@ CIs are a bootstrap over days, and Test 1 was re-scored the same way.
 
 Heavy rain was rarer in Test 2 than in Test 1: 0.67% of boxes against 1.2%. That lowers precision for any
 warning, so H6 partly reflects the season.
+
+### 7c. How much warning can each method give? (exploratory)
+
+`python scripts/lead_curve.py` → `results/test2/lead_curve.json`. This analysis was asked after §7a and is not a
+verdict. It shows the share of drain alerts warned at least X min ahead, over storms from 30 Sep to 14 Dec
+(20 days, 44 alerts). The **sweet spot** is the longest lead that still covers ≥ 2 in 3 alerts with CI lower
+bound ≥ 0.5, on both seeds. "Large" storm days are those with ≥ 3 alerts; this split was chosen after seeing §7a.
+
+| Storms | Model | Watching the radar | Extrapolation |
+|---|---|---|---|
+| All (20 days, 44 alerts) | **20 min** (77% of alerts) | 15 min (77%) | 15 min (70%) |
+| Large (5 days, 22 alerts) | **25 min** (77%) | 20 min (82%) | 15 min (68%) |
+| Small (15 days, 22 alerts) | **15 min** (73%) | 10 min (77%) | 15 min (73%) |
+
+The model's sweet spot is about 5 min longer than the radar's. That gap is one step on a 5-min grid, and it was not
+tested for significance. It comes with 2–3× more false warnings at quiet sites than extrapolation (§7a, D4).

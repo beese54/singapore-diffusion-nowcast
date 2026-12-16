@@ -104,6 +104,14 @@ The outcome is reported whichever way it falls. **A "does not hold" changes the 
    hand check of S2 before scoring. Same definitions as amendment 4; scored as its own block, not pooled until both
    blocks are read. GPU cost about 1 h more.
 
+6. **Lead-time curve (2026-12-16, exploratory, rule fixed before computing).** The user asked how far below 30 min
+   the warning has to drop before most drain alerts are covered. From the per-alert leads already in
+   `results/test2/drain_alert_benchmark_seed{7000,8000}.json` (no new forecasts), for X = 60, 55, … 5, 0 min: the share
+   of alerts each method warned at least X min ahead. Storms 30 Sep – 14 Dec (both blocks, now both read), CIs over
+   storm days. **Sweet spot** = the longest X at which a method meets the D1 bar (share ≥ 0.67, CI lower bound
+   ≥ 0.5) on both seeds. Split by storm size = alerts that day (1–2 vs ≥ 3): defined after seeing §7a, so labelled
+   exploratory. Not a verdict; nothing is tuned on it.
+
 ## Steps
 
 **S0 — Gauges (CPU, ~2 h download, resumable per day).**
