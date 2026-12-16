@@ -399,3 +399,8 @@
       -> data/raw/lightning/<day>.csv, ~1 min/day, ~3 h, ~750 MB. Log logs/download_lightning.log. Re-run the same command to resume.
       After that, top up monthly (history is finite; April retraining input, tasks/spike_small_storm_signals.md).
 - [x] OneMap login in .env (2026-12-16): sign-in and search verified. The 40 still unresolved are all road junctions or two-road strings, left unresolved by the §3b rule.
+- [ ] JUNCTION RE-SCORE (tasks/plan_junctions.md §2), started 2026-12-16 13:57, runner pid 44888, detached:
+      `python scripts/run_overnight_test2.py --plan junctions` (status: add --status). Steps: eval_dataset, drain7000j,
+      drain8000j (GPU, only the 14 storm days that gained junction alerts), drain_verdicts_j, lead_curve_j,
+      warning_rules_j, junctions_summary -> results/test2/junctions_sensitivity.json. Re-launch the same command to resume.
+      Then: write RESULTS §7d beside §7a–c (do not replace them).
