@@ -12,8 +12,10 @@ that reports what works *and what does not*. Phase 1 is complete. Phase 2 tested
 rain further ahead: NVIDIA CorrDiff downscaling, ERA5 weather input, the 240 km wide-range radar, a motion input,
 recalibrated and hybrid warnings, and Himawari-9 satellite. None beat plain extrapolation at 60 minutes (see
 [Results §6](docs/RESULTS.md)). With 103 days of training data from one monsoon season, that means "no measurable
-gain yet", not "cannot work". **Status (Sep 2026): collection mode** until the Northeast Monsoon has been recorded
-(see Roadmap).
+gain yet", not "cannot work". A second test period (30 Sep – 14 Dec, 20 storm days) asked whether it warns at least 30
+minutes before PUB's drain sensors: for big organised storms, about 25–30 minutes ahead for most alerts; for small
+storms, about 15; and plain extrapolation does about as well with fewer false warnings ([Results §7](docs/RESULTS.md)).
+**Status (Dec 2026): collection mode** until the Northeast Monsoon has been recorded (see Roadmap).
 
 ![Rain at the King's Road flood site on 22 Sep 2026: observed (black), forecasts at 30/60/90 min, and the ensemble's probability of heavy rain](docs/img/case22sep_flood_cell_all_leads.png)
 
@@ -55,6 +57,11 @@ Held-out test period (14–25 Sep 2026), 200 forecast times × 8 members, agains
   better than persistence at any lead, and intensities are 5–10× too weak. Longer leads only help
   with light rain. **This is a research prototype, not a warning system.** See
   [docs/LIMITATIONS.md](docs/LIMITATIONS.md).
+- **Before PUB's drain sensors (second test period, 30 Sep – 14 Dec 2026):** the September result of "warned
+  before all 23 drain alerts" did not generalise. Over 20 later storm days (62 drain alerts), the longest warning
+  that still covers 2 in 3 alerts is about **25 min** for the model, 20 min for watching the radar and 15 min for
+  extrapolation; about 30 min on big storm days and 15 min on small ones. The model does not beat extrapolation on
+  the pre-registered test and raises 2–3× as many false warnings ([Results §7a–d](docs/RESULTS.md)).
 - **Fast:** 20 seconds for 8 members × 3 lead times on a laptop GPU.
 
 ## How it works
@@ -127,7 +134,10 @@ is written up with the evidence in [docs/LESSONS.md](docs/LESSONS.md).
 - **Satellite (Himawari-9) (done, did not help as tried):** a cold-cloud rule caught more incoming heavy rain only by
   warning over a wider area (precision halved). A learned radar + satellite warning, compared at the same number of
   warnings, added nothing over radar alone and did not beat extrapolation.
-- **Drain-alert benchmark:** done ([Results §3b](docs/RESULTS.md)).
+- **Drain-alert benchmark:** done ([Results §3b](docs/RESULTS.md)); re-tested on 20 later storm days, with junction
+  alerts placed where the roads meet ([Results §7](docs/RESULTS.md)). Combining the model with extrapolation did not
+  cut false warnings without losing alerts, and lightning and satellite give a sign of storms somewhere nearby, not
+  at a specific site (`tasks/spike_small_storm_signals.md`).
 - **Next (collection mode, Oct 2026 – Mar 2027):** radar (70 and 240 km) and PUB flood alerts keep collecting
   through the Northeast Monsoon (Dec–Mar), with new flash floods added as case studies. Satellite needs no collection:
   Himawari-9 is a public archive and can be downloaded when needed. Around Apr 2027:

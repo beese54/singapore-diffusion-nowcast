@@ -27,7 +27,7 @@
 - [ ] Optional: `case_study_forecasts.py --start 2026-11-10T05:00 --end 2026-11-10T06:40 --name 10nov` x3 leads (very sudden onset, like 30 Sep: expect a late or missed flag), then notebook 02 §7 / RESULTS §4 / dashboard `CASES`
 
 ### New event — 1 Dec 2026 flash flood (junction of Pesawat Drive and Jurong Port Road, 16:03 SGT)
-- [ ] In the labels (found by the 11 Dec audit) but not yet written up: check the geocode by hand (junction), note the observed rain, commit the pending `geocode_cache.json` entries. Optional case study as for 10 Nov
+- [x] 2026-12-16 Written up as RESULTS §4 (1 Dec paragraph): junction placed by OSM, 116 m from sensor Jurong Port Rd SD2; gauges S33/S180/S132 47-73 mm, peak 103-108 mm/hr, >= 10 mm/hr from ~15:05; model first warning 14:35/14:15 (59/79 min before the 15:34 drain alert), radar 29, extrapolation 24. Optional case-study charts not made
 
 ### H. Data-collection audit (2026-12-11) — `tasks/data_audit.md`
 > Read-only audit, findings and numbers in `tasks/data_audit.md` / `results/data_audit.json`
@@ -89,7 +89,7 @@
 - [ ] S0 gauge download (22 May – 4 Nov) + `scripts/gauge_radar_check.py` (written; partial-data run: timing aligned at lag 0, radar ~1/3 of gauge at all intensities — wait for full data)
 - [ ] S1 `test2` split (26 Sep – 4 Nov UTC) + resumable `--split` in evaluate_probabilistic.py (smoke + resume tested); `scripts/score_test2.py` reproduces every recorded Test 1 number exactly -> H1–H7
 - [ ] S2 drain benchmark: gap-tolerant issue times + quiet-site false alarms (geocoder as in §3b; junctions unresolved, see plan amendment 3)
-- [ ] S3 RESULTS §7, §3b, LIMITATIONS, README, DATA
+- [x] S3 RESULTS §7, §3b, LIMITATIONS (1, 4, 6, 7, 11, 12), README (status + results bullet + roadmap), DATA (gauges, lightning, PUB sensors, OSM), dashboard text (2026-12-16). Dashboard screenshots in docs/img/dashboard/ still show the old text; the live site updates only after a push
 - [x] D3 Stage 7 Step 1 spike (2026-09-28): **NO-GO** — wide-view extrapolation catches no more incoming heavy rain than the 70 km footprint (results/spike_240km.json). Side finding: DIS extrapolation beats the 60-min model on heavy rain -> next candidate: motion-aware input (needs a plan). Satellite next for initiation.
 - [x] Motion input for the 60-min model (2026-09-29): **DO NOT KEEP** — light rain better, heavy rain worse vs control; plain extrapolation beats every model on 60-min heavy-rain warnings (results/motion_input.json). Next candidates: hybrid warning (extrapolation + model) or heavy-rain probability calibration; satellite.
 - [x] Heavy-rain warning calibration + hybrid 60-min warning (2026-09-29): 60-min calibrated rule (>=2 of 8 >= 3 mm/hr) **ADOPTED** vs the old rule (CSI 0.023 -> 0.112; fragile on a second seed set); 30/90 not adopted. Hybrid does **not** beat extrapolation on CSI -> **extrapolation alone is the 60-min heavy-rain warning**. Verdicts in `tasks/plan_hybrid_calibration.md`. Docs updated (RESULTS §2b + tried-list, README roadmap/scorecard, dashboard note).

@@ -121,7 +121,7 @@ often at ordinary times.
 
 ## 3b. Minutes ahead of PUB's drain sensors (out of sample only)
 
-> **Superseded by §7a (Dec 2026).** On 20 later storm days the model warned ≥ 30 min ahead for about 6 drain alerts in 10, no better than plain extrapolation, and with more false warnings. The 23/23 below came from three large storms.
+> **Superseded by §7a and §7d (Dec 2026).** On 20 later storm days the model warned ≥ 30 min ahead for about 6 drain alerts in 10, no better than plain extrapolation, and with more false warnings. The 23/23 below came from three large storms.
 
 `python scripts/drain_alert_benchmark.py [--seed N]` → `results/drain_alert_benchmark.json` (seed 7000;
 `_seed8000.json` is an independent re-draw). PUB's "Risk of Flash Floods" alert fires when a drain reaches
@@ -183,6 +183,17 @@ be added in the next scripted re-run.
 On all three days the first 30-min flag came 10–35 min before heavy rain reached the site, and 48–86 min
 before the flash-flood report; the warning is short when a storm grows within a few km of the site.
 Notebook 02 §7 has the 27 and 30 Sep charts.
+
+**1 Dec 2026, Pesawat Drive × Jurong Port Road (Test 2 extension, fully out of sample).** Drain-sensor alert 15:34,
+flash flood reported 16:03 SGT. The site is a road junction, placed where the two roads meet (116 m from PUB's
+"Jurong Port Rd SD2" sensor, `tasks/junction_check.md`), so it is scored only in §7d. The three nearest rain gauges
+(1.8–3.4 km) recorded 47–73 mm between 15:00 and 16:30, peaking at 103–108 mm/hr (15:30–15:45); the nearest,
+Jurong Pier Road, first reached ≥ 10 mm/hr at about 15:05. 30-min model: first warning issued **14:35** (seed 7000)
+or **14:15** (seed 8000), i.e. 59 / 79 min before the drain alert and 88 / 108 min before the flash-flood report. The
+radar first showed heavy rain there 29 min before the drain alert and extrapolation warned 24 min before it, so the
+model was the only method ≥ 30 min ahead of this drain alert. This junction alerted on five storm days (27 Sep,
+1 Oct, 30 Nov, 1 Dec, 4 Dec); the model warned ≥ 30 min ahead on four on both seeds and missed 1 Oct, where no
+method managed more than 23 min. No case-study forecasts or charts were made for this day.
 
 ## 5. Inference speed
 
