@@ -404,3 +404,6 @@
       drain8000j (GPU, only the 14 storm days that gained junction alerts), drain_verdicts_j, lead_curve_j,
       warning_rules_j, junctions_summary -> results/test2/junctions_sensitivity.json. Re-launch the same command to resume.
       Then: write RESULTS §7d beside §7a–c (do not replace them).
+
+- [x] 2026-12-16 Junction re-score finished 15:57 (runner, plan `junctions`, no stops). Written up as RESULTS §7d; results/test2/*_junctions*.json committed.
+- [x] 2026-12-16 Lightning archive complete: 209 SGT days, 21 May – 15 Dec 2026, in data/raw/lightning/ (27 Jun and 14 Jul have 0 strikes; readings present but empty).

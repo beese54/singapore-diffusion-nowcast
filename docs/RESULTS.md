@@ -303,3 +303,50 @@ bound ≥ 0.5, on both seeds. "Large" storm days are those with ≥ 3 alerts; th
 
 The model's sweet spot is about 5 min longer than the radar's. That gap is one step on a 5-min grid, and it was not
 tested for significance. It comes with 2–3× more false warnings at quiet sites than extrapolation (§7a, D4).
+
+### 7d. Sensitivity check: junction alerts included (16 Dec)
+
+Plan: `tasks/plan_junctions.md` §2, fixed before the run. Drain alerts at road junctions or named by two roads
+were left out of §7a–c because the geocoder could not place them. On 16 Dec they were placed where the roads meet
+(OpenStreetMap; checked against PUB's sensor list, `tasks/junction_check.md`), and §7a and §7c were re-run with them
+included. `python scripts/score_junctions.py` → `results/test2/junctions_sensitivity.json`. §7a–c stand as written
+for the alerts they covered; this section reports what changes with the fuller set.
+
+**Alerts scored, 30 Sep – 14 Dec:** 44 → 62 (18 junction alerts added on 12 of the 20 storm days). Most were added
+on big storm days: "large" days (≥ 3 alerts) went from 5 days / 22 alerts to 8 days / 41 alerts.
+
+**D1–D3 verdicts:**
+
+| Block | Alerts | D1 (≥ 30 min, most alerts) | D2 (beats radar) | D3 (beats extrapolation) |
+|---|---|---|---|---|
+| Seen (Sep) | 23 → 36 | holds → holds | does not hold → does not hold | does not hold → does not hold |
+| Test 2 (30 Sep – 4 Nov) | 16 → 22 | does not hold → does not hold | fragile → fragile | does not hold → does not hold |
+| Test 2b (5 Nov – 14 Dec) | 28 → 40 | **does not hold → holds** (70% and 78% of alerts; CI lower 0.53, 0.65) | **does not hold → fragile** | does not hold → does not hold |
+
+**D4, Test 2b:** with junctions the model still raises 14–15% false warnings at quiet sensor sites, against 6% for
+extrapolation.
+
+**Sweet spots** (longest lead covering ≥ 2 in 3 alerts with CI lower bound ≥ 0.5 on both seeds):
+
+| Storms | Model | Watching the radar | Extrapolation |
+|---|---|---|---|
+| All | 20 → **25 min** (71–79%) | 15 → 20 min (71%) | 15 → 15 min (74%) |
+| Large | 25 → **30 min** (68–73%) | 20 → 20 min (78%) | 15 → 15 min (73%) |
+| Small | 15 → 15 min (81–86%) | 10 → 10 min (81%) | 15 → 15 min (76%) |
+
+**W1 rule choice:** unchanged, extrapolation alone (E). With junctions, seed 7000: E warns 66% of alerts ≥ 20 min
+ahead with 9.5% false warnings; the model alone 81% with 18%; "model or extrapolation" 87% with 20%; "both agree"
+52% with 4.5%.
+
+**The added alerts alone (seed 7000):** the model warned 67% of the 18 junction alerts ≥ 30 min ahead, against 61% of
+the 44 original alerts; extrapolation 67% against 57%, the radar 33% against 45%.
+
+**Reading.** By the plan's rule the conclusion changed: one D1 verdict flipped, one D2 verdict moved to "fragile",
+and three sweet spots moved by 5 min. The direction is better for the model: on the fuller set it meets the D1 bar
+on Test 2b, and its big-storm sweet spot reaches 30 min. Two cautions:
+- The added alerts sit mostly on big organised storm days, which are the easier cases. The rise is largely a change in
+  the mix of storms, not evidence that the model improved.
+- The 30-min big-storm sweet spot rests on 68% on seed 7000, just above the 67% bar. One alert fewer would undo it.
+
+What does not change: the model still does not beat extrapolation (D3), it raises 2–3× more false warnings, and small
+storms stay at about 15 min.

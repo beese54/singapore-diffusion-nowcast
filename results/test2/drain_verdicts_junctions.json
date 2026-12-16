@@ -1,0 +1,1059 @@
+{
+  "plan": "tasks/plan_test2_replication.md (amendments 4, 5)",
+  "definitions": "score_drain_d.py -- The pre-registered drain-alert verdicts D1-D4\n(tasks/plan_test2_replication.md, amendments 4 and 5), read from the outputs of\ndrain_alert_benchmark.py. CPU only, seconds.\n\nDrain sensors only (FLOOD_RISK alerts, first per site per storm day). Blocks:\n  seen     18, 22, 27 Sep -- already looked at in RESULTS section 3b (context only)\n  test2    30 Sep - 4 Nov -- primary, not looked at before amendment 4\n  test2b   5 Nov - 14 Dec -- amendment 5, scored on its own; not pooled with test2 here\nUnit: SGT storm day. 95% CIs bootstrap over storm days (2,000 resamples, seed 0).\n\n  D1  share of alerts the model warned >= 30 min ahead >= 0.67, CI lower bound >= 0.5\n  D2  that share, model - radar: CI lower bound > 0\n  D3  that share, model - extrapolation: CI lower bound > 0, AND the model's quiet-site\n      warnings without heavy rain observed are not more frequent than extrapolation's\n  D4  reported, not a verdict: quiet sensor sites warned without heavy rain observed\n\nVerdicts are read on seed 7000; seed 8000 must agree, otherwise \"fragile (seeds disagree)\".\n\nUsage:  python scripts/score_drain_d.py\nInput:  results/test2/drain_alert_benchmark_seed{7000,8000}.json\nOutput: results/test2/drain_verdicts.json",
+  "blocks": {
+    "seen": {
+      "verdicts": {
+        "D1": "holds",
+        "D2": "does not hold",
+        "D3": "does not hold"
+      },
+      "by_seed": {
+        "7000": {
+          "storm_days": [
+            "2026-09-18",
+            "2026-09-22",
+            "2026-09-27"
+          ],
+          "alerts": 36,
+          "per_storm": {
+            "2026-09-18": {
+              "alerts": 1,
+              "model_ahead_30": 1,
+              "radar_ahead_30": 1,
+              "extrap_ahead_30": 1,
+              "median_model_lead_min": 53.0,
+              "median_extrap_lead_min": 33.0,
+              "median_radar_lead_min": 43.0
+            },
+            "2026-09-22": {
+              "alerts": 10,
+              "model_ahead_30": 10,
+              "radar_ahead_30": 8,
+              "extrap_ahead_30": 10,
+              "median_model_lead_min": 76.5,
+              "median_extrap_lead_min": 75.5,
+              "median_radar_lead_min": 55.5
+            },
+            "2026-09-27": {
+              "alerts": 25,
+              "model_ahead_30": 24,
+              "radar_ahead_30": 12,
+              "extrap_ahead_30": 24,
+              "median_model_lead_min": 58.0,
+              "median_extrap_lead_min": 55.0,
+              "median_radar_lead_min": 27.0
+            }
+          },
+          "ahead_30": {
+            "model": {
+              "value": 0.9722222222222222,
+              "ci": [
+                0.96,
+                1.0
+              ]
+            },
+            "radar": {
+              "value": 0.5833333333333334,
+              "ci": [
+                0.48,
+                1.0
+              ]
+            },
+            "extrap": {
+              "value": 0.9722222222222222,
+              "ci": [
+                0.96,
+                1.0
+              ]
+            }
+          },
+          "model_minus_radar": {
+            "value": 0.3888888888888889,
+            "ci": [
+              0.0,
+              0.48
+            ]
+          },
+          "model_minus_extrap": {
+            "value": 0.0,
+            "ci": [
+              0.0,
+              0.0
+            ]
+          },
+          "quiet_false_warning_rate": {
+            "model": 0.006666666666666667,
+            "extrap": 0.10666666666666667,
+            "quiet_site_days": 150
+          },
+          "quiet_per_storm": {
+            "2026-09-18": {
+              "quiet_sites": 61,
+              "warned_no_heavy_rain_observed": 1,
+              "extrap_warned_no_heavy_rain_observed": 16
+            },
+            "2026-09-22": {
+              "quiet_sites": 52,
+              "warned_no_heavy_rain_observed": 0,
+              "extrap_warned_no_heavy_rain_observed": 0
+            },
+            "2026-09-27": {
+              "quiet_sites": 37,
+              "warned_no_heavy_rain_observed": 0,
+              "extrap_warned_no_heavy_rain_observed": 0
+            }
+          },
+          "verdicts": {
+            "D1": true,
+            "D2": false,
+            "D3": false
+          }
+        },
+        "8000": {
+          "storm_days": [
+            "2026-09-18",
+            "2026-09-22",
+            "2026-09-27"
+          ],
+          "alerts": 36,
+          "per_storm": {
+            "2026-09-18": {
+              "alerts": 1,
+              "model_ahead_30": 1,
+              "radar_ahead_30": 1,
+              "extrap_ahead_30": 1,
+              "median_model_lead_min": 63.0,
+              "median_extrap_lead_min": 33.0,
+              "median_radar_lead_min": 43.0
+            },
+            "2026-09-22": {
+              "alerts": 10,
+              "model_ahead_30": 10,
+              "radar_ahead_30": 8,
+              "extrap_ahead_30": 10,
+              "median_model_lead_min": 72.5,
+              "median_extrap_lead_min": 75.5,
+              "median_radar_lead_min": 55.5
+            },
+            "2026-09-27": {
+              "alerts": 25,
+              "model_ahead_30": 25,
+              "radar_ahead_30": 12,
+              "extrap_ahead_30": 24,
+              "median_model_lead_min": 67.0,
+              "median_extrap_lead_min": 55.0,
+              "median_radar_lead_min": 27.0
+            }
+          },
+          "ahead_30": {
+            "model": {
+              "value": 1.0,
+              "ci": [
+                1.0,
+                1.0
+              ]
+            },
+            "radar": {
+              "value": 0.5833333333333334,
+              "ci": [
+                0.48,
+                1.0
+              ]
+            },
+            "extrap": {
+              "value": 0.9722222222222222,
+              "ci": [
+                0.96,
+                1.0
+              ]
+            }
+          },
+          "model_minus_radar": {
+            "value": 0.4166666666666667,
+            "ci": [
+              0.0,
+              0.52
+            ]
+          },
+          "model_minus_extrap": {
+            "value": 0.027777777777777776,
+            "ci": [
+              0.0,
+              0.04
+            ]
+          },
+          "quiet_false_warning_rate": {
+            "model": 0.006666666666666667,
+            "extrap": 0.10666666666666667,
+            "quiet_site_days": 150
+          },
+          "quiet_per_storm": {
+            "2026-09-18": {
+              "quiet_sites": 61,
+              "warned_no_heavy_rain_observed": 1,
+              "extrap_warned_no_heavy_rain_observed": 16
+            },
+            "2026-09-22": {
+              "quiet_sites": 52,
+              "warned_no_heavy_rain_observed": 0,
+              "extrap_warned_no_heavy_rain_observed": 0
+            },
+            "2026-09-27": {
+              "quiet_sites": 37,
+              "warned_no_heavy_rain_observed": 0,
+              "extrap_warned_no_heavy_rain_observed": 0
+            }
+          },
+          "verdicts": {
+            "D1": true,
+            "D2": false,
+            "D3": false
+          }
+        }
+      }
+    },
+    "test2": {
+      "verdicts": {
+        "D1": "does not hold",
+        "D2": "fragile (seeds disagree)",
+        "D3": "does not hold"
+      },
+      "by_seed": {
+        "7000": {
+          "storm_days": [
+            "2026-09-30",
+            "2026-10-01",
+            "2026-10-15",
+            "2026-10-24",
+            "2026-10-25",
+            "2026-10-28",
+            "2026-11-02",
+            "2026-11-04"
+          ],
+          "alerts": 22,
+          "per_storm": {
+            "2026-09-30": {
+              "alerts": 2,
+              "model_ahead_30": 2,
+              "radar_ahead_30": 1,
+              "extrap_ahead_30": 2,
+              "median_model_lead_min": 54.0,
+              "median_extrap_lead_min": 46.5,
+              "median_radar_lead_min": 39.0
+            },
+            "2026-10-01": {
+              "alerts": 2,
+              "model_ahead_30": 0,
+              "radar_ahead_30": 0,
+              "extrap_ahead_30": 0,
+              "median_model_lead_min": 18.5,
+              "median_extrap_lead_min": 18.5,
+              "median_radar_lead_min": 21.0
+            },
+            "2026-10-15": {
+              "alerts": 2,
+              "model_ahead_30": 2,
+              "radar_ahead_30": 0,
+              "extrap_ahead_30": 2,
+              "median_model_lead_min": 64.5,
+              "median_extrap_lead_min": 42.0,
+              "median_radar_lead_min": 6.0
+            },
+            "2026-10-24": {
+              "alerts": 1,
+              "model_ahead_30": 0,
+              "radar_ahead_30": 0,
+              "extrap_ahead_30": 0,
+              "median_model_lead_min": 28.0,
+              "median_extrap_lead_min": 3.0,
+              "median_radar_lead_min": 13.0
+            },
+            "2026-10-25": {
+              "alerts": 2,
+              "model_ahead_30": 1,
+              "radar_ahead_30": 2,
+              "extrap_ahead_30": 2,
+              "median_model_lead_min": 57.5,
+              "median_extrap_lead_min": 110.0,
+              "median_radar_lead_min": 80.0
+            },
+            "2026-10-28": {
+              "alerts": 1,
+              "model_ahead_30": 0,
+              "radar_ahead_30": 1,
+              "extrap_ahead_30": 1,
+              "median_model_lead_min": 17.0,
+              "median_extrap_lead_min": 72.0,
+              "median_radar_lead_min": 47.0
+            },
+            "2026-11-02": {
+              "alerts": 11,
+              "model_ahead_30": 6,
+              "radar_ahead_30": 4,
+              "extrap_ahead_30": 5,
+              "median_model_lead_min": 36.0,
+              "median_extrap_lead_min": 32.5,
+              "median_radar_lead_min": 22.0
+            },
+            "2026-11-04": {
+              "alerts": 1,
+              "model_ahead_30": 0,
+              "radar_ahead_30": 0,
+              "extrap_ahead_30": 0,
+              "median_model_lead_min": 0.0,
+              "median_extrap_lead_min": null,
+              "median_radar_lead_min": 5.0
+            }
+          },
+          "ahead_30": {
+            "model": {
+              "value": 0.5,
+              "ci": [
+                0.2,
+                0.6956521739130435
+              ]
+            },
+            "radar": {
+              "value": 0.36363636363636365,
+              "ci": [
+                0.15384615384615385,
+                0.6
+              ]
+            },
+            "extrap": {
+              "value": 0.5454545454545454,
+              "ci": [
+                0.3333333333333333,
+                0.8571428571428571
+              ]
+            }
+          },
+          "model_minus_radar": {
+            "value": 0.13636363636363635,
+            "ci": [
+              -0.23076923076923078,
+              0.38461538461538464
+            ]
+          },
+          "model_minus_extrap": {
+            "value": -0.045454545454545456,
+            "ci": [
+              -0.3333333333333333,
+              0.06255040322580617
+            ]
+          },
+          "quiet_false_warning_rate": {
+            "model": 0.24472573839662448,
+            "extrap": 0.14556962025316456,
+            "quiet_site_days": 474
+          },
+          "quiet_per_storm": {
+            "2026-09-30": {
+              "quiet_sites": 60,
+              "warned_no_heavy_rain_observed": 24,
+              "extrap_warned_no_heavy_rain_observed": 23
+            },
+            "2026-10-01": {
+              "quiet_sites": 60,
+              "warned_no_heavy_rain_observed": 23,
+              "extrap_warned_no_heavy_rain_observed": 6
+            },
+            "2026-10-15": {
+              "quiet_sites": 60,
+              "warned_no_heavy_rain_observed": 18,
+              "extrap_warned_no_heavy_rain_observed": 15
+            },
+            "2026-10-24": {
+              "quiet_sites": 61,
+              "warned_no_heavy_rain_observed": 24,
+              "extrap_warned_no_heavy_rain_observed": 19
+            },
+            "2026-10-25": {
+              "quiet_sites": 60,
+              "warned_no_heavy_rain_observed": 2,
+              "extrap_warned_no_heavy_rain_observed": 2
+            },
+            "2026-10-28": {
+              "quiet_sites": 61,
+              "warned_no_heavy_rain_observed": 17,
+              "extrap_warned_no_heavy_rain_observed": 1
+            },
+            "2026-11-02": {
+              "quiet_sites": 51,
+              "warned_no_heavy_rain_observed": 3,
+              "extrap_warned_no_heavy_rain_observed": 1
+            },
+            "2026-11-04": {
+              "quiet_sites": 61,
+              "warned_no_heavy_rain_observed": 5,
+              "extrap_warned_no_heavy_rain_observed": 2
+            }
+          },
+          "verdicts": {
+            "D1": false,
+            "D2": false,
+            "D3": false
+          }
+        },
+        "8000": {
+          "storm_days": [
+            "2026-09-30",
+            "2026-10-01",
+            "2026-10-15",
+            "2026-10-24",
+            "2026-10-25",
+            "2026-10-28",
+            "2026-11-02",
+            "2026-11-04"
+          ],
+          "alerts": 22,
+          "per_storm": {
+            "2026-09-30": {
+              "alerts": 2,
+              "model_ahead_30": 2,
+              "radar_ahead_30": 1,
+              "extrap_ahead_30": 2,
+              "median_model_lead_min": 51.5,
+              "median_extrap_lead_min": 46.5,
+              "median_radar_lead_min": 39.0
+            },
+            "2026-10-01": {
+              "alerts": 2,
+              "model_ahead_30": 0,
+              "radar_ahead_30": 0,
+              "extrap_ahead_30": 0,
+              "median_model_lead_min": 18.5,
+              "median_extrap_lead_min": 18.5,
+              "median_radar_lead_min": 21.0
+            },
+            "2026-10-15": {
+              "alerts": 2,
+              "model_ahead_30": 2,
+              "radar_ahead_30": 0,
+              "extrap_ahead_30": 2,
+              "median_model_lead_min": 39.5,
+              "median_extrap_lead_min": 42.0,
+              "median_radar_lead_min": 6.0
+            },
+            "2026-10-24": {
+              "alerts": 1,
+              "model_ahead_30": 1,
+              "radar_ahead_30": 0,
+              "extrap_ahead_30": 0,
+              "median_model_lead_min": 33.0,
+              "median_extrap_lead_min": 3.0,
+              "median_radar_lead_min": 13.0
+            },
+            "2026-10-25": {
+              "alerts": 2,
+              "model_ahead_30": 2,
+              "radar_ahead_30": 2,
+              "extrap_ahead_30": 2,
+              "median_model_lead_min": 107.5,
+              "median_extrap_lead_min": 110.0,
+              "median_radar_lead_min": 80.0
+            },
+            "2026-10-28": {
+              "alerts": 1,
+              "model_ahead_30": 1,
+              "radar_ahead_30": 1,
+              "extrap_ahead_30": 1,
+              "median_model_lead_min": 67.0,
+              "median_extrap_lead_min": 72.0,
+              "median_radar_lead_min": 47.0
+            },
+            "2026-11-02": {
+              "alerts": 11,
+              "model_ahead_30": 7,
+              "radar_ahead_30": 4,
+              "extrap_ahead_30": 5,
+              "median_model_lead_min": 39.0,
+              "median_extrap_lead_min": 32.5,
+              "median_radar_lead_min": 22.0
+            },
+            "2026-11-04": {
+              "alerts": 1,
+              "model_ahead_30": 0,
+              "radar_ahead_30": 0,
+              "extrap_ahead_30": 0,
+              "median_model_lead_min": 0.0,
+              "median_extrap_lead_min": null,
+              "median_radar_lead_min": 5.0
+            }
+          },
+          "ahead_30": {
+            "model": {
+              "value": 0.6818181818181818,
+              "ci": [
+                0.46153846153846156,
+                0.9286904761904756
+              ]
+            },
+            "radar": {
+              "value": 0.36363636363636365,
+              "ci": [
+                0.15384615384615385,
+                0.6
+              ]
+            },
+            "extrap": {
+              "value": 0.5454545454545454,
+              "ci": [
+                0.3333333333333333,
+                0.8571428571428571
+              ]
+            }
+          },
+          "model_minus_radar": {
+            "value": 0.3181818181818182,
+            "ci": [
+              0.1426948051948052,
+              0.5833333333333334
+            ]
+          },
+          "model_minus_extrap": {
+            "value": 0.13636363636363635,
+            "ci": [
+              0.0,
+              0.25
+            ]
+          },
+          "quiet_false_warning_rate": {
+            "model": 0.21729957805907174,
+            "extrap": 0.14556962025316456,
+            "quiet_site_days": 474
+          },
+          "quiet_per_storm": {
+            "2026-09-30": {
+              "quiet_sites": 60,
+              "warned_no_heavy_rain_observed": 24,
+              "extrap_warned_no_heavy_rain_observed": 23
+            },
+            "2026-10-01": {
+              "quiet_sites": 60,
+              "warned_no_heavy_rain_observed": 16,
+              "extrap_warned_no_heavy_rain_observed": 6
+            },
+            "2026-10-15": {
+              "quiet_sites": 60,
+              "warned_no_heavy_rain_observed": 13,
+              "extrap_warned_no_heavy_rain_observed": 15
+            },
+            "2026-10-24": {
+              "quiet_sites": 61,
+              "warned_no_heavy_rain_observed": 24,
+              "extrap_warned_no_heavy_rain_observed": 19
+            },
+            "2026-10-25": {
+              "quiet_sites": 60,
+              "warned_no_heavy_rain_observed": 4,
+              "extrap_warned_no_heavy_rain_observed": 2
+            },
+            "2026-10-28": {
+              "quiet_sites": 61,
+              "warned_no_heavy_rain_observed": 12,
+              "extrap_warned_no_heavy_rain_observed": 1
+            },
+            "2026-11-02": {
+              "quiet_sites": 51,
+              "warned_no_heavy_rain_observed": 3,
+              "extrap_warned_no_heavy_rain_observed": 1
+            },
+            "2026-11-04": {
+              "quiet_sites": 61,
+              "warned_no_heavy_rain_observed": 7,
+              "extrap_warned_no_heavy_rain_observed": 2
+            }
+          },
+          "verdicts": {
+            "D1": false,
+            "D2": true,
+            "D3": false
+          }
+        }
+      }
+    },
+    "test2b": {
+      "verdicts": {
+        "D1": "holds",
+        "D2": "fragile (seeds disagree)",
+        "D3": "does not hold"
+      },
+      "by_seed": {
+        "7000": {
+          "storm_days": [
+            "2026-11-06",
+            "2026-11-09",
+            "2026-11-10",
+            "2026-11-16",
+            "2026-11-17",
+            "2026-11-24",
+            "2026-11-29",
+            "2026-11-30",
+            "2026-12-01",
+            "2026-12-04",
+            "2026-12-10",
+            "2026-12-11"
+          ],
+          "alerts": 40,
+          "per_storm": {
+            "2026-11-06": {
+              "alerts": 2,
+              "model_ahead_30": 1,
+              "radar_ahead_30": 0,
+              "extrap_ahead_30": 1,
+              "median_model_lead_min": 34.5,
+              "median_extrap_lead_min": 74.0,
+              "median_radar_lead_min": 17.0
+            },
+            "2026-11-09": {
+              "alerts": 2,
+              "model_ahead_30": 0,
+              "radar_ahead_30": 0,
+              "extrap_ahead_30": 0,
+              "median_model_lead_min": null,
+              "median_extrap_lead_min": 14.0,
+              "median_radar_lead_min": 11.5
+            },
+            "2026-11-10": {
+              "alerts": 4,
+              "model_ahead_30": 4,
+              "radar_ahead_30": 1,
+              "extrap_ahead_30": 1,
+              "median_model_lead_min": 45.0,
+              "median_extrap_lead_min": 11.0,
+              "median_radar_lead_min": 21.0
+            },
+            "2026-11-16": {
+              "alerts": 7,
+              "model_ahead_30": 6,
+              "radar_ahead_30": 5,
+              "extrap_ahead_30": 4,
+              "median_model_lead_min": 39.0,
+              "median_extrap_lead_min": 60.5,
+              "median_radar_lead_min": 39.0
+            },
+            "2026-11-17": {
+              "alerts": 2,
+              "model_ahead_30": 2,
+              "radar_ahead_30": 1,
+              "extrap_ahead_30": 2,
+              "median_model_lead_min": 61.0,
+              "median_extrap_lead_min": 96.0,
+              "median_radar_lead_min": 31.0
+            },
+            "2026-11-24": {
+              "alerts": 3,
+              "model_ahead_30": 1,
+              "radar_ahead_30": 2,
+              "extrap_ahead_30": 3,
+              "median_model_lead_min": 29.0,
+              "median_extrap_lead_min": 54.0,
+              "median_radar_lead_min": 32.0
+            },
+            "2026-11-29": {
+              "alerts": 3,
+              "model_ahead_30": 1,
+              "radar_ahead_30": 3,
+              "extrap_ahead_30": 1,
+              "median_model_lead_min": 29.0,
+              "median_extrap_lead_min": 24.0,
+              "median_radar_lead_min": 49.0
+            },
+            "2026-11-30": {
+              "alerts": 4,
+              "model_ahead_30": 2,
+              "radar_ahead_30": 2,
+              "extrap_ahead_30": 4,
+              "median_model_lead_min": 30.5,
+              "median_extrap_lead_min": 40.5,
+              "median_radar_lead_min": 27.5
+            },
+            "2026-12-01": {
+              "alerts": 5,
+              "model_ahead_30": 5,
+              "radar_ahead_30": 3,
+              "extrap_ahead_30": 4,
+              "median_model_lead_min": 68.0,
+              "median_extrap_lead_min": 40.0,
+              "median_radar_lead_min": 38.0
+            },
+            "2026-12-04": {
+              "alerts": 4,
+              "model_ahead_30": 3,
+              "radar_ahead_30": 1,
+              "extrap_ahead_30": 2,
+              "median_model_lead_min": 32.0,
+              "median_extrap_lead_min": 25.5,
+              "median_radar_lead_min": 17.0
+            },
+            "2026-12-10": {
+              "alerts": 2,
+              "model_ahead_30": 1,
+              "radar_ahead_30": 0,
+              "extrap_ahead_30": 2,
+              "median_model_lead_min": 26.5,
+              "median_extrap_lead_min": 41.5,
+              "median_radar_lead_min": 21.5
+            },
+            "2026-12-11": {
+              "alerts": 2,
+              "model_ahead_30": 2,
+              "radar_ahead_30": 0,
+              "extrap_ahead_30": 1,
+              "median_model_lead_min": 43.5,
+              "median_extrap_lead_min": 51.0,
+              "median_radar_lead_min": 23.5
+            }
+          },
+          "ahead_30": {
+            "model": {
+              "value": 0.7,
+              "ci": [
+                0.5277777777777778,
+                0.848522727272727
+              ]
+            },
+            "radar": {
+              "value": 0.45,
+              "ci": [
+                0.25806451612903225,
+                0.6078909612625535
+              ]
+            },
+            "extrap": {
+              "value": 0.625,
+              "ci": [
+                0.46153846153846156,
+                0.775
+              ]
+            }
+          },
+          "model_minus_radar": {
+            "value": 0.25,
+            "ci": [
+              0.0,
+              0.4737171052631577
+            ]
+          },
+          "model_minus_extrap": {
+            "value": 0.075,
+            "ci": [
+              -0.1794871794871795,
+              0.2926829268292683
+            ]
+          },
+          "quiet_false_warning_rate": {
+            "model": 0.1434659090909091,
+            "extrap": 0.061079545454545456,
+            "quiet_site_days": 704
+          },
+          "quiet_per_storm": {
+            "2026-11-06": {
+              "quiet_sites": 60,
+              "warned_no_heavy_rain_observed": 9,
+              "extrap_warned_no_heavy_rain_observed": 6
+            },
+            "2026-11-09": {
+              "quiet_sites": 60,
+              "warned_no_heavy_rain_observed": 9,
+              "extrap_warned_no_heavy_rain_observed": 13
+            },
+            "2026-11-10": {
+              "quiet_sites": 58,
+              "warned_no_heavy_rain_observed": 8,
+              "extrap_warned_no_heavy_rain_observed": 2
+            },
+            "2026-11-16": {
+              "quiet_sites": 55,
+              "warned_no_heavy_rain_observed": 1,
+              "extrap_warned_no_heavy_rain_observed": 0
+            },
+            "2026-11-17": {
+              "quiet_sites": 60,
+              "warned_no_heavy_rain_observed": 27,
+              "extrap_warned_no_heavy_rain_observed": 0
+            },
+            "2026-11-24": {
+              "quiet_sites": 59,
+              "warned_no_heavy_rain_observed": 9,
+              "extrap_warned_no_heavy_rain_observed": 2
+            },
+            "2026-11-29": {
+              "quiet_sites": 59,
+              "warned_no_heavy_rain_observed": 13,
+              "extrap_warned_no_heavy_rain_observed": 11
+            },
+            "2026-11-30": {
+              "quiet_sites": 58,
+              "warned_no_heavy_rain_observed": 3,
+              "extrap_warned_no_heavy_rain_observed": 1
+            },
+            "2026-12-01": {
+              "quiet_sites": 57,
+              "warned_no_heavy_rain_observed": 5,
+              "extrap_warned_no_heavy_rain_observed": 3
+            },
+            "2026-12-04": {
+              "quiet_sites": 58,
+              "warned_no_heavy_rain_observed": 5,
+              "extrap_warned_no_heavy_rain_observed": 3
+            },
+            "2026-12-10": {
+              "quiet_sites": 60,
+              "warned_no_heavy_rain_observed": 2,
+              "extrap_warned_no_heavy_rain_observed": 0
+            },
+            "2026-12-11": {
+              "quiet_sites": 60,
+              "warned_no_heavy_rain_observed": 10,
+              "extrap_warned_no_heavy_rain_observed": 2
+            }
+          },
+          "verdicts": {
+            "D1": true,
+            "D2": false,
+            "D3": false
+          }
+        },
+        "8000": {
+          "storm_days": [
+            "2026-11-06",
+            "2026-11-09",
+            "2026-11-10",
+            "2026-11-16",
+            "2026-11-17",
+            "2026-11-24",
+            "2026-11-29",
+            "2026-11-30",
+            "2026-12-01",
+            "2026-12-04",
+            "2026-12-10",
+            "2026-12-11"
+          ],
+          "alerts": 40,
+          "per_storm": {
+            "2026-11-06": {
+              "alerts": 2,
+              "model_ahead_30": 1,
+              "radar_ahead_30": 0,
+              "extrap_ahead_30": 1,
+              "median_model_lead_min": 52.0,
+              "median_extrap_lead_min": 74.0,
+              "median_radar_lead_min": 17.0
+            },
+            "2026-11-09": {
+              "alerts": 2,
+              "model_ahead_30": 1,
+              "radar_ahead_30": 0,
+              "extrap_ahead_30": 0,
+              "median_model_lead_min": 16.5,
+              "median_extrap_lead_min": 14.0,
+              "median_radar_lead_min": 11.5
+            },
+            "2026-11-10": {
+              "alerts": 4,
+              "model_ahead_30": 4,
+              "radar_ahead_30": 1,
+              "extrap_ahead_30": 1,
+              "median_model_lead_min": 42.5,
+              "median_extrap_lead_min": 11.0,
+              "median_radar_lead_min": 21.0
+            },
+            "2026-11-16": {
+              "alerts": 7,
+              "model_ahead_30": 4,
+              "radar_ahead_30": 5,
+              "extrap_ahead_30": 4,
+              "median_model_lead_min": 38.0,
+              "median_extrap_lead_min": 60.5,
+              "median_radar_lead_min": 39.0
+            },
+            "2026-11-17": {
+              "alerts": 2,
+              "model_ahead_30": 2,
+              "radar_ahead_30": 1,
+              "extrap_ahead_30": 2,
+              "median_model_lead_min": 86.0,
+              "median_extrap_lead_min": 96.0,
+              "median_radar_lead_min": 31.0
+            },
+            "2026-11-24": {
+              "alerts": 3,
+              "model_ahead_30": 3,
+              "radar_ahead_30": 2,
+              "extrap_ahead_30": 3,
+              "median_model_lead_min": 68.0,
+              "median_extrap_lead_min": 54.0,
+              "median_radar_lead_min": 32.0
+            },
+            "2026-11-29": {
+              "alerts": 3,
+              "model_ahead_30": 2,
+              "radar_ahead_30": 3,
+              "extrap_ahead_30": 1,
+              "median_model_lead_min": 34.0,
+              "median_extrap_lead_min": 24.0,
+              "median_radar_lead_min": 49.0
+            },
+            "2026-11-30": {
+              "alerts": 4,
+              "model_ahead_30": 3,
+              "radar_ahead_30": 2,
+              "extrap_ahead_30": 4,
+              "median_model_lead_min": 86.0,
+              "median_extrap_lead_min": 40.5,
+              "median_radar_lead_min": 27.5
+            },
+            "2026-12-01": {
+              "alerts": 5,
+              "model_ahead_30": 5,
+              "radar_ahead_30": 3,
+              "extrap_ahead_30": 4,
+              "median_model_lead_min": 75.0,
+              "median_extrap_lead_min": 40.0,
+              "median_radar_lead_min": 38.0
+            },
+            "2026-12-04": {
+              "alerts": 4,
+              "model_ahead_30": 2,
+              "radar_ahead_30": 1,
+              "extrap_ahead_30": 2,
+              "median_model_lead_min": 28.0,
+              "median_extrap_lead_min": 25.5,
+              "median_radar_lead_min": 17.0
+            },
+            "2026-12-10": {
+              "alerts": 2,
+              "model_ahead_30": 2,
+              "radar_ahead_30": 0,
+              "extrap_ahead_30": 2,
+              "median_model_lead_min": 44.0,
+              "median_extrap_lead_min": 41.5,
+              "median_radar_lead_min": 21.5
+            },
+            "2026-12-11": {
+              "alerts": 2,
+              "model_ahead_30": 2,
+              "radar_ahead_30": 0,
+              "extrap_ahead_30": 1,
+              "median_model_lead_min": 58.5,
+              "median_extrap_lead_min": 51.0,
+              "median_radar_lead_min": 23.5
+            }
+          },
+          "ahead_30": {
+            "model": {
+              "value": 0.775,
+              "ci": [
+                0.6521486349848332,
+                0.9090909090909091
+              ]
+            },
+            "radar": {
+              "value": 0.45,
+              "ci": [
+                0.25806451612903225,
+                0.6078909612625535
+              ]
+            },
+            "extrap": {
+              "value": 0.625,
+              "ci": [
+                0.46153846153846156,
+                0.775
+              ]
+            }
+          },
+          "model_minus_radar": {
+            "value": 0.325,
+            "ci": [
+              0.1111111111111111,
+              0.5714285714285714
+            ]
+          },
+          "model_minus_extrap": {
+            "value": 0.15,
+            "ci": [
+              0.0,
+              0.3409229490022172
+            ]
+          },
+          "quiet_false_warning_rate": {
+            "model": 0.1534090909090909,
+            "extrap": 0.061079545454545456,
+            "quiet_site_days": 704
+          },
+          "quiet_per_storm": {
+            "2026-11-06": {
+              "quiet_sites": 60,
+              "warned_no_heavy_rain_observed": 9,
+              "extrap_warned_no_heavy_rain_observed": 6
+            },
+            "2026-11-09": {
+              "quiet_sites": 60,
+              "warned_no_heavy_rain_observed": 11,
+              "extrap_warned_no_heavy_rain_observed": 13
+            },
+            "2026-11-10": {
+              "quiet_sites": 58,
+              "warned_no_heavy_rain_observed": 10,
+              "extrap_warned_no_heavy_rain_observed": 2
+            },
+            "2026-11-16": {
+              "quiet_sites": 55,
+              "warned_no_heavy_rain_observed": 1,
+              "extrap_warned_no_heavy_rain_observed": 0
+            },
+            "2026-11-17": {
+              "quiet_sites": 60,
+              "warned_no_heavy_rain_observed": 26,
+              "extrap_warned_no_heavy_rain_observed": 0
+            },
+            "2026-11-24": {
+              "quiet_sites": 59,
+              "warned_no_heavy_rain_observed": 12,
+              "extrap_warned_no_heavy_rain_observed": 2
+            },
+            "2026-11-29": {
+              "quiet_sites": 59,
+              "warned_no_heavy_rain_observed": 12,
+              "extrap_warned_no_heavy_rain_observed": 11
+            },
+            "2026-11-30": {
+              "quiet_sites": 58,
+              "warned_no_heavy_rain_observed": 3,
+              "extrap_warned_no_heavy_rain_observed": 1
+            },
+            "2026-12-01": {
+              "quiet_sites": 57,
+              "warned_no_heavy_rain_observed": 5,
+              "extrap_warned_no_heavy_rain_observed": 3
+            },
+            "2026-12-04": {
+              "quiet_sites": 58,
+              "warned_no_heavy_rain_observed": 5,
+              "extrap_warned_no_heavy_rain_observed": 3
+            },
+            "2026-12-10": {
+              "quiet_sites": 60,
+              "warned_no_heavy_rain_observed": 3,
+              "extrap_warned_no_heavy_rain_observed": 0
+            },
+            "2026-12-11": {
+              "quiet_sites": 60,
+              "warned_no_heavy_rain_observed": 11,
+              "extrap_warned_no_heavy_rain_observed": 2
+            }
+          },
+          "verdicts": {
+            "D1": true,
+            "D2": true,
+            "D3": false
+          }
+        }
+      }
+    }
+  }
+}

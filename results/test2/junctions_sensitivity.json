@@ -1,0 +1,209 @@
+{
+  "definitions": "score_junctions.py -- The junction sensitivity check (tasks/plan_junctions.md, section 2):\nthe drain-alert results with the junction alerts placed on 16 Dec, beside the original ones.\n\nReads the outputs of the junction run and of the original run:\n  drain_verdicts[_junctions].json, lead_curve[_junctions].json, warning_rules_dev[_junctions].json,\n  drain_alert_benchmark_junctions_seed7000.json (for the subsets).\n\nChange of conclusion (fixed in the plan): any D1-D3 verdict flips, OR a sweet spot moves by\n>= 5 min, OR the W1 choice changes. Also reported, from the junction run on seed 7000: share of\ndrain alerts warned >= 30 and >= 20 min ahead, for the original alerts and the added junction\nalerts separately (30 Sep - 14 Dec).\n\nUsage:  python scripts/score_junctions.py\nOutput: results/test2/junctions_sensitivity.json",
+  "verdicts": {
+    "seen": {
+      "original": {
+        "D1": "holds",
+        "D2": "does not hold",
+        "D3": "does not hold"
+      },
+      "with_junctions": {
+        "D1": "holds",
+        "D2": "does not hold",
+        "D3": "does not hold"
+      },
+      "alerts": [
+        23,
+        36
+      ]
+    },
+    "test2": {
+      "original": {
+        "D1": "does not hold",
+        "D2": "fragile (seeds disagree)",
+        "D3": "does not hold"
+      },
+      "with_junctions": {
+        "D1": "does not hold",
+        "D2": "fragile (seeds disagree)",
+        "D3": "does not hold"
+      },
+      "alerts": [
+        16,
+        22
+      ]
+    },
+    "test2b": {
+      "original": {
+        "D1": "does not hold",
+        "D2": "does not hold",
+        "D3": "does not hold"
+      },
+      "with_junctions": {
+        "D1": "holds",
+        "D2": "fragile (seeds disagree)",
+        "D3": "does not hold"
+      },
+      "alerts": [
+        28,
+        40
+      ]
+    }
+  },
+  "sweet_spots_min": {
+    "all": {
+      "original": {
+        "model": 20,
+        "radar": 15,
+        "extrap": 15
+      },
+      "with_junctions": {
+        "model": 25,
+        "radar": 20,
+        "extrap": 15
+      },
+      "alerts": [
+        44,
+        62
+      ]
+    },
+    "large": {
+      "original": {
+        "model": 25,
+        "radar": 20,
+        "extrap": 15
+      },
+      "with_junctions": {
+        "model": 30,
+        "radar": 20,
+        "extrap": 15
+      },
+      "alerts": [
+        22,
+        41
+      ]
+    },
+    "small": {
+      "original": {
+        "model": 15,
+        "radar": 10,
+        "extrap": 15
+      },
+      "with_junctions": {
+        "model": 15,
+        "radar": 10,
+        "extrap": 15
+      },
+      "alerts": [
+        22,
+        21
+      ]
+    }
+  },
+  "w1_choice": {
+    "original": "E",
+    "with_junctions": "E",
+    "rules_seed7000_with_junctions": {
+      "E": {
+        "coverage_20": 0.6612903225806451,
+        "coverage_20_ci": [
+          0.5302807486631016,
+          0.8148526077097503
+        ],
+        "false_rate": 0.09507640067911714,
+        "false_warnings": 112,
+        "median_lead_min": 39.0
+      },
+      "M2": {
+        "coverage_20": 0.8064516129032258,
+        "coverage_20_ci": [
+          0.682521645021645,
+          0.920658263305322
+        ],
+        "false_rate": 0.18421052631578946,
+        "false_warnings": 217,
+        "median_lead_min": 38.5
+      },
+      "M3": {
+        "coverage_20": 0.532258064516129,
+        "coverage_20_ci": [
+          0.37998275862068964,
+          0.6610299869621903
+        ],
+        "false_rate": 0.09168081494057725,
+        "false_warnings": 108,
+        "median_lead_min": 29.0
+      },
+      "M4": {
+        "coverage_20": 0.25806451612903225,
+        "coverage_20_ci": [
+          0.06817218798151001,
+          0.4090909090909091
+        ],
+        "false_rate": 0.05263157894736842,
+        "false_warnings": 62,
+        "median_lead_min": 18.5
+      },
+      "M2&E": {
+        "coverage_20": 0.5161290322580645,
+        "coverage_20_ci": [
+          0.3906051377118644,
+          0.6538636363636363
+        ],
+        "false_rate": 0.04499151103565365,
+        "false_warnings": 53,
+        "median_lead_min": 31.5
+      },
+      "M3&E": {
+        "coverage_20": 0.27419354838709675,
+        "coverage_20_ci": [
+          0.13723262032085562,
+          0.396564401622718
+        ],
+        "false_rate": 0.023769100169779286,
+        "false_warnings": 28,
+        "median_lead_min": 19.5
+      },
+      "M2|E": {
+        "coverage_20": 0.8709677419354839,
+        "coverage_20_ci": [
+          0.7666666666666667,
+          0.9677547363031234
+        ],
+        "false_rate": 0.20203735144312393,
+        "false_warnings": 238,
+        "median_lead_min": 45.5
+      }
+    }
+  },
+  "subsets_seed7000": {
+    "original alerts": {
+      "alerts": 44,
+      "storm_days": 20,
+      "model_ahead_30": 0.6136363636363636,
+      "model_ahead_20": 0.7727272727272727,
+      "radar_ahead_30": 0.45454545454545453,
+      "radar_ahead_20": 0.6818181818181818,
+      "extrap_ahead_30": 0.5681818181818182,
+      "extrap_ahead_20": 0.6363636363636364
+    },
+    "added junction alerts": {
+      "alerts": 18,
+      "storm_days": 12,
+      "model_ahead_30": 0.6666666666666666,
+      "model_ahead_20": 0.8888888888888888,
+      "radar_ahead_30": 0.3333333333333333,
+      "radar_ahead_20": 0.7777777777777778,
+      "extrap_ahead_30": 0.6666666666666666,
+      "extrap_ahead_20": 0.7222222222222222
+    }
+  },
+  "changes_of_conclusion": [
+    "test2b D1: does not hold -> holds",
+    "test2b D2: does not hold -> fragile (seeds disagree)",
+    "sweet spot all/model: 20 -> 25 min",
+    "sweet spot all/radar: 15 -> 20 min",
+    "sweet spot large/model: 25 -> 30 min"
+  ],
+  "conclusion_changed": true
+}
