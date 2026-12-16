@@ -394,3 +394,8 @@
 ## LaunchPad (Parallel track — CorrDiff fine-tuning for SG)
 - [ ] Apply at https://developer.nvidia.com/launchpad
 - [ ] On approval: submit `scripts/launchpad/submit_job.sh`
+
+- [ ] LIGHTNING ARCHIVE (started 2026-12-16 ~13:00, pid 25372, detached): `python scripts/download_lightning.py --range 2026-05-21 2026-12-15`
+      -> data/raw/lightning/<day>.csv, ~1 min/day, ~3 h, ~750 MB. Log logs/download_lightning.log. Re-run the same command to resume.
+      After that, top up monthly (history is finite; April retraining input, tasks/spike_small_storm_signals.md).
+- [ ] OneMap login: user adds ONEMAP_EMAIL / ONEMAP_PASSWORD to .env; then check `python scripts/geocode_flood_labels.py` resolves the 40 open strings.

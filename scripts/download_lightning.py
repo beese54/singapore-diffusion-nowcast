@@ -12,6 +12,7 @@ Output: data/raw/lightning/<YYYY-MM-DD>.csv  columns time_utc, lat, lon, type (d
 Finished days are skipped.
 
 Usage:  python scripts/download_lightning.py 2026-11-24 2026-11-29 ...
+        python scripts/download_lightning.py --range 2026-05-21 2026-12-15
 """
 
 import os
@@ -70,9 +71,16 @@ def day(date: str) -> pd.DataFrame:
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
-    for date in sys.argv[1:]:
+    args = sys.argv[1:]
+    if len(args) == 3 and args[0] == "--range":                     # --range START END (inclusive)
+        args = [d.strftime("%Y-%m-%d") for d in pd.date_range(args[1], args[2])]
+    today_sgt = (pd.Timestamp.utcnow().tz_localize(None) + pd.Timedelta(hours=8)).strftime("%Y-%m-%d")
+    for date in args:
         p = OUT / f"{date}.csv"
         if p.exists():
+            continue
+        if date >= today_sgt:                                        # an unfinished day would be cached short
+            print(f"{date}: skipped, the day is not over in SGT", flush=True)
             continue
         df = day(date)
         tmp = p.with_suffix(".tmp")
