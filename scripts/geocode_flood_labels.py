@@ -14,6 +14,14 @@ Resolution order per string:
   2. curated gazetteer  (offline, hand-verified SG flood locations)
   3. OneMap search API  (online; skipped with --offline)
 
+OneMap search needs a login since Dec 2026 (it answers 401 without one). Put
+the free OneMap API account's sign-in in .env (never committed):
+    ONEMAP_EMAIL=you@example.com
+    ONEMAP_PASSWORD=...
+A token (valid 3 days) is fetched once per run and kept in memory only. With no
+login, or a refused one, strings are left unresolved with a note saying so, and
+are retried on the next run.
+
 Usage:
     python scripts/geocode_flood_labels.py            # resolve new strings
     python scripts/geocode_flood_labels.py --offline  # gazetteer + cache only
@@ -30,10 +38,14 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import os
+
 import requests
 import xarray as xr
+from dotenv import load_dotenv
 
 ROOT = Path(__file__).resolve().parent.parent
+load_dotenv(ROOT / ".env")
 LABELS_PATH = ROOT / "data" / "processed" / "flood_labels.parquet"
 ZARR_PATH = ROOT / "data" / "processed" / "radar.zarr"
 CACHE_PATH = ROOT / "data" / "processed" / "geocode_cache.json"
@@ -44,7 +56,38 @@ FLOOD_EVENT_TYPES = {"FLASH_FLOOD", "FLOOD_RISK"}
 SG_BBOX = {"lat_min": 1.15, "lat_max": 1.48, "lon_min": 103.60, "lon_max": 104.05}
 
 ONEMAP_URL = "https://www.onemap.gov.sg/api/common/elastic/search"
+ONEMAP_TOKEN_URL = "https://www.onemap.gov.sg/api/auth/post/getToken"
 ONEMAP_DELAY = 0.4  # be polite to the public endpoint
+
+
+class OneMapAuthError(RuntimeError):
+    """OneMap refused the search: no login in .env, or the login was rejected."""
+
+
+_TOKEN: dict = {}  # {"token": str, "expiry": unix seconds}; memory only
+
+
+def onemap_token() -> str:
+    """Return a valid OneMap token, fetching one at most once per run (3-day life)."""
+    if _TOKEN and _TOKEN["expiry"] - time.time() > 600:
+        return _TOKEN["token"]
+    email = os.getenv("ONEMAP_EMAIL", "").strip()
+    password = os.getenv("ONEMAP_PASSWORD", "").strip()
+    if not (email and password):
+        raise OneMapAuthError("ONEMAP_EMAIL / ONEMAP_PASSWORD not set in .env")
+    try:
+        r = requests.post(ONEMAP_TOKEN_URL, json={"email": email, "password": password},
+                          timeout=15)
+        body = r.json()
+    except (requests.RequestException, ValueError) as e:
+        raise OneMapAuthError(f"token request failed: {type(e).__name__}") from e
+    token = body.get("access_token")
+    if r.status_code != 200 or not token:
+        # Never echo the request; the error text from OneMap holds no secret.
+        raise OneMapAuthError(f"OneMap refused the login (HTTP {r.status_code}): "
+                              f"{body.get('error', '')}".strip())
+    _TOKEN.update(token=token, expiry=float(body.get("expiry_timestamp", time.time() + 3 * 86400)))
+    return token
 
 # Curated gazetteer (lifted from predict_flash_flood/geocode_events.py): known
 # SG planning areas + recurring Telegram flood locations. Keys are simplified,
@@ -130,10 +173,14 @@ def onemap_geocode(query: str) -> dict | None:
                 ONEMAP_URL,
                 params={"searchVal": query, "returnGeom": "Y",
                         "getAddrDetails": "Y", "pageNum": 1},
+                headers={"Authorization": onemap_token()},
                 timeout=15,
             )
         except requests.RequestException:
             return None
+        if r.status_code in (401, 403):
+            _TOKEN.clear()
+            raise OneMapAuthError(f"OneMap search refused (HTTP {r.status_code})")
         if r.status_code == 429:
             time.sleep(2 ** attempt)          # 1, 2, 4, 8, 16 s
             continue
@@ -209,12 +256,16 @@ def save_cache(cache: dict) -> None:
     CACHE_PATH.write_text(json.dumps(cache, indent=2, ensure_ascii=False), encoding="utf-8")
 
 
-def resolve(loc: str, offline: bool, to_idx) -> dict:
+def resolve(loc: str, offline: bool, to_idx, auth_error: str | None = None) -> dict:
     simp = simplify(loc)
     # 1. gazetteer
     if simp in GAZETTEER:
         lat, lon = GAZETTEER[simp]
         method, matched = "gazetteer", simp
+    elif auth_error:
+        return {"lat": None, "lon": None, "method": "unresolved",
+                "simplified": simp, "matched_name": None,
+                "note": f"not tried: {auth_error}; retried next run"}
     elif offline:
         return {"lat": None, "lon": None, "method": "unresolved",
                 "simplified": simp, "matched_name": None,
@@ -303,11 +354,18 @@ def main() -> None:
     strings = collect_location_strings()
 
     new, updated = 0, 0
+    auth_error: str | None = None
     for loc in strings:
         if loc in cache and not args.refresh and cache[loc].get("lat") is not None:
             continue
         was_present = loc in cache
-        cache[loc] = resolve(loc, args.offline, to_idx)
+        try:
+            cache[loc] = resolve(loc, args.offline, to_idx, auth_error)
+        except OneMapAuthError as e:
+            auth_error = str(e)
+            print(f"WARNING: {auth_error}. OneMap lookups skipped for the rest of this run; "
+                  f"see the module docstring for the .env lines.")
+            cache[loc] = resolve(loc, args.offline, to_idx, auth_error)
         updated += was_present
         new += not was_present
 

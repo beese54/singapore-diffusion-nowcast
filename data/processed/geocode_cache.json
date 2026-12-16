@@ -114,7 +114,7 @@
     "method": "unresolved",
     "simplified": "junction of chin bee road and international road",
     "matched_name": null,
-    "note": "OneMap returned no in-SG match; edit this entry by hand"
+    "note": "not tried: ONEMAP_EMAIL / ONEMAP_PASSWORD not set in .env; retried next run"
   },
   "Junction of Gul Avenue and Gul Circle [11:36 hours]": {
     "lat": null,
@@ -122,7 +122,7 @@
     "method": "unresolved",
     "simplified": "junction of gul avenue and gul circle",
     "matched_name": null,
-    "note": "OneMap returned no in-SG match; edit this entry by hand"
+    "note": "not tried: ONEMAP_EMAIL / ONEMAP_PASSWORD not set in .env; retried next run"
   },
   "Junction of Jln Tukang and Chin Bee Rd [11:44 hours]": {
     "lat": null,
@@ -130,7 +130,7 @@
     "method": "unresolved",
     "simplified": "junction of jalan tukang and chin bee road",
     "matched_name": null,
-    "note": "OneMap returned no in-SG match; edit this entry by hand"
+    "note": "not tried: ONEMAP_EMAIL / ONEMAP_PASSWORD not set in .env; retried next run"
   },
   "Pesawat Drive [11:23 hours]": {
     "lat": 1.320105,
@@ -201,7 +201,7 @@
     "method": "unresolved",
     "simplified": "traffic junction of pesawat drive and jurong port road",
     "matched_name": null,
-    "note": "OneMap returned no in-SG match; edit this entry by hand"
+    "note": "not tried: ONEMAP_EMAIL / ONEMAP_PASSWORD not set in .env; retried next run"
   },
   "Bencoolen St [15:15 hours]": {
     "lat": 1.30015,
@@ -227,7 +227,7 @@
     "method": "unresolved",
     "simplified": "junction of steven road and balmoral road",
     "matched_name": null,
-    "note": "OneMap returned no in-SG match; edit this entry by hand"
+    "note": "not tried: ONEMAP_EMAIL / ONEMAP_PASSWORD not set in .env; retried next run"
   },
   "KG Java Rd (Newton Circus to CTE) [15:22 hours]": {
     "lat": 1.312969,
@@ -262,7 +262,7 @@
     "method": "unresolved",
     "simplified": "junction of gul circle and gul avenue.",
     "matched_name": null,
-    "note": "OneMap returned no in-SG match; edit this entry by hand"
+    "note": "not tried: ONEMAP_EMAIL / ONEMAP_PASSWORD not set in .env; retried next run"
   },
   "Punggol Way (slip road to TPE) [19:53 hours]": {
     "lat": 1.414553,
@@ -315,7 +315,7 @@
     "method": "unresolved",
     "simplified": "junc of queen's road and lutheran road",
     "matched_name": null,
-    "note": "OneMap returned no in-SG match; edit this entry by hand"
+    "note": "not tried: ONEMAP_EMAIL / ONEMAP_PASSWORD not set in .env; retried next run"
   },
   "Junction of Commonwealth Lane and Commonwealth Dr [16:55 hours]": {
     "lat": null,
@@ -323,7 +323,7 @@
     "method": "unresolved",
     "simplified": "junction of commonwealth lane and commonwealth drive",
     "matched_name": null,
-    "note": "OneMap returned no in-SG match; edit this entry by hand"
+    "note": "not tried: ONEMAP_EMAIL / ONEMAP_PASSWORD not set in .env; retried next run"
   },
   "Junction of Craig Road and Tanjong Pagar Road [16:43 hours]": {
     "lat": null,
@@ -331,7 +331,7 @@
     "method": "unresolved",
     "simplified": "junction of craig road and tanjong pagar road",
     "matched_name": null,
-    "note": "OneMap returned no in-SG match; edit this entry by hand"
+    "note": "not tried: ONEMAP_EMAIL / ONEMAP_PASSWORD not set in .env; retried next run"
   },
   "Junction of Gul Circle and Gul Avenue [16:41 hours]": {
     "lat": null,
@@ -339,7 +339,7 @@
     "method": "unresolved",
     "simplified": "junction of gul circle and gul avenue",
     "matched_name": null,
-    "note": "OneMap returned no in-SG match; edit this entry by hand"
+    "note": "not tried: ONEMAP_EMAIL / ONEMAP_PASSWORD not set in .env; retried next run"
   },
   "King's Road (from Prince Road to Lutheran Road)": {
     "lat": 1.320412,
@@ -419,7 +419,7 @@
     "method": "unresolved",
     "simplified": "cambridge road; carlisle road",
     "matched_name": null,
-    "note": "OneMap returned no in-SG match; edit this entry by hand"
+    "note": "not tried: ONEMAP_EMAIL / ONEMAP_PASSWORD not set in .env; retried next run"
   },
   "East Coast Park Service Road  [11:11hours]": {
     "lat": 1.307164,
@@ -454,7 +454,7 @@
     "method": "unresolved",
     "simplified": "junction of balmoral road and stevens road",
     "matched_name": null,
-    "note": "OneMap returned no in-SG match; edit this entry by hand"
+    "note": "not tried: ONEMAP_EMAIL / ONEMAP_PASSWORD not set in .env; retried next run"
   },
   "Junction of Clementi Rd and Ulu Pandan Rd [12:23hours]": {
     "lat": null,
@@ -462,7 +462,7 @@
     "method": "unresolved",
     "simplified": "junction of clementi road and ulu pandan road",
     "matched_name": null,
-    "note": "OneMap returned no in-SG match; edit this entry by hand"
+    "note": "not tried: ONEMAP_EMAIL / ONEMAP_PASSWORD not set in .env; retried next run"
   },
   "Junction of Clementi Rd and West Coast Rd [11:43hours]": {
     "lat": null,
@@ -470,7 +470,7 @@
     "method": "unresolved",
     "simplified": "junction of clementi road and west coast road",
     "matched_name": null,
-    "note": "OneMap returned no in-SG match; edit this entry by hand"
+    "note": "not tried: ONEMAP_EMAIL / ONEMAP_PASSWORD not set in .env; retried next run"
   },
   "Junction of Clementi Road and Pasir Panjang Road [11:37hours]": {
     "lat": null,
@@ -478,7 +478,7 @@
     "method": "unresolved",
     "simplified": "junction of clementi road and pasir panjang road",
     "matched_name": null,
-    "note": "OneMap returned no in-SG match; edit this entry by hand"
+    "note": "not tried: ONEMAP_EMAIL / ONEMAP_PASSWORD not set in .env; retried next run"
   },
   "Junction of Craig Road and Tanjong Pagar Road. [11:05hours]": {
     "lat": null,
@@ -486,7 +486,7 @@
     "method": "unresolved",
     "simplified": "junction of craig road and tanjong pagar road.",
     "matched_name": null,
-    "note": "OneMap returned no in-SG match; edit this entry by hand"
+    "note": "not tried: ONEMAP_EMAIL / ONEMAP_PASSWORD not set in .env; retried next run"
   },
   "Junction of Geylang Rd and Lor 1 Geylang [11:49hours]": {
     "lat": null,
@@ -494,7 +494,7 @@
     "method": "unresolved",
     "simplified": "junction of geylang road and lorong 1 geylang",
     "matched_name": null,
-    "note": "OneMap returned no in-SG match; edit this entry by hand"
+    "note": "not tried: ONEMAP_EMAIL / ONEMAP_PASSWORD not set in .env; retried next run"
   },
   "Junction of Kg Bahru Rd and Spooner Rd [11:22hours]": {
     "lat": null,
@@ -502,7 +502,7 @@
     "method": "unresolved",
     "simplified": "junction of kg bahru road and spooner road",
     "matched_name": null,
-    "note": "OneMap returned no in-SG match; edit this entry by hand"
+    "note": "not tried: ONEMAP_EMAIL / ONEMAP_PASSWORD not set in .env; retried next run"
   },
   "Junction of Neo Pee Teck Lane and Pasir Panjang Rd [11:34hours]": {
     "lat": 1.292623,
@@ -530,7 +530,7 @@
     "method": "unresolved",
     "simplified": "junction of sunset drive and sunset terrace",
     "matched_name": null,
-    "note": "OneMap returned no in-SG match; edit this entry by hand"
+    "note": "not tried: ONEMAP_EMAIL / ONEMAP_PASSWORD not set in .env; retried next run"
   },
   "Kg Java Rd (Newton Circus to CTE) [11:58 hours]": {
     "lat": 1.312915,
@@ -610,7 +610,7 @@
     "method": "unresolved",
     "simplified": "traffic junction of pesawat drive and jurong port road",
     "matched_name": null,
-    "note": "OneMap returned no in-SG match; edit this entry by hand"
+    "note": "not tried: ONEMAP_EMAIL / ONEMAP_PASSWORD not set in .env; retried next run"
   },
   "Neo Tiew Rd (near Neo Tiew Harvest Link) [15:30hours]": {
     "lat": 1.426894,
@@ -663,7 +663,7 @@
     "method": "unresolved",
     "simplified": "traffic junction of pesawat drive and jurong port road",
     "matched_name": null,
-    "note": "OneMap returned no in-SG match; edit this entry by hand"
+    "note": "not tried: ONEMAP_EMAIL / ONEMAP_PASSWORD not set in .env; retried next run"
   },
   "Punggol Way (slip road to TPE) [13:48 hours]": {
     "lat": 1.414553,
@@ -689,7 +689,7 @@
     "method": "unresolved",
     "simplified": "junction of boon lay way and corporation road",
     "matched_name": null,
-    "note": "OneMap returned no in-SG match; edit this entry by hand"
+    "note": "not tried: ONEMAP_EMAIL / ONEMAP_PASSWORD not set in .env; retried next run"
   },
   "Yew Siang Rd [11:47hours]": {
     "lat": 1.277125,
@@ -724,7 +724,7 @@
     "method": "unresolved",
     "simplified": "junction of balmoral road and stevens road",
     "matched_name": null,
-    "note": "OneMap returned no in-SG match; edit this entry by hand"
+    "note": "not tried: ONEMAP_EMAIL / ONEMAP_PASSWORD not set in .env; retried next run"
   },
   "Junction of Craig Rd and Tanjong Pagar Road [14:54 hours]": {
     "lat": null,
@@ -732,7 +732,7 @@
     "method": "unresolved",
     "simplified": "junction of craig road and tanjong pagar road",
     "matched_name": null,
-    "note": "OneMap returned no in-SG match; edit this entry by hand"
+    "note": "not tried: ONEMAP_EMAIL / ONEMAP_PASSWORD not set in .env; retried next run"
   },
   "Junction of Lorong Kismis and Kismis Place [14:18 hours]": {
     "lat": null,
@@ -740,7 +740,7 @@
     "method": "unresolved",
     "simplified": "junction of lorong kismis and kismis place",
     "matched_name": null,
-    "note": "OneMap returned no in-SG match; edit this entry by hand"
+    "note": "not tried: ONEMAP_EMAIL / ONEMAP_PASSWORD not set in .env; retried next run"
   },
   "Junction of Playfair Rd and Irving Rd [14:55hours]": {
     "lat": null,
@@ -748,7 +748,7 @@
     "method": "unresolved",
     "simplified": "junction of playfair road and irving road",
     "matched_name": null,
-    "note": "OneMap returned no in-SG match; edit this entry by hand"
+    "note": "not tried: ONEMAP_EMAIL / ONEMAP_PASSWORD not set in .env; retried next run"
   },
   "Mackenzie Rd (near Bt Timah Rd) [14:51 hours]": {
     "lat": 1.305824,
@@ -828,7 +828,7 @@
     "method": "unresolved",
     "simplified": "junction of balmoral road and stevens road",
     "matched_name": null,
-    "note": "OneMap returned no in-SG match; edit this entry by hand"
+    "note": "not tried: ONEMAP_EMAIL / ONEMAP_PASSWORD not set in .env; retried next run"
   },
   "Junction of West Coast Rd and West Coast Way (near Japanese Kindergarten)": {
     "lat": 1.313835,
@@ -873,7 +873,7 @@
     "method": "unresolved",
     "simplified": "junction of senoko road and admiralty road west",
     "matched_name": null,
-    "note": "OneMap returned no in-SG match; edit this entry by hand"
+    "note": "not tried: ONEMAP_EMAIL / ONEMAP_PASSWORD not set in .env; retried next run"
   },
   "Mackenzie Rd (near Bt Timah Rd) [19:15 hours]": {
     "lat": 1.305824,
@@ -926,7 +926,7 @@
     "method": "unresolved",
     "simplified": "junction of senoko road and admiralty road west",
     "matched_name": null,
-    "note": "OneMap returned no in-SG match; edit this entry by hand"
+    "note": "not tried: ONEMAP_EMAIL / ONEMAP_PASSWORD not set in .env; retried next run"
   },
   "Mackenzie Rd (near Bt Timah Rd) [15:13hours]": {
     "lat": 1.305824,
@@ -993,7 +993,7 @@
     "method": "unresolved",
     "simplified": "junction of gul avenue and gul circle",
     "matched_name": null,
-    "note": "OneMap returned no in-SG match; edit this entry by hand"
+    "note": "not tried: ONEMAP_EMAIL / ONEMAP_PASSWORD not set in .env; retried next run"
   },
   "Junction of Pesawat Dr and Jurong Port Rd [01:26 hours]": {
     "lat": null,
@@ -1001,7 +1001,7 @@
     "method": "unresolved",
     "simplified": "junction of pesawat drive and jurong port road",
     "matched_name": null,
-    "note": "OneMap returned no in-SG match; edit this entry by hand"
+    "note": "not tried: ONEMAP_EMAIL / ONEMAP_PASSWORD not set in .env; retried next run"
   },
   "Junction of Pesawat Dr and Jurong Port Rd [02:24 hours]": {
     "lat": null,
@@ -1009,7 +1009,7 @@
     "method": "unresolved",
     "simplified": "junction of pesawat drive and jurong port road",
     "matched_name": null,
-    "note": "OneMap returned no in-SG match; edit this entry by hand"
+    "note": "not tried: ONEMAP_EMAIL / ONEMAP_PASSWORD not set in .env; retried next run"
   },
   "Pandan Road [01:26 hours]": {
     "lat": 1.3183,
@@ -1045,7 +1045,7 @@
     "method": "unresolved",
     "simplified": "junction of gul avenue and gul circle",
     "matched_name": null,
-    "note": "OneMap returned no in-SG match; edit this entry by hand"
+    "note": "not tried: ONEMAP_EMAIL / ONEMAP_PASSWORD not set in .env; retried next run"
   },
   "Junction of Pesawat Dr and Jurong Port Rd - 1": {
     "lat": null,
@@ -1053,7 +1053,7 @@
     "method": "unresolved",
     "simplified": "junction of pesawat drive and jurong port road - 1",
     "matched_name": null,
-    "note": "OneMap returned no in-SG match; edit this entry by hand"
+    "note": "not tried: ONEMAP_EMAIL / ONEMAP_PASSWORD not set in .env; retried next run"
   },
   "Junction of Pesawat Dr and Jurong Port Rd [15:34 hours]": {
     "lat": null,
@@ -1061,7 +1061,7 @@
     "method": "unresolved",
     "simplified": "junction of pesawat drive and jurong port road",
     "matched_name": null,
-    "note": "OneMap returned no in-SG match; edit this entry by hand"
+    "note": "not tried: ONEMAP_EMAIL / ONEMAP_PASSWORD not set in .env; retried next run"
   },
   "Labrador Villa Rd [15:23 hours]": {
     "lat": 1.271514,
@@ -1089,7 +1089,7 @@
     "method": "unresolved",
     "simplified": "junction of pesawat drive and jurong port road",
     "matched_name": null,
-    "note": "OneMap returned no in-SG match; edit this entry by hand"
+    "note": "not tried: ONEMAP_EMAIL / ONEMAP_PASSWORD not set in .env; retried next run"
   },
   "Jalan Boon Lay (from International Road to Enterprise Road) [13:37 hours]": {
     "lat": 1.333997,
@@ -1107,7 +1107,7 @@
     "method": "unresolved",
     "simplified": "junction of gul avenue and gul circle",
     "matched_name": null,
-    "note": "OneMap returned no in-SG match; edit this entry by hand"
+    "note": "not tried: ONEMAP_EMAIL / ONEMAP_PASSWORD not set in .env; retried next run"
   },
   "Junction of Pesawat Dr and Jurong Port Rd [13:59 hours]": {
     "lat": null,
@@ -1115,7 +1115,7 @@
     "method": "unresolved",
     "simplified": "junction of pesawat drive and jurong port road",
     "matched_name": null,
-    "note": "OneMap returned no in-SG match; edit this entry by hand"
+    "note": "not tried: ONEMAP_EMAIL / ONEMAP_PASSWORD not set in .env; retried next run"
   },
   "Service rd off Upp Paya Lebar Rd (near Lim Teck Boo Rd) [12:59 hours]": {
     "lat": 1.343141,
@@ -1133,7 +1133,7 @@
     "method": "unresolved",
     "simplified": "junction of gul avenue and gul circle",
     "matched_name": null,
-    "note": "OneMap returned no in-SG match; edit this entry by hand"
+    "note": "not tried: ONEMAP_EMAIL / ONEMAP_PASSWORD not set in .env; retried next run"
   },
   "Tuas Ave 1 [14:19 hours]": {
     "lat": 1.326546,
@@ -1151,7 +1151,7 @@
     "method": "unresolved",
     "simplified": "junction of gul avenue and gul circle",
     "matched_name": null,
-    "note": "OneMap returned no in-SG match; edit this entry by hand"
+    "note": "not tried: ONEMAP_EMAIL / ONEMAP_PASSWORD not set in .env; retried next run"
   },
   "Mackenzie Rd (near Bt Timah Rd) [16:21 hours]": {
     "lat": 1.305824,
