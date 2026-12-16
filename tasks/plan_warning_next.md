@@ -113,3 +113,9 @@ M2 and E reproduce the overnight run exactly on both seeds. Storms 30 Sep – 14
 No rule improves both numbers; the rules form a trade-off from M3∧E (fewest false warnings) to M2∨E (most coverage).
 Because the choice is E itself, the fresh-storm confirmation step has nothing to confirm and is dropped. The fresh
 storms will instead be used to report the same table once, as an out-of-sample check of the trade-off.
+
+## W2 result (2026-12-16): NO for both lightning and satellite
+
+Both show a sign 10+ min before the radar for most small-storm alerts (lightning 73%, satellite 86%), but they
+also fire at 98–100% of quiet sensor sites the same day. They are day-level signals, not site-level ones.
+Details and the April implications: `tasks/spike_small_storm_signals.md`.

@@ -79,17 +79,31 @@ def sat_window(day, t0, t1):
         if np.array_equal(z["slots"], slots):
             return z["times"].astype("datetime64[m]"), z["bt"].astype(np.float32)
     times, bts = [], []
+    part = SATWIN / f"{day}.parts"                                # one file per scan: a stop loses
+    part.mkdir(parents=True, exist_ok=True)                       # at most the scan in hand
     for t in slots:
-        raw = S.fetch(t, "B13")
-        if raw is None:
+        f = part / (str(t).replace(":", "") + ".npy")
+        miss = f.with_suffix(".missing")
+        if miss.exists():
             continue
+        if not f.exists():
+            raw = S.fetch(t, "B13")
+            if raw is None:
+                miss.touch()
+                continue
+            tmp = f.with_name(f.stem + ".tmp.npy")
+            np.save(tmp, S.crop(raw, t, "B13").astype(np.float16))
+            tmp.replace(f)
         times.append(t)
-        bts.append(S.crop(raw, t, "B13").astype(np.float16))
+        bts.append(np.load(f))
     SATWIN.mkdir(parents=True, exist_ok=True)
     tmp = p.with_name(p.stem + ".tmp.npz")
     np.savez_compressed(tmp, slots=slots, times=np.array(times, "datetime64[m]"),
                         bt=np.stack(bts) if bts else np.empty((0, S.N, S.N), np.float16))
     tmp.replace(p)
+    for f in part.iterdir():
+        f.unlink()
+    part.rmdir()
     print(f"  satellite {day}: {len(times)}/{len(slots)} scans", flush=True)
     return np.array(times, "datetime64[m]"), np.stack(bts).astype(np.float32)
 

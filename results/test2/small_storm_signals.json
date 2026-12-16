@@ -1,0 +1,265 @@
+{
+  "definitions": "small_storm_signals.py -- W2 spike (tasks/plan_warning_next.md): on small-storm days, do\nlightning or satellite show a storm near a drain sensor earlier than the radar shows heavy\nrain there? No training, no GPU.\n\nAlerts: drain alerts (FLOOD_RISK, first per site per storm day) on the storm days 30 Sep -\n14 Dec 2026 with 1-2 drain alerts (\"small\", as RESULTS section 7c): 15 days, 22 alerts.\nRead from results/test2/drain_alert_benchmark_seed7000.json (radar leads do not depend on\nthe seed).\n\nPer alert, within the 120 min before the alert (all times UTC):\n  radar lead      minutes from the first issue time whose radar frame has >= 10 mm/hr in the\n                  7x7 px site box to the alert (benchmark radar_lead_min); 0 if never\n  lightning lead  minutes from the first strike (any type) within 10 km of the site, plus\n                  2 min publication delay, to the alert\n  satellite lead  minutes from the first usable Himawari band-13 scan showing a sign within\n                  10 km of the site to the alert. Usable = scan start + 20 min (as\n                  src/data/satellite.usable_scan). Sign = the coldest pixel in the 10 km disc\n                  is <= 235 K, OR it is >= 4 K colder than in the scan 10 min before.\n                  No parallax shift is applied (the plan fixed none).\n  a sign gives \"10+ min more\" when sign lead - radar lead >= 10.\n\nQuiet sites: every known drain sensor site (FLOOD_RISK alert at any time up to 14 Dec) that\ndid not alert that day, over the day's window (first alert -120 min to last alert, as the\nbenchmark). \"Fires\" = a sign is available at any time in the window. Context only: the\nsame, excluding sites where the radar showed >= 10 mm/hr in the box in the window +35 min.\n\nVerdict per source (fixed in the plan): YES if 10+ min more for >= half of the 22 alerts\nAND it fires at <= 1 in 4 quiet site-days (all firings counted); otherwise NO.\n95% CIs by bootstrap over storm days (2,000, seed 0), reported, not part of the verdict.\n\nSatellite scans are fetched only for each day's window and cached in\ndata/processed/sat/B13_windows/<SGT day>.npz.\n\nUsage:  python scripts/small_storm_signals.py\nOutput: results/test2/small_storm_signals.json",
+  "box_radius_px": 3,
+  "storm_days": 15,
+  "alerts": 22,
+  "quiet_site_days": 638,
+  "sources": {
+    "lightning": {
+      "share_10_more": 0.7272727272727273,
+      "share_10_more_ci": [
+        0.5238095238095238,
+        0.9047619047619048
+      ],
+      "quiet_fire_rate": 0.9780564263322884,
+      "quiet_fire_rate_ci": [
+        0.9341692789968652,
+        1.0
+      ],
+      "quiet_fire_rate_no_heavy_rain": 0.9383886255924171,
+      "sign_before_alert": 22,
+      "median_lead_min": 65.0,
+      "median_radar_lead_min": 21.5,
+      "verdict": "NO"
+    },
+    "satellite": {
+      "share_10_more": 0.8636363636363636,
+      "share_10_more_ci": [
+        0.6818181818181818,
+        1.0
+      ],
+      "quiet_fire_rate": 0.9968652037617555,
+      "quiet_fire_rate_ci": [
+        0.9905808477237049,
+        1.0
+      ],
+      "quiet_fire_rate_no_heavy_rain": 0.990521327014218,
+      "sign_before_alert": 22,
+      "median_lead_min": 92.0,
+      "median_radar_lead_min": 21.5,
+      "verdict": "NO"
+    }
+  },
+  "per_alert": [
+    {
+      "day": "2026-09-30",
+      "site": "Riverside Road",
+      "alert_sgt": "15:03",
+      "radar_lead_min": 23,
+      "lightning_lead_min": 107,
+      "satellite_lead_min": 93,
+      "lightning_more_10": true,
+      "satellite_more_10": true
+    },
+    {
+      "day": "2026-09-30",
+      "site": "Neo Tiew Rd (near Neo Tiew Harvest Link)",
+      "alert_sgt": "15:30",
+      "radar_lead_min": 55,
+      "lightning_lead_min": 120,
+      "satellite_lead_min": 110,
+      "lightning_more_10": true,
+      "satellite_more_10": true
+    },
+    {
+      "day": "2026-10-01",
+      "site": "Jalan Boonlay (from International Road to Enterprise Road)",
+      "alert_sgt": "14:14",
+      "radar_lead_min": 19,
+      "lightning_lead_min": 31,
+      "satellite_lead_min": 64,
+      "lightning_more_10": true,
+      "satellite_more_10": true
+    },
+    {
+      "day": "2026-10-15",
+      "site": "Lorong Gambir (from Lorong Penchalak to Gambir Walk)",
+      "alert_sgt": "07:48",
+      "radar_lead_min": 0,
+      "lightning_lead_min": 65,
+      "satellite_lead_min": 98,
+      "lightning_more_10": true,
+      "satellite_more_10": true
+    },
+    {
+      "day": "2026-10-15",
+      "site": "Service Rd off Upper Paya Lebar Road (near Lim Teck Boo Road)",
+      "alert_sgt": "07:51",
+      "radar_lead_min": 6,
+      "lightning_lead_min": 68,
+      "satellite_lead_min": 101,
+      "lightning_more_10": true,
+      "satellite_more_10": true
+    },
+    {
+      "day": "2026-10-24",
+      "site": "Punggol Way (slip road to TPE)",
+      "alert_sgt": "13:48",
+      "radar_lead_min": 13,
+      "lightning_lead_min": 104,
+      "satellite_lead_min": 118,
+      "lightning_more_10": true,
+      "satellite_more_10": true
+    },
+    {
+      "day": "2026-10-25",
+      "site": "Jalan Boon Lay (from International Road to Enterprise Road)",
+      "alert_sgt": "18:37",
+      "radar_lead_min": 77,
+      "lightning_lead_min": 89,
+      "satellite_lead_min": 117,
+      "lightning_more_10": true,
+      "satellite_more_10": true
+    },
+    {
+      "day": "2026-10-28",
+      "site": "Yew Siang Rd",
+      "alert_sgt": "11:47",
+      "radar_lead_min": 47,
+      "lightning_lead_min": 43,
+      "satellite_lead_min": 117,
+      "lightning_more_10": false,
+      "satellite_more_10": true
+    },
+    {
+      "day": "2026-11-04",
+      "site": "Service Rd off Upper Paya Lebar Road (near Lim Teck Boo Road)",
+      "alert_sgt": "19:40",
+      "radar_lead_min": 5,
+      "lightning_lead_min": 43,
+      "satellite_lead_min": 120,
+      "lightning_more_10": true,
+      "satellite_more_10": true
+    },
+    {
+      "day": "2026-11-06",
+      "site": "Punggol Way (slip road to TPE)",
+      "alert_sgt": "14:39",
+      "radar_lead_min": 14,
+      "lightning_lead_min": 73,
+      "satellite_lead_min": 89,
+      "lightning_more_10": true,
+      "satellite_more_10": true
+    },
+    {
+      "day": "2026-11-06",
+      "site": "Riverside Road",
+      "alert_sgt": "14:45",
+      "radar_lead_min": 20,
+      "lightning_lead_min": 73,
+      "satellite_lead_min": 95,
+      "lightning_more_10": true,
+      "satellite_more_10": true
+    },
+    {
+      "day": "2026-11-09",
+      "site": "Lorong Gambir (from Lorong Penchalak to Gambir Walk)",
+      "alert_sgt": "11:35",
+      "radar_lead_min": 5,
+      "lightning_lead_min": 2,
+      "satellite_lead_min": 85,
+      "lightning_more_10": false,
+      "satellite_more_10": true
+    },
+    {
+      "day": "2026-11-09",
+      "site": "Mackenzie Rd (near Bt Timah Rd)",
+      "alert_sgt": "12:13",
+      "radar_lead_min": 18,
+      "lightning_lead_min": 40,
+      "satellite_lead_min": 83,
+      "lightning_more_10": true,
+      "satellite_more_10": true
+    },
+    {
+      "day": "2026-11-17",
+      "site": "Admiralty Road West (near Senoko Ave)",
+      "alert_sgt": "18:39",
+      "radar_lead_min": 34,
+      "lightning_lead_min": 65,
+      "satellite_lead_min": 99,
+      "lightning_more_10": true,
+      "satellite_more_10": true
+    },
+    {
+      "day": "2026-11-24",
+      "site": "Tanglin Rd in front of Grace Assembly",
+      "alert_sgt": "15:12",
+      "radar_lead_min": 32,
+      "lightning_lead_min": 92,
+      "satellite_lead_min": 112,
+      "lightning_more_10": true,
+      "satellite_more_10": true
+    },
+    {
+      "day": "2026-11-24",
+      "site": "Mackenzie Rd (near Bt Timah Rd)",
+      "alert_sgt": "15:13",
+      "radar_lead_min": 88,
+      "lightning_lead_min": 94,
+      "satellite_lead_min": 83,
+      "lightning_more_10": false,
+      "satellite_more_10": false
+    },
+    {
+      "day": "2026-11-30",
+      "site": "Jln Pokok Serunai",
+      "alert_sgt": "01:05",
+      "radar_lead_min": 30,
+      "lightning_lead_min": 13,
+      "satellite_lead_min": 5,
+      "lightning_more_10": false,
+      "satellite_more_10": false
+    },
+    {
+      "day": "2026-11-30",
+      "site": "Pandan Road",
+      "alert_sgt": "01:26",
+      "radar_lead_min": 36,
+      "lightning_lead_min": 47,
+      "satellite_lead_min": 26,
+      "lightning_more_10": true,
+      "satellite_more_10": false
+    },
+    {
+      "day": "2026-12-04",
+      "site": "Service rd off Upp Paya Lebar Rd (near Lim Teck Boo Rd)",
+      "alert_sgt": "12:59",
+      "radar_lead_min": 9,
+      "lightning_lead_min": 12,
+      "satellite_lead_min": 19,
+      "lightning_more_10": false,
+      "satellite_more_10": true
+    },
+    {
+      "day": "2026-12-04",
+      "site": "Jalan Boon Lay (from International Road to Enterprise Road)",
+      "alert_sgt": "13:37",
+      "radar_lead_min": 12,
+      "lightning_lead_min": 11,
+      "satellite_lead_min": 87,
+      "lightning_more_10": false,
+      "satellite_more_10": true
+    },
+    {
+      "day": "2026-12-10",
+      "site": "Tuas Ave 1",
+      "alert_sgt": "14:19",
+      "radar_lead_min": 24,
+      "lightning_lead_min": 48,
+      "satellite_lead_min": 89,
+      "lightning_more_10": true,
+      "satellite_more_10": true
+    },
+    {
+      "day": "2026-12-11",
+      "site": "Mackenzie Rd (near Bt Timah Rd)",
+      "alert_sgt": "16:21",
+      "radar_lead_min": 26,
+      "lightning_lead_min": 75,
+      "satellite_lead_min": 91,
+      "lightning_more_10": true,
+      "satellite_more_10": true
+    }
+  ]
+}
