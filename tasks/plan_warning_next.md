@@ -93,3 +93,23 @@ the site earlier than the radar shows heavy rain there? It has to be early enoug
 
 - Retraining the nowcaster, or adding lightning or satellite as model inputs. That waits for April and both seasons.
 - Tuning anything on the fresh W1 storms.
+
+## W1 development result (2026-12-16, `scripts/warning_rules.py`, `results/test2/warning_rules_dev.json`)
+
+M2 and E reproduce the overnight run exactly on both seeds. Storms 30 Sep – 14 Dec: 20 days, 44 drain alerts,
+836 quiet site-days. Seed 7000 (seed 8000 in brackets where it differs):
+
+| Rule | Warned ≥ 20 min ahead | False rate at quiet sites |
+|---|---|---|
+| E | 0.64 | 0.089 |
+| M2 | 0.77 (0.80) | 0.195 (0.189) |
+| M3 | 0.55 (0.45) | 0.100 (0.108) |
+| M4 | 0.30 (0.23) | 0.054 (0.063) |
+| M2∧E | 0.45 | 0.043 (0.039) |
+| M3∧E | 0.23 | 0.023 (0.029) |
+| M2∨E | 0.84 | 0.214 (0.206) |
+
+**Choice: E, on both seeds.** Every rule that has no more false warnings than E (M4, M2∧E, M3∧E) covers fewer alerts.
+No rule improves both numbers; the rules form a trade-off from M3∧E (fewest false warnings) to M2∨E (most coverage).
+Because the choice is E itself, the fresh-storm confirmation step has nothing to confirm and is dropped. The fresh
+storms will instead be used to report the same table once, as an out-of-sample check of the trade-off.

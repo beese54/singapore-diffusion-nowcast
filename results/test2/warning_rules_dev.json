@@ -1,0 +1,168 @@
+{
+  "definitions": "warning_rules.py -- W1 development step (tasks/plan_warning_next.md): score the\ncandidate warning rules on the storms already seen (30 Sep - 14 Dec 2026) and pick\none by the rule fixed in the plan. CPU only: it reads the 30-min model forecasts that\ndrain_alert_benchmark.py cached overnight and recomputes extrapolation from the archive.\n\nRules, checked in the 7x7 px site box at each issue time (heavy = >= 10 mm/hr):\n  M2, M3, M4   >= 2 (3, 4) of 8 model futures heavy        (M2 = the current rule)\n  E            extrapolation heavy\n  M2&E, M3&E   the model rule and extrapolation, same issue time\n  M2|E         either (context only: more coverage, more false warnings)\n\nPer rule, exactly as drain_alert_benchmark.py / score_drain_d.py / lead_curve.py:\n  coverage     share of drain alerts (FLOOD_RISK, first per site per storm day) warned\n               >= 20 min ahead, 95% CI by bootstrap over storm days (2,000, seed 0)\n  false rate   quiet sensor sites warned at least once that day with no heavy rain\n               observed there, divided by all quiet sensor site-days\n\nChoice (plan W1, fixed before scoring): among rules whose false rate is no higher than\nE's, the highest coverage; ties go to the simpler rule; if none beats E's coverage, E.\nInterpretation written down before running: \"simpler\" is the order E, M2, M3, M4, M2&E,\nM3&E, M2|E (no model < one model rule < a combination); comparisons use point\nestimates; the choice is read on seed 7000 and must be the same on seed 8000, otherwise\nit is reported as \"fragile (seeds disagree)\" and E is kept.\n\nCheck before anything is scored: M2 and E must reproduce the leads and quiet-site counts\nin results/test2/drain_alert_benchmark_seed{7000,8000}.json exactly.\n\nUsage:  python scripts/warning_rules.py\nOutput: results/test2/warning_rules_dev.json",
+  "box_radius_px": 3,
+  "seeds": {
+    "7000": {
+      "counts": {
+        "storm_days": 20,
+        "alerts": 44,
+        "quiet_site_days": 836
+      },
+      "rules": {
+        "E": {
+          "coverage_20": 0.6363636363636364,
+          "coverage_20_ci": [
+            0.48887596899224806,
+            0.7907831737346096
+          ],
+          "false_rate": 0.08851674641148326,
+          "false_warnings": 74,
+          "median_lead_min": 40.0
+        },
+        "M2": {
+          "coverage_20": 0.7727272727272727,
+          "coverage_20_ci": [
+            0.6060606060606061,
+            0.9166666666666666
+          ],
+          "false_rate": 0.19497607655502391,
+          "false_warnings": 163,
+          "median_lead_min": 38.5
+        },
+        "M3": {
+          "coverage_20": 0.5454545454545454,
+          "coverage_20_ci": [
+            0.3488372093023256,
+            0.7045788770053475
+          ],
+          "false_rate": 0.10047846889952153,
+          "false_warnings": 84,
+          "median_lead_min": 29.0
+        },
+        "M4": {
+          "coverage_20": 0.29545454545454547,
+          "coverage_20_ci": [
+            0.09373183139534884,
+            0.46003846153846134
+          ],
+          "false_rate": 0.05382775119617225,
+          "false_warnings": 45,
+          "median_lead_min": 25.0
+        },
+        "M2&E": {
+          "coverage_20": 0.45454545454545453,
+          "coverage_20_ci": [
+            0.32558139534883723,
+            0.6
+          ],
+          "false_rate": 0.0430622009569378,
+          "false_warnings": 36,
+          "median_lead_min": 33.0
+        },
+        "M3&E": {
+          "coverage_20": 0.22727272727272727,
+          "coverage_20_ci": [
+            0.08888888888888889,
+            0.37142857142857144
+          ],
+          "false_rate": 0.022727272727272728,
+          "false_warnings": 19,
+          "median_lead_min": 15.0
+        },
+        "M2|E": {
+          "coverage_20": 0.8409090909090909,
+          "coverage_20_ci": [
+            0.7072812051649928,
+            0.9583333333333334
+          ],
+          "false_rate": 0.21411483253588517,
+          "false_warnings": 179,
+          "median_lead_min": 45.0
+        }
+      },
+      "choice": "E"
+    },
+    "8000": {
+      "counts": {
+        "storm_days": 20,
+        "alerts": 44,
+        "quiet_site_days": 836
+      },
+      "rules": {
+        "E": {
+          "coverage_20": 0.6363636363636364,
+          "coverage_20_ci": [
+            0.48887596899224806,
+            0.7907831737346096
+          ],
+          "false_rate": 0.08851674641148326,
+          "false_warnings": 74,
+          "median_lead_min": 40.0
+        },
+        "M2": {
+          "coverage_20": 0.7954545454545454,
+          "coverage_20_ci": [
+            0.6664893617021276,
+            0.92
+          ],
+          "false_rate": 0.18899521531100477,
+          "false_warnings": 158,
+          "median_lead_min": 38.0
+        },
+        "M3": {
+          "coverage_20": 0.45454545454545453,
+          "coverage_20_ci": [
+            0.24324324324324326,
+            0.64
+          ],
+          "false_rate": 0.1076555023923445,
+          "false_warnings": 90,
+          "median_lead_min": 29.0
+        },
+        "M4": {
+          "coverage_20": 0.22727272727272727,
+          "coverage_20_ci": [
+            0.09090909090909091,
+            0.37932758620689644
+          ],
+          "false_rate": 0.06339712918660287,
+          "false_warnings": 53,
+          "median_lead_min": 14.0
+        },
+        "M2&E": {
+          "coverage_20": 0.45454545454545453,
+          "coverage_20_ci": [
+            0.27024428274428275,
+            0.666860465116278
+          ],
+          "false_rate": 0.039473684210526314,
+          "false_warnings": 33,
+          "median_lead_min": 26.0
+        },
+        "M3&E": {
+          "coverage_20": 0.22727272727272727,
+          "coverage_20_ci": [
+            0.08,
+            0.38461538461538464
+          ],
+          "false_rate": 0.028708133971291867,
+          "false_warnings": 24,
+          "median_lead_min": 17.0
+        },
+        "M2|E": {
+          "coverage_20": 0.8409090909090909,
+          "coverage_20_ci": [
+            0.6976744186046512,
+            0.9729907539118064
+          ],
+          "false_rate": 0.20574162679425836,
+          "false_warnings": 172,
+          "median_lead_min": 45.0
+        }
+      },
+      "choice": "E"
+    }
+  },
+  "choice": "E",
+  "choice_note": "same on both seeds"
+}
