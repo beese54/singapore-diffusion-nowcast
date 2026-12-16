@@ -398,4 +398,4 @@
 - [ ] LIGHTNING ARCHIVE (started 2026-12-16 ~13:00, pid 25372, detached): `python scripts/download_lightning.py --range 2026-05-21 2026-12-15`
       -> data/raw/lightning/<day>.csv, ~1 min/day, ~3 h, ~750 MB. Log logs/download_lightning.log. Re-run the same command to resume.
       After that, top up monthly (history is finite; April retraining input, tasks/spike_small_storm_signals.md).
-- [ ] OneMap login: user adds ONEMAP_EMAIL / ONEMAP_PASSWORD to .env; then check `python scripts/geocode_flood_labels.py` resolves the 40 open strings.
+- [x] OneMap login in .env (2026-12-16): sign-in and search verified. The 40 still unresolved are all road junctions or two-road strings, left unresolved by the §3b rule.
