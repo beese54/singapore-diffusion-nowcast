@@ -30,7 +30,7 @@ The amount of data is fine and collection repairs itself. The quality risks are 
 | Station wind (data.gov.sg) | 22 May 2026 answered (probed 11 Dec) | archival, depth not measured | not collected |
 | Himawari-9, ERA5 | public archives | archival | on demand |
 | PUB sensor locations (data.gov.sg collection 1541) | static layer, updated 13 Apr 2026 | archival | not collected |
-| PUB live drain water levels | **not verified** (see §7) | unknown | not collected |
+| PUB live drain water levels | not published: sensors alert at 90% only (owner, 20 Dec) | none | — |
 
 Only the two radar products are perishable. Collecting gauges, lightning, wind or satellite daily
 would protect nothing.
@@ -113,8 +113,8 @@ Can wait — a re-derivation from files already on disk:
 
 ## 7. Not verified
 
-- **PUB live water levels:** `app.pub.gov.sg` did not resolve from this machine. A check needs the
-  current address of PUB's water-level page and one request.
+- ~~**PUB live water levels**~~ settled 20 Dec by the owner: PUB does not publish them; drain sensors
+  are built to alert at 90% of depth only, as the cost-effective design. Proposal 3 in §6 is closed.
 - **Backup:** no file was looked up in the OneDrive cloud copy.
 - **Lightning and wind history depth:** only the dates in §2 were probed.
 - **F1 on full data and in the other conditioning direction; F2 against gauges.**

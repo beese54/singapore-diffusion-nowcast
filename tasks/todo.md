@@ -37,11 +37,11 @@
 > 7 flash-flood reports on 5 days; no fetch log; one laptop.
 - [ ] H1 Second independent radar collector + offline copy of the raw PNGs (check the OneDrive copy first)
 - [ ] H2 Fetch log in `scrape_radar.py`: fetch time, size, SHA-256, never-published slots
-- [ ] H3 = F3: does PUB publish live drain water levels? (`app.pub.gov.sg` did not resolve on 11 Dec)
+- [x] H3 = F3: does PUB publish live drain water levels? **No** (owner, 2026-12-20): sensors are built to alert at 90% only, the cost-effective design, so there is no continuous level to collect. Closed; the 90% alert stays the label.
 - [ ] H4 After §G S0: calibrate the 33 radar colours against gauges, per radar colour (Pattern L)
 - [ ] H5 Noise mask as a derived layer, after checking isolated pixels and the 4 hotspots against gauges
 - [ ] H6 Sensor alerts as the main label: PUB sensor-location layer (data.gov.sg collection 1541), alert end times, quiet sensor sites as negatives
-- [ ] H7 Mid-Jan check-in: re-run `scripts/audit_collection.py`; re-probe lightning history depth
+- [ ] H7 (re-run 2026-12-20: all three tasks result 0, no missed runs; 70 km 96.0%, 240 km 99.9%; Dec 19/19 full days >= 280 frames; one new gap < 30 min; labels 266, flash-flood days still 5) Mid-Jan check-in: re-run `scripts/audit_collection.py`; re-probe lightning history depth
 
 ### D. Heavy-rain data
 - [x] D1a Probe NEA 240 km product: 5-min, 480x480 RGBA PNG ~45 KB, **served ~30 days back** (70 km: ~7 d). ~13 MB/day.
@@ -138,7 +138,7 @@
 ### F. Flood-response layer (from the user, 2026-09-27)
 - [x] F1 "minutes ahead of PUB's drain sensor" benchmark (2026-09-28): `scripts/drain_alert_benchmark.py` -> 23/23 out-of-sample drain alerts warned, median lead 63-68 min, median head start over the radar positive in 3/3 storms (10-43 min, 2 seeds); first-warning minute varies ~10 min by seed. docs/RESULTS.md §3b
 - [ ] F2 per-location P(drain alert | forecast rain) once enough alerts accumulate (months)
-- [ ] F3 check whether PUB's public water-level page can be used for continuous levels
+- [x] F3 check whether PUB's public water-level page can be used for continuous levels: no, see H3 (2026-12-20)
 
 ### C. CorrDiff
 - [ ] C1 ERA5 2026-05..09 download RUNNING (started 2026-09-27 ~20:30 SGT): `scripts/download_era5_corrdiff.bat` -> `logs/era5_corrdiff.log`, store `data/raw/era5/era5_corrdiff_2026.zarr`; resumable (re-run the .bat after a shutdown)
