@@ -11,6 +11,8 @@
   --coast: rgba(215, 226, 235, 0.55);
   --radius: 10px;
   --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --race-map: #257de0;
+  --race-ai: #f47230;
   --mono: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
   color-scheme: light;
 }
@@ -18,12 +20,14 @@
   :root:not([data-theme="light"]) {
     --bg: #0c1319; --surface: #131d26; --ink: #e5ebf0; --muted: #98a6b3; --line: #243240;
     --accent: #5cc3dd; --accent-soft: #15303b; --warn: #ff7a6b; --panel-bg: #060c11;
+    --race-map: #338ced; --race-ai: #e76624;
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
   --bg: #0c1319; --surface: #131d26; --ink: #e5ebf0; --muted: #98a6b3; --line: #243240;
   --accent: #5cc3dd; --accent-soft: #15303b; --warn: #ff7a6b; --panel-bg: #060c11;
+  --race-map: #338ced; --race-ai: #e76624;
   color-scheme: dark;
 }
 
@@ -156,4 +160,33 @@ td.bad { color: var(--warn); font-weight: 600; }
   .stats { grid-template-columns: 1fr; }
   .dn-pair { grid-template-columns: 1fr; }
   .ctx-strip { grid-template-columns: repeat(3, 1fr); }
+}
+
+/* fair race (lesson L039) */
+.race-answer { font-size: 1.35rem; line-height: 1.35; font-weight: 600; max-width: 40ch; margin: 0.2em 0 0.6em; }
+.race-charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 16px 0 8px; }
+.race-chart { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; }
+.race-chart h3 { margin: 0; font-size: 1rem; }
+.race-chart .sub { margin: 2px 0 10px; font-size: 0.82rem; color: var(--muted); }
+.race-row { display: grid; grid-template-columns: minmax(0, 7.5rem) minmax(0, 1fr) minmax(0, 6rem); gap: 10px; align-items: center; margin: 8px 0; }
+.race-row .who { font-size: 0.88rem; line-height: 1.2; }
+.race-row .val { font-weight: 600; font-variant-numeric: tabular-nums; }
+.race-track { position: relative; height: 20px; }
+.race-bar { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 0 4px 4px 0; }
+.race-bar.map { background: var(--race-map); }
+.race-bar.ai { background: var(--race-ai); }
+.race-axis { display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--muted); border-top: 1px solid var(--line); padding-top: 3px; margin: 0 calc(6rem + 10px) 0 calc(7.5rem + 10px); }
+.race-key { display: flex; flex-wrap: wrap; gap: 16px; font-size: 0.82rem; color: var(--muted); }
+.race-key i { display: inline-block; width: 12px; height: 12px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+.race-key .sw-map { background: var(--race-map); } .race-key .sw-ai { background: var(--race-ai); }
+.race-why { margin: 14px 0 0; padding-left: 1.2em; }
+.race-why li { margin-bottom: 6px; max-width: 75ch; }
+.race-more { margin: 10px 0 32px; }
+.race-more summary { cursor: pointer; color: var(--accent); }
+.race-more td.n { text-align: right; font-variant-numeric: tabular-nums; }
+@media (max-width: 760px) {
+  .race-charts { grid-template-columns: 1fr; } .race-answer { font-size: 1.15rem; }
+  .race-row { grid-template-columns: minmax(0, 5.6rem) minmax(0, 1fr) minmax(0, 5.2rem); gap: 8px; }
+  .race-row .val { white-space: nowrap; font-size: 0.92rem; }
+  .race-axis { margin: 0 calc(5.2rem + 8px) 0 calc(5.6rem + 8px); }
 }

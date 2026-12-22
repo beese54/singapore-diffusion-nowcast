@@ -476,12 +476,54 @@ function chartLegend() {
   $('ex-chart-legend').innerHTML = items.map(([s, t]) => `<span>${s}${t}</span>`).join('');
 }
 
+// The fair race (lesson L039): the AI against sliding the radar map forward, before PUB drain
+// alerts, at the same false-alarm rate. Numbers from results/test2 via build_dashboard.py.
+function fairRace(D) {
+  const F = D.results.fair_race;
+  const R = F.rules, H = F.head_to_head, n = F.alerts;
+  const pct = v => Math.round(v * 100);
+  const span = (a, f = x => x) => { const lo = Math.min(...a.map(f)), hi = Math.max(...a.map(f)); return lo === hi ? `${lo}` : `${lo}–${hi}`; };
+  const mean = a => a.reduce((s, x) => s + x, 0) / a.length;
+  const mapCov = pct(mean(R.E.coverage_20)), aiCov = pct(mean(R.M3.coverage_20));
+  $('stat-race').textContent = `${mapCov}% vs ${aiCov}%`;
+  $('race-setup').textContent =
+    `The race: ${n} PUB drain-sensor alerts on ${F.storm_days} storm days, 30 Sep to 14 Dec, on radar the AI never trained on. ` +
+    `Every 5 minutes each method looks at a 2 × 2 km box around the drain and says "heavy rain coming" or not. To be fair, both are set ` +
+    `to raise the same number of false alarms (a warning at a drain that stayed quiet, with no heavy rain there): each raises one at ` +
+    `about ${pct(mean(R.E.false_rate))}% of quiet drains on a storm day.`;
+  const row = (who, cls, w, val, tip) =>
+    `<div class="race-row" title="${tip}"><span class="who">${who}</span><span class="race-track"><span class="race-bar ${cls}" style="width:${w}%"></span></span><span class="val">${val}</span></div>`;
+  const lead = k => R[k].median_lead_min;
+  $('race-charts').innerHTML =
+    `<div class="race-chart"><h3>Drain alerts warned at least 20 minutes ahead</h3><p class="sub">out of ${n} · more is better</p>` +
+      row('Sliding the map', 'map', mean(R.E.coverage_20) * 100, `${span(R.E.coverage_20, pct)}%`, `Sliding the map: ${span(R.E.coverage_20, v => Math.round(v * n))} of ${n} alerts`) +
+      row('The AI', 'ai', mean(R.M3.coverage_20) * 100, `${span(R.M3.coverage_20, pct)}%`, `The AI: ${span(R.M3.coverage_20, v => Math.round(v * n))} of ${n} alerts, two random draws`) +
+      `<div class="race-axis"><span>0%</span><span>50%</span><span>100%</span></div></div>` +
+    `<div class="race-chart"><h3>How early, when it did warn</h3><p class="sub">typical minutes before the drain alert · more is better</p>` +
+      row('Sliding the map', 'map', mean(lead('E')) / 60 * 100, `${span(lead('E'), Math.round)} min`, 'Sliding the map: typical warning before the alert') +
+      row('The AI', 'ai', mean(lead('M3')) / 60 * 100, `${span(lead('M3'), Math.round)} min`, 'The AI: typical warning before the alert, two random draws') +
+      `<div class="race-axis"><span>0</span><span>30</span><span>60 min</span></div></div>`;
+  $('race-why').innerHTML =
+    `<li><b>At its usual setting the AI does warn first more often.</b> Its first warning came earlier than the map's for ` +
+    `${span(H.ai_first)} of the ${n} alerts and later for ${span(H.map_first)}; the rest were level. The typical gap is ` +
+    `${span(H.median_gap_min, Math.round)} minutes, about one radar frame.</li>` +
+    `<li><b>It buys that by warning about twice as freely:</b> at that setting it raises a false alarm at about ` +
+    `${pct(mean(R.M2.false_rate))}% of quiet drains, against about ${pct(mean(R.E.false_rate))}% for the map. ` +
+    `Made as careful as the map, its lead disappears, as the charts show.</li>` +
+    `<li><b>The big September storms flattered it.</b> On those three days every method warned early for nearly every alert; this race uses only the later storms.</li>` +
+    `<li><b>Actual flash-flood reports are too few to judge:</b> 6 with a known place, on 4 days. Every method warned for all of them at least 30 minutes ahead.</li>`;
+  const tr = (name, k) => `<tr><td>${name}</td><td class="n">${span(R[k].coverage_20, pct)}%</td><td class="n">${span(R[k].false_rate, v => (v * 100).toFixed(1))}%</td><td class="n">${span(R[k].median_lead_min, Math.round)} min</td></tr>`;
+  $('race-table').innerHTML =
+    '<thead><tr><th>Method and setting</th><th>Alerts warned ≥ 20 min ahead</th><th>False alarms at quiet drains</th><th>Typical warning</th></tr></thead><tbody>' +
+    tr('Sliding the map (heavy rain in the box)', 'E') + tr('The AI, careful (3 of 8 futures heavy)', 'M3') +
+    tr('The AI, usual (2 of 8 futures heavy)', 'M2') + tr('Both must agree', 'M2&E') + '</tbody>';
+  $('race-source').textContent = `Two random draws of the AI's futures (seeds ${F.seeds.join(' and ')}). "Typical" is the median over the alerts ` +
+    `each method warned for. Source: ${F.source}. These storms were also used to choose the warning rule, so a fresh test on new storms will settle it.`;
+}
+
 function evidence(D) {
   const R = D.results;
   $('ev-period').textContent = `${R.period[0].slice(0, 10)} to ${R.period[1].slice(0, 10)}`;
-  const h30 = R.headline['30'];
-  $('stat-crps').textContent = Math.round(h30.crps_skill * 100) + '%';
-  $('stat-crps-ci').textContent = `likely range ${Math.round(h30.crps_ci[0] * 100)}–${Math.round(h30.crps_ci[1] * 100)}% (CRPS skill)`;
   // colour by the numbers as DISPLAYED (2 dp): 0.558 vs 0.558 is a tie, not a win
   const cls = (a, b) => { const x = +(+a).toFixed(2), y = +(+b).toFixed(2); return x > y ? 'good' : x < y ? 'bad' : ''; };
   const h = R.headline;
@@ -591,6 +633,7 @@ function radar240(D) {
     return;
   }
   live();
+  fairRace(D);
   evidence(D);
   await Promise.all([hero(D), denoise(D), explorer(D)]);
   radar240(D);

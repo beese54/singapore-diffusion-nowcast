@@ -4,7 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Singapore Rain Nowcaster</title>
-<meta name="description" content="A generative diffusion model that forecasts Singapore rain radar 35–95 minutes ahead for flash-flood warning: how it works, the evidence, and its limits.">
+<meta name="description" content="An independent research experiment: can an AI read Singapore's rain radar and warn of flash-flood downpours sooner than simply sliding the radar map forward? How it works, a fair race against that simple method, and the limits. Not a warning service.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Can a computer spot Singapore's flash-flood rain before it falls?">
+<meta property="og:description" content="An independent research experiment with Singapore's rain radar. So far, simply sliding the radar map forward warns of floods as early as the AI does. Not a warning service.">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -12,7 +15,7 @@
   <div class="wrap top-inner">
     <span class="brand">Singapore Rain Nowcaster</span>
     <nav aria-label="Sections">
-      <a href="#how">How it works</a><a href="#explore">Explore</a><a href="#evidence">Evidence</a><a href="#live">Live</a><a href="#next">Next</a>
+      <a href="#race">Fair race</a><a href="#how">How it works</a><a href="#explore">Explore</a><a href="#evidence">Evidence</a><a href="#live">Speed</a><a href="#next">Limits</a>
     </nav>
   </div>
 </header>
@@ -20,16 +23,18 @@
 <main>
 <section class="hero wrap">
   <div class="hero-text">
-    <p class="eyebrow">Research prototype · Phase 1 complete</p>
-    <h1>Forecasting Singapore's flash-flood downpours with a diffusion model</h1>
-    <p class="lede">It reads the last 30 minutes of rain radar and imagines eight possible futures for the next
-      35–95 minutes. Where the futures agree on heavy rain, there is a warning.</p>
+    <p class="eyebrow">Independent research experiment · not a warning service</p>
+    <h1>Can a computer spot Singapore's flash-flood rain before it falls?</h1>
+    <p class="lede">This AI reads the last 30 minutes of rain radar and imagines eight possible futures for the next
+      35–95 minutes. Where the futures agree on heavy rain, it warns.</p>
     <div class="stats">
-      <div class="stat"><span class="num" id="stat-crps">38%</span><span class="lbl">lower forecast error than the naive forecast, 30 min ahead<br><small id="stat-crps-ci"></small></span></div>
-      <div class="stat"><span class="num">82 min</span><span class="lbl">warning before the 27 Sep flash-flood report, out of sample</span></div>
-      <div class="stat"><span class="num">20 s</span><span class="lbl">8 members × 3 lead times on a laptop GPU</span></div>
+      <div class="stat"><span class="num">≈ 20 min</span><span class="lbl">notice before about 3 in 4 PUB drain alerts; about 15 in small storms</span></div>
+      <div class="stat"><span class="num" id="stat-race">66% vs 53%</span><span class="lbl">drain alerts warned 20+ min ahead in a fair race: sliding the radar map forward vs the AI</span></div>
+      <div class="stat"><span class="num">1 in 5</span><span class="lbl">heavy-rain warnings that came true in later weeks (1 in 3 in the first test)</span></div>
     </div>
-    <p class="caveat">Not solved yet: heavy downpours, where it is still no better than assuming the latest radar map stays put. <a href="#limits">Read the limits</a>.</p>
+    <p class="caveat"><b>So far, no:</b> a simple method, sliding the latest radar map forward along its motion, warns of floods as early, with fewer false alarms. <a href="#race">See the fair race</a>.
+      For real alerts, follow <a href="https://www.pub.gov.sg/">PUB</a> and the <a href="https://www.weather.gov.sg">Meteorological Service Singapore</a>.</p>
+
   </div>
   <figure class="hero-fig">
     <div class="panel big" id="hero-panel"></div>
@@ -42,6 +47,20 @@
   </figure>
 </section>
 
+<section id="race" class="wrap">
+  <h2>Does it warn of a flood sooner than the simple method?</h2>
+  <p class="race-answer" id="race-answer">Not yet. In a fair race, sliding the latest radar map forward warns of more floods, and earlier.</p>
+  <p id="race-setup">The race: PUB drain-sensor alerts on later storm days, on radar the AI never trained on.</p>
+  <div class="race-charts" id="race-charts" role="group" aria-label="The AI against sliding the radar map, at the same false-alarm rate"></div>
+  <div class="race-key"><span><i class="sw-map"></i>Sliding the map forward (extrapolation)</span><span><i class="sw-ai"></i>The AI (diffusion model)</span></div>
+  <ul class="race-why" id="race-why"></ul>
+  <details class="race-more">
+    <summary>The numbers behind the charts</summary>
+    <div class="table-wrap"><table id="race-table"></table></div>
+    <p class="note" id="race-source"></p>
+  </details>
+</section>
+
 <section id="why" class="wrap">
   <h2>Why this matters</h2>
   <div class="why-grid">
@@ -50,7 +69,7 @@
     <div><b>Alerts come when drains are already filling.</b> PUB's flood-risk alerts go out when a drain's sensor
       reads 90% full — by then it is pouring. On 27 Sep this model flagged the spot about an hour before that alert. Over 20 later storm days (62 drain alerts) it gave
       at least 25 minutes' notice for about 3 alerts in 4 — about 30 minutes in big storms but only 15 in small ones — and plain
-      extrapolation of the radar did about as well, with fewer false alarms.</div>
+      extrapolation of the radar did as well or better, with fewer false alarms (see the fair race above).</div>
     <div><b>Minutes are what count.</b> Half an hour to an hour of street-level notice is time to move a car or
       avoid a road. This prototype predicts rain, not floods, and is right about 1 time in 3 when it warns in the test period (1 in 5 in later, less stormy weeks) —
       a real signal, not yet a warning service.</div>
@@ -153,7 +172,7 @@
 </section>
 
 <section id="live" class="wrap">
-  <h2>A live forecast in 20 seconds</h2>
+  <h2>How fast it runs: 20 seconds a forecast</h2>
   <p>From the newest radar map to three forecasts (30, 60 and 90 minutes ahead) × eight futures each, on an
     ordinary laptop graphics card. <b>Why it matters:</b> the radar updates every 5 minutes, so a forecast that
     takes 20 seconds can be refreshed with every new map, on hardware a city agency or even an individual could run.</p>
@@ -186,11 +205,14 @@
   </div>
   <h3 id="limits">Limits, stated plainly</h3>
   <ul class="limits">
-    <li>Heavy rain (10 mm/hr and more) is not forecast better than the naive forecast at any lead, and the model expects it 5–10× too weak.</li>
-    <li>60 and 90 minute forecasts only help with light rain.</li>
-    <li>Trained on 103 days from one monsoon season; one 12-day test period; four storms with flood alerts after training (18, 22, 27, 30 Sep).</li>
-    <li>It predicts rain, not floods. PUB's flood-risk alerts only tell us when a drain passes 90% full; locations are geocoded points.</li>
-    <li>A research prototype — not a warning service. Follow official PUB and MSS advisories.</li>
+    <li><b>Not a flood-warning system.</b> Before PUB's drain alerts it warns no earlier than sliding the radar map forward, and raises 2–3× as many false alarms at drains that stayed quiet.</li>
+    <li>Heavy rain (10 mm/hr and more) is not forecast better than the no-change guess at any lead, and the model expects it 5–10× too weak.</li>
+    <li>It cannot see storms that are not on the radar yet. In small storms the heavy rain often appeared only 5–19 minutes before the drain alert, too late for any method.</li>
+    <li>60 and 90 minute forecasts help only with light rain.</li>
+    <li>Its probabilities are not calibrated: read them as a ranking, not as odds.</li>
+    <li>Trained on 103 days of one monsoon season. Tested on 20 storm days with 62 drain alerts (30 Sep – 14 Dec), plus three September storms, and only about 7 flash-flood reports.</li>
+    <li>It predicts rain, not floods. PUB's alerts only say when a drain passes 90% full, and places are geocoded road names.</li>
+    <li>A research prototype, not a warning service. Follow official <a href="https://www.pub.gov.sg/">PUB</a> and <a href="https://www.weather.gov.sg">MSS</a> advisories.</li>
   </ul>
 </section>
 </main>

@@ -244,7 +244,44 @@ def export_results() -> dict:
                         "cal": cal["test"]["calibrated"], "uncal": cal["test"]["uncalibrated"],
                         "extrap": hyb["scores"]["extrap"], "hybrid": hyb["scores"]["H"],
                         "hybrid_verdict": hyb["verdict"]}
+    res["fair_race"] = export_fair_race()
     return res
+
+
+def export_fair_race() -> dict:
+    """The head-to-head the page leads with: the AI against extrapolation before PUB drain
+    alerts, compared at the same false-alarm rate (lesson L039). Read from the W1 rule
+    comparison (RESULTS 7d) and the per-alert benchmark, both seeds, junction alerts included."""
+    T = ROOT / "results" / "test2"
+    W = json.loads((T / "warning_rules_dev_junctions.json").read_text())
+    seeds = sorted(W["seeds"])
+    rules = {}
+    for r in ("E", "M3", "M2", "M2&E"):
+        rules[r] = {k: [W["seeds"][s]["rules"][r][src] for s in seeds]
+                    for k, src in (("coverage_20", "coverage_20"), ("false_rate", "false_rate"),
+                                   ("median_lead_min", "median_lead_min"))}
+    # the race is only fair if the careful AI rule raises about as many false alarms as extrapolation
+    for i, s in enumerate(seeds):
+        gap = abs(rules["M3"]["false_rate"][i] - rules["E"]["false_rate"][i])
+        if gap > 0.015:
+            raise SystemExit(f"fair race not matched on seed {s}: false-rate gap {gap:.3f}")
+    counts = W["seeds"][seeds[0]]["counts"]
+    h2h = {"ai_first": [], "map_first": [], "level": [], "median_gap_min": []}
+    for s in seeds:
+        B = json.loads((T / f"drain_alert_benchmark_junctions_seed{s}.json").read_text())
+        A = [a for a in B["alerts"] if a["type"] == "FLOOD_RISK" and a["day"] >= "2026-09-30"]
+        if len(A) != counts["alerts"]:
+            raise SystemExit(f"benchmark seed {s} has {len(A)} alerts, W1 has {counts['alerts']}")
+        gap = [(a["model_lead_min"] or 0) - (a["extrap_lead_min"] or 0) for a in A]   # None = never warned
+        h2h["ai_first"].append(sum(g >= 5 for g in gap))
+        h2h["map_first"].append(sum(g <= -5 for g in gap))
+        h2h["level"].append(sum(abs(g) < 5 for g in gap))
+        h2h["median_gap_min"].append(float(np.median(gap)))
+    return {"alerts": counts["alerts"], "storm_days": counts["storm_days"],
+            "period": ["2026-09-30", "2026-12-14"], "seeds": [int(s) for s in seeds],
+            "rules": rules, "head_to_head": h2h,
+            "source": "results/test2/warning_rules_dev_junctions.json (RESULTS 7d, W1); "
+                      "results/test2/drain_alert_benchmark_junctions_seed{7000,8000}.json"}
 
 
 def main() -> None:
