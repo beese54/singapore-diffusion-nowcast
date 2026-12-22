@@ -73,6 +73,107 @@ textures beyond the still picture are fetched; the live gauge line still shows.
 | Scrolled away: 0 frames and no pending rAF; back on screen: ~30 fps again | Chrome, visible tab, `window.__cine` | pass (browser) |
 | Reduced motion | code path only (`return` before WebGL); not run in a browser | not browser-verified |
 
+## The story: "Follow one storm" (`story.js`, Pattern BB)
+
+**What it is.** `<section id="story">`, between the three numbers and the fair race. One real storm
+(27 Sep, Neo Pee Teck Lane) told in seven steps that end with the whole chain on one screen and a link
+to `#race`, then a small storm (4 Nov, Upper Paya Lebar) where the rain appeared too late for any method.
+Spec: `tasks/phase2_story_brief.md`.
+
+**Numbers.** Every caption, time, label and arrow comes from `data/story.json` (written by
+`build_dashboard.py export_story()`, each fact with its source). `story.js` types no numbers; the static
+HTML of `#story` has no digits. `python scripts/check_dashboard_numbers.py` recomputes every fact and
+fails on any number in a caption that is not one of that step's facts. It also checks that pictures agree
+with the arrows on them ("3 of 8" = the warning map's value there; report arrows on the report's place;
+the storm-cell arrow on heavy rain), and claims with no digit in them: the chain step must keep its
+qualifier ("at equal false alarms"), and phrasings found false in review ("every method warns in time",
+"as well or better") must not come back, in the story or in `#why`.
+
+**One alert set.** The whole page uses the 62 drain alerts with junction locations, the fair race's set:
+the intro's "≈ 25 min", `#why`, and the race's flash-flood line (7 reports on 5 days) all come from
+`lead_curve_junctions.json` and `drain_alert_benchmark_junctions_seed*.json`.
+
+**The warning map** (step 4) is not the per-pixel share of futures: it is the share of the 8 futures with
+heavy rain anywhere in each spot's 7 × 7 px (2 × 2 km) box, the quantity the warning rule counts at a
+site (`story_27sep_warnbox.png`). The per-pixel map showed 0 of 8 at the site's centre, under a
+"3 of 8" label.
+
+**Layout.** Desktop (900 px and wider): a sticky dark "screen" on the left, caption cards on the right;
+a step becomes current while it crosses 68% of the window height (IntersectionObserver), so its card is
+still in view for the whole time it is current; the current card has an accent outline, and the others
+keep full-contrast text. Narrower: the
+controls, then the screen (as tall as that step needs), then that step's caption only. Everywhere:
+Prev / Play / Next, one dot per step, arrow keys inside the section.
+
+**Arrows.** One SVG overlay over the screen. A map arrow's target is story.json's grid point
+(x = column, y = row, pixel centre) mapped into the on-screen box of the panel it names; a chart arrow's
+is the (time, value) point. Labels are placed by trying 24 positions round the target and scoring
+overlap with other labels (kept 4 px apart), targets, captions, other panels and the chart's rain line;
+a placement whose line would pass another target is ruled out. A target that is not the site gets a
+dashed ring, so it is never mistaken for the site's ring. Recomputed on every step and on a width change.
+
+**Raster budget.** Panels reuse app.js's `Panel` (canvas backing store pinned at 217 × 120; 46 canvases
+in all) and `loadSheet`. Sprites are fetched once, when the section comes within 800 px of the screen.
+
+**Idle cost.** No requestAnimationFrame loop: Play is a `setTimeout` chain (5 s a step, a little more for
+long captions) that exists only while playing. It stops when the section leaves the screen, the tab is
+hidden, or (desktop) the reader scrolls by any means (wheel, keys, Space, scrollbar): scrolls the story
+starts itself are marked and ignored. A resize costs one rAF. At either end the disabled Prev/Next hands
+focus to the other arrow, so the keyboard never drops to the page.
+
+**Reduced motion / fail visible.** Nothing starts by itself (Play only runs when pressed); under
+`prefers-reduced-motion: reduce` steps change instantly (no fades, no arrow drawing, instant scroll).
+Captions are built before any map; if app.js's helpers are missing or the stage throws, the section
+becomes a plain list of every caption (the controller is switched off and nothing stays dimmed or
+hidden); a sprite that fails says "Map not loaded" in its panel.
+
+### Story verification (2026-12-22)
+
+| Check | How | Result |
+|---|---|---|
+| Every number on the page matches its source (652 checks after the review fixes) | `python scripts/check_dashboard_numbers.py` | pass |
+| The checker fails when it should | 14 mutated copies (wrong "N of 8", "did far worse", "as well or better", "every method warns in time", who-warns-first without false alarms, moved report/cell/futures arrows, wrong frame under "no heavy rain", wrong #why/intro/lede numbers): every one exits 1 | pass |
+| Existing outputs unchanged by the rebuild | all 54 pre-story files in `dashboard/data/`, data.json included, byte-identical to the backup | pass |
+| JS parses; hero unchanged | `node --check dashboard/story.js`; `node scripts/check_hero.js` (31 checks) | pass |
+| Every step at 1440 × 900 dark and light, and 390 × 844: arrows on target, no overlap or overflow | headless Chromium (SwiftShader) screenshots, driven with Next, read | pass |
+| Arrow tips at the ring edge of story.json's point in the named panel (map: ±1.5 px; chart: the series point) | the same run, recomputed in the page from panel boxes | pass (all 24 arrows, in dark, light and phone runs, after the review fixes) |
+| No console errors; no horizontal scroll at 390 px | `page.on('console'/'pageerror')`; scrollWidth = clientWidth | pass |
+| Scrolling picks the step (desktop) | mouse wheel to each card: steps 1–11 in order | pass |
+| Play advances, Pause holds, Prev, arrow keys; Play stops at the end, off screen, on a hidden tab, and when the reader scrolls | scripted in Chromium | pass |
+| No rAF from story.js when idle | rAF spy, 3 s idle: 0 calls | pass |
+| Reduced motion | `reduced_motion: reduce`: not playing after 5 s; next step fully drawn 50 ms after Next | pass |
+| Fail visible | sprites blocked: panels say "Map not loaded", 11 captions; app.js blocked: all 11 captions as a list; story.json blocked: a message; a data slip that throws in the first step: class `story-static` only, 11 captions at full opacity, both storm headings and the chain list shown (1440 and 390) | pass |
+| Keyboard at the ends; Play's name | Next pressed to the last step: focus moves to Prev, arrow keys still work (same at the start); accessibility tree: `button "Play"` / `button "Pause"`, no glyph, no `aria-pressed` | pass |
+| Play and the reader's scrolling | Play advanced 2 steps across its own scrolls; Space and `scrollBy` each stopped it | pass |
+| Caption in view for the current step (desktop) | wheel in 100 px steps through the section: 0 positions where the current card is under 25% visible while another card is fully visible (was 6 of 63) | pass |
+
+### Story (Phase 2): independent final check (2026-12-22)
+
+Run by a separate verifier, not the builders, against the working tree at `b78e494` + the Phase 2 changes.
+
+**Design in one paragraph.** Data flows one way: results files and `data/processed` →
+`build_dashboard.py export_story()` → `data/story.json` (every fact with its `source`) and four
+`story_*.png` sprites in the existing `rain_bytes`/`prob_bytes` encodings → `story.js`, which draws them
+with app.js's `Panel`/`loadSheet` and types no numbers itself. `scripts/check_dashboard_numbers.py` is the
+gate: it recomputes every stated number (intro, fair race, `#why`, story) from the results files and
+exits 1 on any mismatch. Runtime rules: Pattern BB, no rAF loop (Play is a `setTimeout` chain that exists
+only while playing), stops off screen and on a hidden tab, nothing plays by itself, instant under reduced
+motion, captions readable if anything fails.
+
+| Check | How | Result |
+|---|---|---|
+| Only the expected files changed; hero untouched; no reserved Windows names | `git status`, `git diff --stat`; `git diff HEAD -- dashboard/hero dashboard/hero.js` empty | pass |
+| Existing outputs unchanged | 54 files in the pre-build backup `cmp`'d to `dashboard/data/`: 0 differ (data.json included, so no key lost); `git diff HEAD -- dashboard/data` empty | pass (harness) |
+| Numbers | `check_dashboard_numbers.py`: 652 passed, exit 0. Own mutations: "3 of 8" → "4 of 8" in a copy of story.json, and "66% vs 52%" → "66% vs 50%" in a copy of index.html: each exit 1 with the right message | pass (harness) |
+| JS and hero | `node --check` on all three `dashboard/*.js`; `node scripts/check_hero.js`: 31 passed | pass (harness) |
+| Every step, 1440 × 900 dark and light, 390 × 844 | Chromium (SwiftShader), stepped with the Next button, 33 screenshots read; in-page check per step: arrow tip within the ring radius (5–15 px) of story.json's grid point mapped into the named panel, or of the chart point fitted from the chart's own axis labels; labels inside the screen and not overlapping; no element past the viewport's right edge; no blank canvas | pass (browser) |
+| No errors anywhere on the page | whole page scrolled top to bottom in each run: 0 console errors or warnings, 0 page errors, 0 failed or 4xx/5xx requests | pass (browser) |
+| No horizontal scroll at 390 px | `scrollWidth − clientWidth` = 0 on every step | pass (browser) |
+| Controls | Play → Pause label, advanced one step in 6 s; Pause held for 5.5 s; Prev; ArrowRight key | pass (browser) |
+| Off-screen idle | rAF/`setTimeout`/`setInterval` wrapped before load; Play, then scroll to the page bottom, 3 s: Play stopped, 0 calls scheduled or fired by story.js (0 by the whole page) | pass (browser) |
+| Hidden tab; reduced motion | `visibilitychange` with `hidden`: Play stops. `reduced_motion: reduce`: not playing after 5 s | pass (browser) |
+| Words | no "parent", "layman", "non-technical", "even a" in story.json, story.js or index.html. The only AI-before-map statement is 27 Sep's own minutes (59/49 vs 39), in the same sentence as "this storm flatters the AI" and the fair-race result that the map warned of more, and earlier | pass |
+
 ## Verification (2026-09-27)
 
 | Check | How | Result |

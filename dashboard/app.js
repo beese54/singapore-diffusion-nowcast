@@ -511,7 +511,7 @@ function fairRace(D) {
     `${pct(mean(R.M2.false_rate))}% of quiet drains, against about ${pct(mean(R.E.false_rate))}% for the map. ` +
     `Made as careful as the map, its lead disappears, as the charts show.</li>` +
     `<li><b>The big September storms flattered it.</b> On those three days every method warned early for nearly every alert; this race uses only the later storms.</li>` +
-    `<li><b>Actual flash-flood reports are too few to judge:</b> 6 with a known place, on 4 days. Every method warned for all of them at least 30 minutes ahead.</li>`;
+    `<li><b>Actual flash-flood reports are too few to judge:</b> 7 with a known place, on 5 days. Every method warned for all of them at least 30 minutes ahead.</li>`;
   const tr = (name, k) => `<tr><td>${name}</td><td class="n">${span(R[k].coverage_20, pct)}%</td><td class="n">${span(R[k].false_rate, v => (v * 100).toFixed(1))}%</td><td class="n">${span(R[k].median_lead_min, Math.round)} min</td></tr>`;
   $('race-table').innerHTML =
     '<thead><tr><th>Method and setting</th><th>Alerts warned ≥ 20 min ahead</th><th>False alarms at quiet drains</th><th>Typical warning</th></tr></thead><tbody>' +

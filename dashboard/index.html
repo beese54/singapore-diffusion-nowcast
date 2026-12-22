@@ -15,7 +15,7 @@
   <div class="wrap top-inner">
     <span class="brand">Singapore Rain Nowcaster</span>
     <nav aria-label="Sections">
-      <a href="#race">Fair race</a><a href="#how">How it works</a><a href="#explore">Explore</a><a href="#evidence">Evidence</a><a href="#live">Speed</a><a href="#next">Limits</a>
+      <a href="#story">The storm</a><a href="#race">Fair race</a><a href="#how">How it works</a><a href="#explore">Explore</a><a href="#evidence">Evidence</a><a href="#live">Speed</a><a href="#next">Limits</a>
     </nav>
   </div>
 </header>
@@ -46,8 +46,8 @@
   <div class="hero-text">
     <h2>In three numbers</h2>
     <div class="stats">
-      <div class="stat"><span class="num">≈ 20 min</span><span class="lbl">notice before about 3 in 4 PUB drain alerts; about 15 in small storms</span></div>
-      <div class="stat"><span class="num" id="stat-race">66% vs 53%</span><span class="lbl">drain alerts warned 20+ min ahead in a fair race: sliding the radar map forward vs the AI</span></div>
+      <div class="stat"><span class="num">≈ 25 min</span><span class="lbl">notice before about 3 in 4 PUB drain alerts; about 15 in small storms</span></div>
+      <div class="stat"><span class="num" id="stat-race">66% vs 52%</span><span class="lbl">drain alerts warned 20+ min ahead in a fair race: sliding the radar map forward vs the AI</span></div>
       <div class="stat"><span class="num">1 in 5</span><span class="lbl">heavy-rain warnings that came true in later weeks (1 in 3 in the first test)</span></div>
     </div>
     <p class="caveat"><b>So far, no:</b> a simple method, sliding the latest radar map forward along its motion, warns of floods as early, with fewer false alarms. <a href="#race">See the fair race</a>.
@@ -62,6 +62,41 @@
     <p class="howto">Colours show how hard it is raining: light blue is drizzle, green moderate, yellow to red
       heavy, purple torrential. Red rings mark where flash floods were reported.</p>
   </figure>
+</section>
+
+<section id="story" class="story" aria-labelledby="story-title">
+  <div class="wrap">
+    <h2 id="story-title">Follow one storm, from radar to flood</h2>
+    <p class="story-lede">One real storm, step by step: what the radar showed, what the AI drew, when each warning came,
+      and when the drain filled and the street flooded. Press Play, or step through with Next (on a wide screen, scrolling works too). Arrows point at the map
+      or chart each step talks about.</p>
+    <details class="story-words" id="story-words" hidden><summary>Words used in the story</summary><dl id="story-words-list"></dl></details>
+  </div>
+  <div class="wrap story-grid">
+    <div class="story-stage" id="story-stage">
+      <div class="story-screen" id="story-screen">
+        <div class="story-head"><span class="story-storm" id="story-storm"></span><b class="story-time" id="story-time"></b></div>
+        <div class="story-scenes" id="story-scenes" aria-hidden="true"></div>
+        <div class="story-key" aria-hidden="true"><span id="story-key-rain"></span><span id="story-key-prob" hidden></span><span><i class="sk-ring"></i><span id="story-key-ring"></span></span></div>
+        <div class="story-arrows" id="story-arrows" aria-hidden="true"></div>
+      </div>
+      <div class="story-ctl" role="group" aria-label="Story controls">
+        <button type="button" class="story-btn" id="story-prev" aria-label="Previous step"><span aria-hidden="true">&#8249;</span><span> Prev</span></button>
+        <button type="button" class="story-btn story-play" id="story-play"><span aria-hidden="true">&#9654;</span> <span class="lbl">Play</span></button>
+        <button type="button" class="story-btn" id="story-next" aria-label="Next step"><span>Next </span><span aria-hidden="true">&#8250;</span></button>
+        <div class="story-dots" id="story-dots"></div>
+        <span class="story-count" id="story-count"></span>
+      </div>
+      <p class="sr-only" id="story-live" aria-live="polite"></p>
+    </div>
+    <div class="story-steps" id="story-steps">
+      <p class="story-loading">Loading the story&hellip;</p>
+    </div>
+  </div>
+  <div class="wrap">
+    <p class="story-end">This is a research experiment, not a warning service. For real alerts, follow
+      <a href="https://www.pub.gov.sg/">PUB</a> and the <a href="https://www.weather.gov.sg">Meteorological Service Singapore</a>.</p>
+  </div>
 </section>
 
 <section id="race" class="wrap">
@@ -84,9 +119,9 @@
     <div><b>Flash floods start fast.</b> On 27 Sep the flood site went from dry to 100 mm/hr — the top of the
       radar's scale — in about 25 minutes.</div>
     <div><b>Alerts come when drains are already filling.</b> PUB's flood-risk alerts go out when a drain's sensor
-      reads 90% full — by then it is pouring. On 27 Sep this model flagged the spot about an hour before that alert. Over 20 later storm days (62 drain alerts) it gave
-      at least 25 minutes' notice for about 3 alerts in 4 — about 30 minutes in big storms but only 15 in small ones — and plain
-      extrapolation of the radar did as well or better, with fewer false alarms (see the fair race above).</div>
+      reads 90% full — by then it is pouring. On 27 Sep this model flagged the spot 49–59 minutes before that alert, depending on the run. Over 20 later storm days (62 drain alerts) it gave
+      at least 25 minutes' notice for about 3 alerts in 4 — about 30 minutes in big storms but only 15 in small ones — yet at the
+      same number of false alarms, plain extrapolation of the radar warned of more of them, and earlier (see the fair race above).</div>
     <div><b>Minutes are what count.</b> Half an hour to an hour of street-level notice is time to move a car or
       avoid a road. This prototype predicts rain, not floods, and is right about 1 time in 3 when it warns in the test period (1 in 5 in later, less stormy weeks) —
       a real signal, not yet a warning service.</div>
@@ -252,5 +287,6 @@
 <noscript><p class="wrap">This page needs JavaScript to draw the radar maps. The full results are in the repository's docs/RESULTS.md.</p></noscript>
 <script src="hero.js"></script>
 <script src="app.js"></script>
+<script src="story.js"></script>
 </body>
 </html>

@@ -17,7 +17,8 @@ Inputs:  data/processed/radar.zarr, data/processed/eval_cache/case_<name>_lead*.
          results/warning_calibration.json, results/hybrid_warning.json,
          data/processed/flood_eval_dataset.parquet, data/processed/flood_prone_areas.geojson,
          results/*.json, checkpoints/nowcaster/ckpt_step_300000.pt (denoising demo, GPU optional)
-Output:  dashboard/data/*.png, dashboard/data/data.json, dashboard/data/radar240/*.png
+Output:  dashboard/data/*.png, dashboard/data/data.json, dashboard/data/radar240/*.png,
+         dashboard/data/story.json + story_*.png (the guided story; checked by scripts/check_dashboard_numbers.py)
 
 Usage:   python scripts/build_dashboard.py
 """
@@ -284,6 +285,402 @@ def export_fair_race() -> dict:
                       "results/test2/drain_alert_benchmark_junctions_seed{7000,8000}.json"}
 
 
+# ── "Follow one storm" (tasks/phase2_story_brief.md) ──────────────────────────
+# story.json holds the beats of the guided story. Every number a caption states is a
+# "fact" with its value, the text the caption writes and its source; the beat lists the
+# facts it uses. scripts/check_dashboard_numbers.py recomputes every fact from the source
+# files on its own and fails if a caption states a number that is not one of its facts.
+T2 = ROOT / "results" / "test2"
+BENCH = {s: T2 / f"drain_alert_benchmark_junctions_seed{s}.json" for s in (7000, 8000)}
+STORY2 = dict(day="2026-11-04", site="Service Rd off Upper Paya Lebar Road (near Lim Teck Boo Road)",
+              obs=("2026-11-04T11:00", "2026-11-04T11:50"),      # UTC: 19:00-19:50 SGT
+              futures_issue="2026-11-04T11:10", seed=7000)         # UTC: 19:10 SGT, valid 19:45
+HEAVY = 10.0                    # mm/hr, heavy rain (drain_alert_benchmark.py HEAVY)
+RING_KM = 10                    # "no heavy rain within 10 km"
+
+
+def _alert(seed: int, day: str, typ: str, site_has: str) -> dict:
+    B = json.loads(BENCH[seed].read_text())
+    hits = [a for a in B["alerts"] if a["day"] == day and a["type"] == typ and site_has in a["site"]]
+    assert len(hits) == 1, (seed, day, typ, site_has, len(hits))
+    return hits[0]
+
+
+def _minus(hhmm_s: str, minutes: int) -> str:
+    h, m = map(int, hhmm_s.split(":"))
+    t = (h * 60 + m - minutes) % 1440
+    return f"{t // 60:02d}:{t % 60:02d}"
+
+
+def _gap(a: str, b: str) -> int:
+    """minutes from SGT time a to SGT time b, same day"""
+    (ha, ma), (hb, mb) = (map(int, a.split(":")), map(int, b.split(":")))
+    return (hb * 60 + mb) - (ha * 60 + ma)
+
+
+def box_share(ens: np.ndarray) -> np.ndarray:
+    """(M, H, W) rain -> (H, W) share of members with >= HEAVY anywhere in each pixel's 7 x 7 box:
+    the quantity the warning rule uses at a site, drawn for every spot on the map."""
+    from numpy.lib.stride_tricks import sliding_window_view
+    hv = np.pad(ens >= HEAVY, ((0, 0), (BOX_R, BOX_R), (BOX_R, BOX_R)))
+    return sliding_window_view(hv, (2 * BOX_R + 1, 2 * BOX_R + 1), axis=(1, 2)).any(axis=(-2, -1)).mean(0)
+
+
+def _num(v: float, dp: int = 0) -> str:
+    return f"{v:.{dp}f}" if dp else str(int(round(v)))
+
+
+def export_story(data: dict, da: xr.DataArray) -> dict:
+    F = {}                                                    # fact id -> {value, text, source}
+
+    def fact(fid, value, text, source):
+        F[fid] = {"value": value, "text": text, "source": source}
+        return text
+
+    DJ = "dashboard/data/data.json"
+    BJ = {s: f"results/test2/{BENCH[s].name}" for s in BENCH}
+    # ---- global words and numbers ----
+    fact("members", 8, "8", "data/processed/eval_cache/case_27sep_lead30.npz: ens.shape[1] (futures per forecast)")
+    fact("heavy", HEAVY, "10", f"{BJ[7000]}: definitions ('>= 10 mm/hr')")
+    fact("warn_rule", 2, "2", f"{BJ[7000]}: definitions ('>= 2 of 8 ensemble members')")
+    fact("drain_full", 90, "90%", "docs/RESULTS.md section 3b ('fires when a drain reaches 90% of its depth')")
+    fact("step", 5, "5", f"{DJ}: cases.27sep.obs_times (one radar map every 5 min)")
+    fact("ahead", 30, "30", f"{BJ[7000]}: definitions ('warned >= 30 min ahead')")
+    fact("box_km", round((2 * BOX_R + 1) * data["grid"]["km_per_px"]), "2",
+         f"{BJ[7000]}: definitions ('7 x 7 px box (~2 x 2 km)'); 7 px x {DJ} grid.km_per_px")
+    FR = data["results"]["fair_race"]
+    fact("race_alerts", FR["alerts"], str(FR["alerts"]),
+         f"{DJ}: results.fair_race.alerts (results/test2/warning_rules_dev_junctions.json counts.alerts)")
+    words = {
+        "no-change guess": "the latest radar map, kept as it is (persistence)",
+        "sliding the map": "moving the latest radar map forward along its motion (extrapolation)",
+        "futures": "the AI's 8 possible rain maps for the same moment (ensemble members)",
+        "heavy rain": "10 mm an hour or more; a downpour",
+        "drain alert": "PUB's alert when a drain's water-level sensor reads 90% full",
+        "in time": "a warning at least 30 minutes before the drain alert (the bar used in this story)",
+    }
+    words_facts = ["members", "heavy", "drain_full", "ahead"]
+
+    # ---- storm 1: 27 Sep, Neo Pee Teck Lane / Pasir Panjang Road ----
+    C = data["cases"]["27sep"]
+    L = C["leads"]["30"]
+    ot, osite = C["obs_times"], C["obs_site"]
+    si, sj, sr = C["site"]["i"], C["site"]["j"], C["site"]["r"]
+    k = L["issued"].index("10:35")                            # the forecast made at 10:35
+    issue, target = L["issued"][k], L["targets"][k]
+    z = np.load(ROOT / "data" / "processed" / "eval_cache" / "case_27sep_lead30.npz")
+    ens = z["ens"][k].astype(np.float32)                      # (8, H, W), valid 11:10
+    assert hhmm(z["target_times"][k]) == target
+    fut_site = box_max(ens, (si, sj))
+    heavy_m = [int(m) for m in np.flatnonzero(fut_site >= HEAVY)]
+    spr_fut1 = save_sprite(rain_bytes(ens), "story_27sep_futures.png", cols=4)
+    arrows_fut = []
+    for m in heavy_m:                                         # arrow at the heavy pixel nearest the site
+        b = ens[m, si - sr:si + sr + 1, sj - sr:sj + sr + 1]
+        hi = [(math.hypot(bi - sr, bj - sr), -float(b[bi, bj]), int(bi), int(bj)) for bi, bj in np.argwhere(b >= HEAVY)]
+        _, _, bi, bj = min(hi)
+        arrows_fut.append({"panel": "futures", "frame": m, "x": int(sj - sr + bj), "y": int(si - sr + bi),
+                           "label": "heavy rain"})
+    # the warning map: share of futures with heavy rain in each spot's 2 x 2 km box (what the rule counts)
+    spr_warn = save_sprite(prob_bytes(box_share(ens)[None]), "story_27sep_warnbox.png", cols=1)
+    ix = {t: n for n, t in enumerate(ot)}
+    rep = C["reports"]
+    first_alert = next(r for r in rep if r["type"] == "FLOOD_RISK")
+    site_alert = next(r for r in rep if r["type"] == "FLOOD_RISK" and "Neo Pee Teck" in r["name"])
+    flood = next(r for r in rep if r["type"] == "FLASH_FLOOD" and "Neo Pee Teck" in r["name"])
+    a7 = _alert(7000, "2026-09-27", "FLOOD_RISK", "Neo Pee Teck")
+    a8 = _alert(8000, "2026-09-27", "FLOOD_RISK", "Neo Pee Teck")
+    assert a7["alert_sgt"] == a8["alert_sgt"] == site_alert["time"]
+    assert a7["extrap_lead_min"] == a8["extrap_lead_min"]                 # extrapolation has no seed
+    ex_t = _minus(a7["alert_sgt"], a7["extrap_lead_min"])
+    ctx = [ot[ix[issue] - 5 + n] for n in range(6)]                       # the 6 maps the AI reads
+    assert "Tanjong Pagar" in first_alert["name"] and _gap(issue, site_alert["time"]) == a8["model_lead_min"]
+    S1 = "s1."
+    fact(S1 + "date", "2026-09-27", "27 Sep", f"{DJ}: cases.27sep.title")
+    fact(S1 + "t_dry", "10:00", "10:00", f"{DJ}: cases.27sep.obs_times")
+    fact(S1 + "rain_dry", osite[ix["10:00"]], _num(osite[ix["10:00"]]), f"{DJ}: cases.27sep.obs_site at 10:00")
+    fact(S1 + "ctx_n", data["denoise"]["context"]["n"], "6",
+         f"{DJ}: denoise.context.n (the model reads its last 6 radar maps)")
+    fact(S1 + "ctx_min", data["denoise"]["context"]["n"] * 5, "30",
+         f"{DJ}: denoise.context.n x 5 min (the last 30 minutes of radar)")
+    fact(S1 + "ctx_first", ctx[0], ctx[0], f"{DJ}: cases.27sep.obs_times (6 maps up to 10:35)")
+    fact(S1 + "issue", issue, issue, f"{DJ}: cases.27sep.leads.30.issued[{k}]")
+    fact(S1 + "lead", L["minutes_after_last_frame"], str(L["minutes_after_last_frame"]),
+         f"{DJ}: cases.27sep.leads.30.minutes_after_last_frame")
+    fact(S1 + "target", target, target, f"{DJ}: cases.27sep.leads.30.targets[{k}]")
+    fact(S1 + "heavy_futures", len(heavy_m), str(len(heavy_m)),
+         f"data/processed/eval_cache/case_27sep_lead30.npz: ens[{k}], futures with >= 10 mm/hr in the site box "
+         f"(= {DJ}: cases.27sep.leads.30.site_p10[{k}] x 8)")
+    fact(S1 + "naive_rain", osite[L["persistence_obs_index"][k]], _num(osite[L["persistence_obs_index"][k]]),
+         f"{DJ}: cases.27sep.obs_site at 10:35 (the no-change guess for 11:10)")
+    fact(S1 + "extrap_warn", ex_t, ex_t,
+         f"{BJ[7000]}: alerts[2026-09-27, FLOOD_RISK, Neo Pee Teck Lane].alert_sgt - extrap_lead_min")
+    fact(S1 + "ai_warn_run2", a7["model_first_warning_sgt"], a7["model_first_warning_sgt"],
+         f"{BJ[7000]}: alerts[2026-09-27, FLOOD_RISK, Neo Pee Teck Lane].model_first_warning_sgt")
+    fact(S1 + "rain_target", osite[ix[target]], _num(osite[ix[target]], 1), f"{DJ}: cases.27sep.obs_site at 11:10")
+    fact(S1 + "t_peak", "11:30", "11:30", f"{DJ}: cases.27sep.obs_times (first 100 mm/hr)")
+    fact(S1 + "rain_peak", osite[ix["11:30"]], _num(osite[ix["11:30"]]), f"{DJ}: cases.27sep.obs_site at 11:30")
+    fact(S1 + "first_alert", first_alert["time"], first_alert["time"],
+         f"{DJ}: cases.27sep.reports (first FLOOD_RISK that day: {first_alert['name']})")
+    fact(S1 + "site_alert", site_alert["time"], site_alert["time"],
+         f"{DJ}: cases.27sep.reports (FLOOD_RISK, {site_alert['name']}); = {BJ[7000]} alert_sgt")
+    fact(S1 + "flood", flood["time"], flood["time"], f"{DJ}: cases.27sep.reports (FLASH_FLOOD, {flood['name']})")
+    fact(S1 + "ai_lead", a8["model_lead_min"], str(a8["model_lead_min"]),
+         f"{BJ[8000]}: alerts[2026-09-27, FLOOD_RISK, Neo Pee Teck Lane].model_lead_min "
+         f"(first warning {a8['model_first_warning_sgt']}; a scored run with its own random futures, separate from "
+         f"the futures shown, which come from data/processed/eval_cache/case_27sep_lead30.npz and also first "
+         f"warn at {issue})")
+    fact(S1 + "radar_lead", a7["radar_lead_min"], str(a7["radar_lead_min"]),
+         f"{BJ[7000]}: alerts[2026-09-27, FLOOD_RISK, Neo Pee Teck Lane].radar_lead_min (the 'just watch the "
+         f"radar' baseline = the no-change guess; not random, same in seed 8000)")
+    fr = FR["rules"]
+    fact("race_false_x", round(sum(fr["M2"]["false_rate"]) / sum(fr["E"]["false_rate"]), 1), "twice",
+         f"{DJ}: results.fair_race.rules: M2 (2 of 8 futures) false_rate / E false_rate, mean of the seeds")
+    fact(S1 + "ai_lead_run2", a7["model_lead_min"], str(a7["model_lead_min"]),
+         f"{BJ[7000]}: alerts[2026-09-27, FLOOD_RISK, Neo Pee Teck Lane].model_lead_min")
+    fact(S1 + "extrap_lead", a7["extrap_lead_min"], str(a7["extrap_lead_min"]),
+         f"{BJ[7000]}: alerts[2026-09-27, FLOOD_RISK, Neo Pee Teck Lane].extrap_lead_min")
+    fact(S1 + "chain_min", _gap(issue, flood["time"]), str(_gap(issue, flood["time"])),
+         "minutes from the 10:35 forecast to the 11:57 flash-flood report")
+    assert a8["model_first_warning_sgt"] == issue and L["site_p10"][k] * 8 == len(heavy_m)
+    assert a7["radar_lead_min"] == a8["radar_lead_min"] and not a7["radar_ahead_30"]
+    assert 1.75 <= F["race_false_x"]["value"] <= 2.25                    # "about twice"
+    assert L["site_p10"][k - 1] < 0.25 <= L["site_p10"][k]                 # 10:35 is the first flag
+    site1 = {"name": C["site"]["name"], "i": si, "j": sj, "r": sr, "x": sj, "y": si}
+    ring1 = {"panel": "*", "x": sj, "y": si, "label": "flood site"}
+    obs1 = dict(C["obs"], times=ot)
+    beats1 = [
+        dict(id="s1-dry", time="10:00", title="Scattered showers; the site is dry",
+             caption="Sunday 27 Sep, 10:00. The radar shows a few scattered showers. The ring marks the junction of "
+                     "Neo Pee Teck Lane and Pasir Panjang Road, where a flash flood will be reported at 11:57. "
+                     "Right now it is dry: 0 mm an hour.",
+             facts=[S1 + "date", S1 + "t_dry", S1 + "flood", S1 + "rain_dry"],
+             panels=[{"id": "radar", "sprite": "obs", "frame": ix["10:00"], "label": "Radar, 10:00"}],
+             arrows=[ring1]),
+        dict(id="s1-reads", time=issue, title="The AI reads the last 30 minutes",
+             caption=f"At {issue} the AI is given the last 6 radar maps, {ctx[0]} to {issue}, one every 5 minutes. "
+                     f"From how the showers moved and grew, it draws the rain {L['minutes_after_last_frame']} minutes "
+                     f"ahead, for {target}.",
+             facts=[S1 + "ctx_min", S1 + "issue", S1 + "ctx_n", S1 + "ctx_first", "step", S1 + "lead", S1 + "target"],
+             panels=[{"id": "context", "sprite": "obs", "frames": [ix[t] for t in ctx], "times": ctx,
+                      "label": "The 6 maps the AI reads"}],
+             arrows=[{"panel": "context", "frame": ix[issue], "x": sj, "y": si, "label": "latest map"}]),
+        dict(id="s1-futures", time=issue, title=f"8 possible futures for {target}",
+             caption=f"It does not draw one answer but 8 different futures, each a possible rain map for {target}. "
+                     f"In {len(heavy_m)} of the 8, heavy rain (10 mm an hour or more) falls on the ring. "
+                     f"The arrows mark those {len(heavy_m)}.",
+             facts=["members", S1 + "target", S1 + "heavy_futures", "heavy", S1 + "issue"],
+             panels=[{"id": "futures", "sprite": "futures", "frames": list(range(8)),
+                      "label": f"The AI's 8 futures for {target}, made at {issue}"}],
+             arrows=arrows_fut, heavy_frames=heavy_m),
+        dict(id="s1-warning", time=issue, title="A warning, and two simple methods",
+             caption=f"At {issue}, {len(heavy_m)} of 8 futures put heavy rain at the site; 2 are enough for a warning. "
+                     f"The no-change guess (the {issue} map kept as it is) shows only "
+                     f"{F[S1 + 'naive_rain']['text']} mm an hour there. Sliding the map along the rain's path "
+                     f"warns from {ex_t}.",
+             note=f"Sliding the map is the simple method the AI is raced against below. The AI's exact minute "
+                  f"depends on its random futures: another run first warned at {a7['model_first_warning_sgt']}.",
+             facts=[S1 + "heavy_futures", "members", "warn_rule", S1 + "issue", S1 + "naive_rain",
+                    S1 + "extrap_warn", S1 + "ai_warn_run2", S1 + "target", "box_km"],
+             panels=[{"id": "warning", "sprite": "warnbox", "frame": 0, "lut": "prob",
+                      "label": f"Share of futures with heavy rain in each spot's 2 × 2 km box, for {target}"},
+                     {"id": "naive", "sprite": "obs", "frame": L["persistence_obs_index"][k],
+                      "label": f"No-change guess: the {issue} map"}],
+             arrows=[dict(ring1, panel="warning", label=f"{len(heavy_m)} of 8"),
+                     dict(ring1, panel="naive", label="no heavy rain")]),
+        dict(id="s1-downpour", time=f"{target}-11:30", title="The downpour arrives",
+             caption=f"At {target} heavy rain reaches the site: {F[S1 + 'rain_target']['text']} mm an hour. By 11:30 "
+                     f"it is {F[S1 + 'rain_peak']['text']} mm an hour, ten times the heavy-rain line and the top of the "
+                     f"radar's scale. The chart shows the rain at the site every 5 minutes.",
+             facts=[S1 + "target", S1 + "rain_target", S1 + "t_peak", S1 + "rain_peak", "step", "heavy"],
+             panels=[{"id": "radar", "sprite": "obs", "frame": ix[target], "label": f"Radar, {target}"},
+                     {"id": "radar2", "sprite": "obs", "frame": ix["11:30"], "label": "Radar, 11:30"},
+                     {"id": "chart", "series": "site"}],
+             arrows=[dict(ring1, panel="radar"), dict(ring1, panel="radar2"),
+                     {"panel": "chart", "time": target, "value": osite[ix[target]], "label": "heavy rain arrives"},
+                     {"panel": "chart", "time": "11:30", "value": osite[ix["11:30"]], "label": "top of the scale"}]),
+        dict(id="s1-flood", time=f"{site_alert['time']}-{flood['time']}", title="The drain fills, then floods",
+             caption=f"PUB sends a drain alert when a drain's sensor reads 90% full. The first that morning came at "
+                     f"{first_alert['time']}, at Tanjong Pagar. The drain at this junction alerted at "
+                     f"{site_alert['time']}, and a flash flood was reported here at {flood['time']}.",
+             facts=["drain_full", S1 + "first_alert", S1 + "site_alert", S1 + "flood"],
+             panels=[{"id": "radar", "sprite": "obs", "frame": ix["11:35"], "label": "Radar, 11:35"},
+                     {"id": "chart", "series": "site"}],
+             arrows=[{"panel": "radar", "x": first_alert["x"], "y": first_alert["y"],
+                      "label": f"Tanjong Pagar: first drain alert {first_alert['time']}"},
+                     {"panel": "radar", "x": site_alert["x"], "y": site_alert["y"],
+                      "label": f"flood site: drain alert {site_alert['time']}, flood {flood['time']}"},
+                     {"panel": "chart", "time": "11:35", "value": osite[ix["11:35"]],
+                      "label": f"drain alert {site_alert['time']}"},
+                     {"panel": "chart", "time": "11:55", "value": osite[ix["11:55"]],
+                      "label": f"flash flood {flood['time']}"}]),
+        dict(id="s1-chain", time=f"{ctx[0]}-{flood['time']}", title="The whole chain",
+             caption=f"The AI warned {a8['model_lead_min']} minutes before this drain alert in one run, "
+                     f"{a7['model_lead_min']} in another; sliding the map, {a7['extrap_lead_min']}; the no-change "
+                     f"guess, {a7['radar_lead_min']}. This storm flatters the AI: over {FR['alerts']} later drain "
+                     f"alerts, at equal false alarms, sliding the map warned of more, and earlier.",
+             note="At its usual setting (2 of 8 futures) the AI does warn first more often, but it raises about "
+                  "twice as many false alarms.",
+             facts=[S1 + "ai_lead", S1 + "ai_lead_run2", S1 + "extrap_lead", S1 + "radar_lead", "race_alerts",
+                    "warn_rule", "members", "race_false_x"],
+             chain=[{"time": f"{ctx[0]}-{issue}", "what": "Radar in: the last 6 maps", "facts": [S1 + "ctx_first", S1 + "issue", S1 + "ctx_n"]},
+                    {"time": issue, "what": f"8 futures for {target}; {len(heavy_m)} with heavy rain at the site",
+                     "facts": [S1 + "issue", "members", S1 + "target", S1 + "heavy_futures"]},
+                    {"time": issue, "what": f"AI warns for the site (sliding the map warns at {ex_t})",
+                     "facts": [S1 + "issue", S1 + "extrap_warn"]},
+                    {"time": target, "what": "Heavy rain reaches the site", "facts": [S1 + "target"]},
+                    {"time": site_alert["time"], "what": "Drain alert: sensor 90% full",
+                     "facts": [S1 + "site_alert", "drain_full"]},
+                    {"time": flood["time"], "what": "Flash flood reported", "facts": [S1 + "flood"]}],
+             link={"href": "#race", "text": "See the fair race over all later drain alerts"},
+             panels=[{"id": "chain"}], arrows=[]),
+    ]
+
+    # ---- storm 2: 4 Nov, a small storm that grew minutes before the alert ----
+    b7 = _alert(7000, STORY2["day"], "FLOOD_RISK", STORY2["site"])
+    b8 = _alert(8000, STORY2["day"], "FLOOD_RISK", STORY2["site"])
+    i2, j2 = b7["i"], b7["j"]
+    obs2 = da.sel(time=slice(*STORY2["obs"])).load()
+    t2 = [hhmm(t) for t in obs2.time.values]
+    v2 = np.nan_to_num(obs2.values.astype(np.float32))
+    spr_obs2 = save_sprite(rain_bytes(v2), "story_4nov_obs.png")
+    site2 = [round(float(v), 1) for v in box_max(v2, (i2, j2))]
+    yy, xx = np.mgrid[0:v2.shape[1], 0:v2.shape[2]]
+    dkm = np.hypot(yy - i2, xx - j2) * data["grid"]["km_per_px"]
+    near = [round(float(dkm[f >= HEAVY].min()), 1) if (f >= HEAVY).any() else None for f in v2]
+    within = [n is not None and n <= RING_KM for n in near]
+    k_cell = within.index(True)                               # first frame with heavy rain within 10 km
+    t_cell = t2[k_cell]
+    f_cell = np.where(dkm <= RING_KM, v2[k_cell], 0)
+    ci, cj = np.unravel_index(int(f_cell.argmax()), f_cell.shape)
+    t_heavy = _minus(b7["alert_sgt"], b7["radar_lead_min"])
+    zb = {s: np.load(ROOT / "data" / "processed" / "eval_cache" / f"drain_bench_{STORY2['day']}_s{s}.npz")
+          for s in (7000, 8000)}
+    fi = {s: int(np.flatnonzero(zb[s]["issue"] == np.datetime64(STORY2["futures_issue"]))[0]) for s in zb}
+    fut2 = zb[STORY2["seed"]]["ens"][fi[STORY2["seed"]]].astype(np.float32)
+    spr_fut2 = save_sprite(rain_bytes(fut2), "story_4nov_futures.png", cols=4)
+    heavy2 = {s: int((box_max(zb[s]["ens"][fi[s]].astype(np.float32), (i2, j2)) >= HEAVY).sum()) for s in zb}
+    ai_share = {str(s): [round(float(v), 3) for v in
+                         (box_max(zb[s]["ens"].astype(np.float32), (i2, j2)) >= HEAVY).mean(1)] for s in zb}
+    t_quiet = hhmm(np.datetime64(STORY2["futures_issue"]))
+    t_valid2 = _minus(t_quiet, -L["minutes_after_last_frame"])           # forecasts are valid 35 min after issue
+    t_before = t2[k_cell - 2]
+    S2 = "s2."
+    fact(S2 + "date", STORY2["day"], "4 Nov", f"{BJ[7000]}: alerts[2026-11-04].day")
+    fact(S2 + "t_quiet", t_quiet, t_quiet, "half an hour before the alert: the forecast issue time shown")
+    fact(S2 + "rain_quiet", site2[t2.index(t_quiet)], _num(site2[t2.index(t_quiet)], 1),
+         f"data/processed/radar.zarr: max rain in the 2 x 2 km box at {t_quiet} SGT")
+    fact(S2 + "ring_km", RING_KM, str(RING_KM), "radius used for 'no heavy rain within 10 km'")
+    fact(S2 + "target", t_valid2, t_valid2,
+         f"scripts/drain_alert_benchmark.py definitions ('valid 35 min after the issue time'): {t_quiet} + "
+         f"{DJ} cases.27sep.leads.30.minutes_after_last_frame")
+    fact(S2 + "futures_heavy", heavy2[7000], str(heavy2[7000]),
+         f"data/processed/eval_cache/drain_bench_2026-11-04_s7000.npz (and _s8000): futures issued {t_quiet} "
+         f"with >= 10 mm/hr in the box: {heavy2[7000]} and {heavy2[8000]}")
+    fact(S2 + "t_before", t_before, t_before, f"data/processed/radar.zarr: no heavy rain within 10 km at {t_before}")
+    fact(S2 + "t_cell", t_cell, t_cell, "data/processed/radar.zarr: first frame with heavy rain within 10 km")
+    fact(S2 + "cell_km", near[k_cell], _num(near[k_cell], 1),
+         f"data/processed/radar.zarr: nearest heavy-rain pixel at {t_cell}, km from the drain")
+    fact(S2 + "t_heavy", t_heavy, t_heavy, f"{BJ[7000]}: alert_sgt - radar_lead_min (heavy rain over the drain)")
+    fact(S2 + "rain_heavy", site2[t2.index(t_heavy)], _num(site2[t2.index(t_heavy)], 1),
+         f"data/processed/radar.zarr: max rain in the box at {t_heavy}")
+    fact(S2 + "alert", b7["alert_sgt"], b7["alert_sgt"], f"{BJ[7000]}: alerts[2026-11-04, FLOOD_RISK].alert_sgt")
+    fact(S2 + "radar_lead", b7["radar_lead_min"], str(b7["radar_lead_min"]),
+         f"{BJ[7000]}: alerts[2026-11-04, FLOOD_RISK].radar_lead_min")
+    fact(S2 + "ai_first", b7["model_first_warning_sgt"], b7["model_first_warning_sgt"],
+         f"{BJ[7000]} and {BJ[8000]}: model_first_warning_sgt (both runs)")
+    fact(S2 + "extrap", b7["extrap_lead_min"], "never",
+         f"{BJ[7000]}: alerts[2026-11-04, FLOOD_RISK].extrap_lead_min is null (never warned in the 120 min)")
+    assert b7["model_first_warning_sgt"] == b8["model_first_warning_sgt"]
+    assert not (b7["model_ahead_30"] or b8["model_ahead_30"] or b7["extrap_ahead_30"] or b7["radar_ahead_30"])
+    assert 5 <= b7["radar_lead_min"] <= 19 and heavy2[7000] == heavy2[8000] == 0
+    assert not any(within[:k_cell])
+    ring2 = {"panel": "*", "x": j2, "y": i2, "label": "drain"}
+    beats2 = [
+        dict(id="s2-quiet", time=t_quiet, title="Half an hour before: nearly dry",
+             caption=f"Wednesday 4 Nov, {t_quiet}, half an hour before a drain alert in Paya Lebar. Around the drain "
+                     f"(ring): specks of light rain, no heavy rain within 10 km. None of the AI's 8 futures "
+                     f"puts heavy rain here; nor does sliding the map.",
+             facts=[S2 + "date", S2 + "t_quiet", S2 + "ring_km", "members", S2 + "futures_heavy", S2 + "target"],
+             panels=[{"id": "radar", "sprite": "obs", "frame": t2.index(t_quiet), "label": f"Radar, {t_quiet}"},
+                     {"id": "futures", "sprite": "futures", "frames": list(range(8)),
+                      "label": f"The AI's 8 futures for {t_valid2}, made at {t_quiet}"}],
+             arrows=[ring2, dict(ring2, panel="futures", frame=0, label="no heavy rain here in any of the 8")]),
+        dict(id="s2-cell", time=t_cell, title="A storm cell pops up",
+             caption=f"At {t_before} there is still no heavy rain within 10 km. By {t_cell} a small storm cell has "
+                     f"grown in place, {F[S2 + 'cell_km']['text']} km from the drain.",
+             facts=[S2 + "t_before", S2 + "ring_km", S2 + "t_cell", S2 + "cell_km"],
+             panels=[{"id": "radar", "sprite": "obs", "frame": k_cell - 2, "label": f"Radar, {t_before}"},
+                     {"id": "radar2", "sprite": "obs", "frame": k_cell, "label": f"Radar, {t_cell}"}],
+             arrows=[dict(ring2, panel="radar"), dict(ring2, panel="radar2"),
+                     {"panel": "radar2", "x": int(cj), "y": int(ci), "label": "new storm cell"}]),
+        dict(id="s2-alert", time=f"{t_heavy}-{b7['alert_sgt']}", title="Downpour, then the drain alert",
+             caption=f"By {t_heavy} heavy rain covers the drain: {F[S2 + 'rain_heavy']['text']} mm an hour. At "
+                     f"{b7['alert_sgt']} its sensor reads 90% full and PUB sends a drain alert, only "
+                     f"{b7['radar_lead_min']} minutes after the heavy rain first showed over it.",
+             facts=[S2 + "t_heavy", S2 + "rain_heavy", S2 + "alert", "drain_full", S2 + "radar_lead"],
+             panels=[{"id": "radar", "sprite": "obs", "frame": t2.index(t_heavy), "label": f"Radar, {t_heavy}"},
+                     {"id": "radar2", "sprite": "obs", "frame": t2.index(b7["alert_sgt"]),
+                      "label": f"Radar, {b7['alert_sgt']}"},
+                     {"id": "chart", "series": "site"}],
+             arrows=[dict(ring2, panel="radar"), dict(ring2, panel="radar2"),
+                     {"panel": "chart", "time": b7["alert_sgt"], "value": site2[t2.index(b7["alert_sgt"])],
+                      "label": f"drain alert {b7['alert_sgt']}"}]),
+        dict(id="s2-none", time=b7["alert_sgt"], title="No method could see it 30 minutes ahead",
+             caption=f"No method warned in time, 30 minutes ahead. The AI's first warning came at {b7['alert_sgt']}, "
+                     f"the minute of the alert; sliding the map never warned. A storm that grows in place minutes before "
+                     f"it rains is out of reach for any warning from radar alone.",
+             facts=["ahead", S2 + "ai_first", S2 + "extrap"],
+             panels=[{"id": "chart", "series": "site"}],
+             arrows=[{"panel": "chart", "time": b7["alert_sgt"], "value": site2[t2.index(b7["alert_sgt"])],
+                      "label": "AI's first warning = the alert"}]),
+    ]
+    story = {
+        "about": "Guided story 'Follow one storm' (tasks/phase2_story_brief.md). Written by "
+                 "scripts/build_dashboard.py export_story(); checked by scripts/check_dashboard_numbers.py. "
+                 "Grid coordinates: x = column (j), y = row (i) on the 217 x 120 radar grid, pixel centres.",
+        "grid": {"w": data["grid"]["w"], "h": data["grid"]["h"], "km_per_px": data["grid"]["km_per_px"]},
+        "words": words, "words_facts": words_facts,
+        "facts": F,
+        "storms": [
+            {"id": "27sep", "date": "2026-09-27", "title": C["title"], "site": site1,
+             "sprites": {"obs": obs1, "futures": dict(spr_fut1, issued=issue, target=target,
+                                                       site_max=[round(float(v), 1) for v in fut_site]),
+                         "warnbox": dict(spr_warn, issued=issue, target=target,
+                                         what="share of the 8 futures with >= 10 mm/hr in each pixel's 7 x 7 px box",
+                                         source=f"data/processed/eval_cache/case_27sep_lead30.npz: ens[{k}]")},
+             "series": {"site": {"times": ot, "mm_hr": osite, "unit": "mm/hr",
+                                 "what": "most rain in the 2 x 2 km box around the site",
+                                 "source": f"{DJ}: cases.27sep.obs_site"},
+                        "ai_heavy_share": {"issued": L["issued"], "targets": L["targets"], "share": L["site_p10"],
+                                           "source": f"{DJ}: cases.27sep.leads.30.site_p10"}},
+             "beats": beats1},
+            {"id": "4nov", "date": STORY2["day"], "title": "4 Nov 2026 — Service Road off Upper Paya Lebar Road",
+             "site": {"name": STORY2["site"], "i": i2, "j": j2, "r": BOX_R, "x": j2, "y": i2},
+             "why_chosen": "A Test 2 drain alert (small storm day: 1 alert) where heavy rain first showed over the "
+                           "drain 5 min before the alert, no method warned 30 min ahead on either seed, and the "
+                           "radar within 10 km had no heavy rain until the cell grew in place (19:30).",
+             "sprites": {"obs": dict(spr_obs2, times=t2),
+                         "futures": dict(spr_fut2, issued=t_quiet, target=_minus(t_quiet, -35), seed=STORY2["seed"])},
+             "series": {"site": {"times": t2, "mm_hr": site2, "unit": "mm/hr",
+                                 "what": "most rain in the 2 x 2 km box around the drain",
+                                 "source": "data/processed/radar.zarr"},
+                        "nearest_heavy_km": {"times": t2, "km": near, "source": "data/processed/radar.zarr"},
+                        "ai_heavy_share": {"issued": [hhmm(t) for t in zb[7000]["issue"]], "by_seed": ai_share,
+                                           "source": "data/processed/eval_cache/drain_bench_2026-11-04_s{7000,8000}.npz"}},
+             "beats": beats2},
+        ],
+    }
+    for s in story["storms"]:                                 # every beat gets its sources list
+        for b in s["beats"]:
+            ids = b["facts"] + [f for c in b.get("chain", []) for f in c["facts"]]
+            b["sources"] = sorted({F[f]["source"] for f in ids})
+            assert len(b["caption"].split()) <= 45, (b["id"], len(b["caption"].split()))
+    (OUT / "story.json").write_text(json.dumps(story, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(f"story: {sum(len(s['beats']) for s in story['storms'])} beats, {len(F)} facts")
+    return story
+
+
 def main() -> None:
     if OUT.exists():
         shutil.rmtree(OUT)
@@ -302,6 +699,8 @@ def main() -> None:
         data["cases"][name] = export_case(name, cfg, da, ev, lat, lon)
     print("denoising demo")
     data["denoise"] = export_denoise(da, CASES["22sep"]["denoise_target"])
+    print("story")
+    export_story(data, da)                    # story.json + story_*.png; data.json itself is unchanged
 
     gj = json.loads((ROOT / "data" / "processed" / "flood_prone_areas.geojson").read_text(encoding="utf-8"))
     data["flood_prone"] = []
