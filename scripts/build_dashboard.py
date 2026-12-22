@@ -99,24 +99,29 @@ def hhmm(t) -> str:
     return str((np.datetime64(t, "m") + SGT))[11:16]
 
 
+COASTLINE = ROOT / "data" / "static" / "sg_coastline_osm.geojson"   # scripts/fetch_osm_coastline.py
+
+
 def coastline(lat, lon) -> list[str]:
-    """Singapore land outline as SVG path strings in pixel coordinates."""
-    import cartopy.feature as cfeature
-    from shapely.geometry import box
+    """Coastline as open SVG path strings in pixel coordinates.
+
+    From OpenStreetMap (data/static/sg_coastline_osm.geojson), not Natural Earth:
+    Natural Earth's outline predates the Tuas, Jurong Island and Changi East
+    reclamations. The lines are drawn as strokes only, so they need not close.
+    Each line is simplified to 0.15 px (invisible at the panel's size)."""
+    from shapely.geometry import LineString, box
     x0, x1, y0, y1 = lon.min(), lon.max(), lat.min(), lat.max()
     W, H = len(lon), len(lat)
-    clip = box(x0 - 0.05, y0 - 0.05, x1 + 0.05, y1 + 0.05)
+    clip = box(x0, y0, x1, y1)
     paths = []
-    for geom in cfeature.NaturalEarthFeature("physical", "land", "10m").intersecting_geometries(
-            [x0 - 0.05, x1 + 0.05, y0 - 0.05, y1 + 0.05]):
-        g = geom.intersection(clip)
-        polys = getattr(g, "geoms", [g])
-        for poly in polys:
-            if poly.is_empty or not hasattr(poly, "exterior"):
+    for f in json.loads(COASTLINE.read_text(encoding="utf-8"))["features"]:
+        g = LineString(f["geometry"]["coordinates"]).intersection(clip)
+        for part in getattr(g, "geoms", [g]):
+            if part.is_empty or part.geom_type != "LineString":
                 continue
-            pts = [((x - x0) / (x1 - x0) * (W - 1), (y1 - y) / (y1 - y0) * (H - 1))
-                   for x, y in poly.exterior.coords]
-            paths.append("M" + " L".join(f"{px:.1f},{py:.1f}" for px, py in pts) + " Z")
+            px = LineString([((x - x0) / (x1 - x0) * (W - 1), (y1 - y) / (y1 - y0) * (H - 1))
+                             for x, y in part.coords]).simplify(0.15)
+            paths.append("M" + " L".join(f"{a:.1f},{b:.1f}" for a, b in px.coords))
     return paths
 
 

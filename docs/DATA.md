@@ -23,12 +23,14 @@
 | Lightning strikes (time, position, type) | NEA, via data.gov.sg (Singapore Open Data Licence) | small-storm early-signal spike (`scripts/download_lightning.py`) | **No**; data.gov.sg keeps only about 1–2.5 years, so the archive from 21 May 2026 is kept locally |
 | PUB water-level sensor locations (328 sensors) | PUB, via data.gov.sg (Singapore Open Data Licence) | checking junction placements (`scripts/check_junctions.py`) | **No** raw file; distances appear in `tasks/junction_check.md` |
 | Road geometry | © OpenStreetMap contributors (ODbL), via the Overpass API | placing junction alerts where the roads meet | junction coordinates in `data/processed/geocode_cache.json` (method `osm-junction`) |
+| Coastline (`natural=coastline`) | © OpenStreetMap contributors (ODbL), via the Overpass API | map outline on the dashboard (replaced Natural Earth, which predates the Tuas, Jurong Island and Changi East reclamations) | **Yes**: `data/static/sg_coastline_osm.geojson`, clipped to the radar area and simplified to about 11 m (`scripts/fetch_osm_coastline.py`) |
 | Himawari-9 AHI full-disk imagery | JMA, via NOAA Open Data Dissemination (`noaa-himawari9` on AWS) | satellite experiments (`src/data/satellite.py`, `scripts/download_himawari.py`) | **No** — public archive, downloadable at any time |
 
 ## What is published
 
 - All code, configuration and documentation.
 - Evaluation results (`results/*.json`) and the geocode cache.
+- The OpenStreetMap coastline used for map outlines (`data/static/sg_coastline_osm.geojson`, ODbL).
 - Figures and animations derived from a few hours of radar for the case studies, with the notice above.
 
 ## What is not published, and why
