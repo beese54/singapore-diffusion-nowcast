@@ -38,6 +38,20 @@ adds flowing canal water, a slowly drifting warm light, a gentle depth parallax 
 grey distance haze, ripples on hard ground, and rain in four sheets (the far sheets hide behind nearer
 things using the depth map). It is labelled on screen as an AI illustration.
 
+**Effects masks (`hero/fx.png`, built by `scripts/build_hero_fx.py`).** One 1920×1080 PNG with no alpha
+(browsers premultiply alpha and would wipe the colour channels): R = falling white-water sheets,
+G = foam, B = the flow angle inside those masks and, elsewhere, the glow of 22 lit lamps placed by hand.
+The shader uses them to make the outfall and weir fall and churn, and to light halos and the drops
+passing the lamps in rain. A downpour drains colour and contrast only with distance; the last few
+metres go darker and wetter instead, with splashes on the near ledge. Rounds, critiques and
+measurements: `tasks/hero_quality_log.md`.
+
+**Phones.** Below 760 px the picture is a band (52svh) above the words, not behind them, so the canal
+is never under text; the canvas is sized from its own box.
+
+**Test hook.** With `?test` in the address, `window.__cineFrame(t, rain, w, h, par)` stops the loop and
+returns one frame as a data URL, for frame-by-frame review (flicker, motion, 100% crops).
+
 **Live rain.** The browser asks data.gov.sg's free real-time rainfall feed
 (`api-open.data.gov.sg/v2/real-time/api/rainfall`, CORS open, no key) on load and every 5 minutes
 while the tab is visible. 5-minute totals × 12 = mm an hour. Rain amount = 0 when every gauge is dry,

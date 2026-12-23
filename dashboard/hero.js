@@ -104,38 +104,71 @@ precision highp float;
 precision mediump float;
 #endif
 varying vec2 vUv;
-uniform sampler2D uPlate, uAux, uNrm;
+uniform sampler2D uPlate, uAux, uNrm, uFx;
 uniform vec4 uCover;     // picture uv = screen uv * xy + zw (y down)
 uniform vec2 uRes;       // backing store, px
 uniform float uTime, uRain, uPx, uPush;
 uniform vec2 uPar;       // parallax, -1..1
 
-const float HORIZON = 0.573;   // the canal's vanishing line in the picture
+const float HORIZON = 0.573;            // the canal's vanishing line in the picture
+const vec2 VP = vec2(0.505, 0.573);     // its vanishing point
 const vec3 WARM = vec3(1.0, 0.83, 0.62);
+const vec3 VEIL = vec3(0.70, 0.735, 0.765);   // the colour of a tropical downpour's grey-white veil
 
 float h12(vec2 p){ vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 vec3 h32(vec2 p){ vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973)); q += dot(q, q.yxz + 33.33); return fract((q.xxy + q.yzz) * q.zyx); }
 float vnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(h12(i), h12(i + vec2(1.0, 0.0)), f.x), mix(h12(i + vec2(0.0, 1.0)), h12(i + vec2(1.0, 1.0)), f.x), f.y); }
+float fbm(vec2 p){ return vnoise(p) * 0.55 + vnoise(p * 2.13 + 7.1) * 0.30 + vnoise(p * 4.37 + 3.7) * 0.15; }
 float lum(vec3 c){ return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
 
-// One sheet of falling streaks. q: screen position in screen heights.
-// cw: cell width; len: streak length; wpx: width in CSS px; dens: share of cells with a drop.
+// The picture dragged along v (picture uv per second): two copies a half-cycle apart,
+// crossfaded so neither ever jumps (the flow-map technique of cinemagraph water).
+vec3 flowTex(vec2 uv, vec2 v, float period, float off){
+  float p0 = fract(uTime / period + off), p1 = fract(p0 + 0.5);
+  float wa = 1.0 - abs(2.0 * p0 - 1.0);
+  vec3 a = texture2D(uPlate, uv - v * (p0 - 0.5) * period).rgb;
+  vec3 b = texture2D(uPlate, uv - v * (p1 - 0.5) * period).rgb;
+  return mix(b, a, wa);
+}
+
+// One sheet of falling rain. q: screen position in screen heights (already slanted).
+// cw: drop spacing; len: streak length; wpx: width in CSS px; dens: share of cells with a drop.
+// Returns the streak's coverage; each drop has its own length, width and brightness.
 float streaks(vec2 q, float cw, float speed, float len, float wpx, float dens, float seed){
-  float ch = cw * 5.0;
+  float ch = cw * 6.0;
   float col = floor(q.x / cw);
   float cs = h12(vec2(col, seed));
-  vec2 g = vec2(q.x / cw, q.y / ch + uTime * speed * (0.85 + 0.3 * cs) / ch + cs * 37.0);
+  vec2 g = vec2(q.x / cw, q.y / ch + uTime * speed * (0.8 + 0.4 * cs) / ch + cs * 37.0);
   vec2 id = floor(g), f = fract(g);
   vec3 r = h32(id + seed * 19.0);
-  if (r.x > dens * (0.3 + 0.7 * uRain)) return 0.0;   // lighter rain: fewer drops
-  float lx = (f.x - (0.2 + 0.6 * r.y)) * cw;
-  float ly = (f.y - (0.5 * len / ch + (1.0 - len / ch) * r.z)) * ch;
-  float w = wpx * uPx / uRes.y;
+  if (r.x > dens) return 0.0;
+  float L = len * (0.6 + 0.8 * r.y);
+  float lx = (f.x - (0.15 + 0.7 * fract(r.y * 7.3))) * cw;
+  float ly = (f.y - (0.5 * L / ch + (1.0 - L / ch) * r.z)) * ch;
+  float w = wpx * (0.7 + 0.6 * fract(r.z * 5.1)) * uPx / uRes.y;
   float across = 1.0 - smoothstep(0.0, w, abs(lx));
-  float t = ly / len;                       // -0.5 (bottom, the head) .. 0.5 (tail)
-  float along = smoothstep(0.5, 0.25, abs(t)) * (0.55 + 0.45 * smoothstep(0.5, -0.5, t));
-  return across * along * (0.6 + 0.4 * r.z);
+  float t = ly / L;                         // -0.5 (head, at the bottom) .. 0.5 (tail)
+  float along = smoothstep(0.5, 0.2, abs(t)) * (0.5 + 0.5 * smoothstep(0.5, -0.5, t));
+  return across * along * (0.45 + 0.55 * fract(r.x * 13.7 + r.z));
+}
+
+// Drops landing on a flat surface, seen in perspective. W: position on the surface plane.
+// Returns (dark pit, bright crown) for this pixel; each impact lasts a fraction of a second.
+vec2 impacts(vec2 W, float scale, float rate, float seed){
+  vec2 G = W * scale;
+  vec2 id = floor(G), f = fract(G);
+  vec3 r = h32(id + seed);
+  float P = 0.45 + 0.5 * r.z;
+  float cyc = uTime / P + r.x * 11.0;
+  float on = step(h12(id + floor(cyc) * 7.13 + seed), rate);
+  float a = fract(cyc);
+  vec2 c = 0.2 + 0.6 * vec2(h12(id + floor(cyc) * 3.1), h12(id + floor(cyc) * 5.7));
+  vec2 d = (f - c) * vec2(1.0, 2.2);        // flattened: the surface is seen at a low angle
+  float dist = length(d);
+  float crown = smoothstep(0.05, 0.0, abs(dist - 0.06 - a * 0.30)) * pow(1.0 - a, 3.0);
+  float pit = smoothstep(0.07, 0.0, dist) * smoothstep(0.25, 0.0, a);
+  return vec2(pit, crown) * on;
 }
 
 void main(){
@@ -148,69 +181,226 @@ void main(){
   uv = clamp(uv, 0.001, 0.999);
   vec3 aux = texture2D(uAux, uv).rgb;
   float depth = aux.r, water = aux.g, up = aux.b;
+  vec3 fx = texture2D(uFx, uv).rgb;
+  float R = uRain;
 
-  // flowing water: the canal runs toward the camera
+  // wind: gusts come and go; they bend the rain, thicken it in sweeping bands and stir the mist
+  float gust = smoothstep(0.25, 0.85, vnoise(vec2(uTime * 0.11, 2.0)));
+  float slant = 0.10 + 0.07 * gust;
+
+  // ---- the picture, with its water moving ----
   float persp = clamp((uv.y - HORIZON) / (1.0 - HORIZON), 0.0, 1.0);
   float pf = smoothstep(0.03, 0.16, persp);
-  vec2 W = vec2((uv.x - 0.505) / max(persp, 0.03), 1.0 / max(persp, 0.03));
+  vec2 W = vec2((uv.x - VP.x) / max(persp, 0.03), 1.0 / max(persp, 0.03));   // position on the water/ground plane
   vec3 col;
-  if (water * pf > 0.003) {
-    float n = vnoise(vec2(W.x * 16.0, W.y * 2.6 - uTime * 1.7)) * 0.65
-            + vnoise(vec2(W.x * 38.0, W.y * 6.5 - uTime * 2.6)) * 0.35;
-    vec2 flow = vec2(0.35, 1.0) * (n - 0.5) * 0.0065 * persp * water * pf;
-    col = texture2D(uPlate, uv + flow).rgb + WARM * smoothstep(0.66, 0.92, n) * water * pf * 0.16;
+  float wf = water * pf * (1.0 - max(fx.r, fx.g));
+  if (wf > 0.003) {
+    // the canal runs toward the camera: drag the picture outward from the vanishing point,
+    // faster nearer the camera; a slow wobble keeps the two copies from pulsing in step
+    vec2 dir = normalize(uv - VP + vec2(0.0, 0.02));
+    float wob = fbm(vec2(W.x * 6.0, W.y * 1.2) - vec2(0.0, uTime * 0.25));
+    vec2 v = dir * (0.018 + 0.085 * persp) * (0.8 + 0.4 * wob) * water;   // storm flow, ~2 m/s
+    col = flowTex(uv, v, 0.85, wob * 0.6);
+    col = mix(texture2D(uPlate, uv).rgb, col, clamp(wf * 3.0, 0.0, 1.0));
   } else {
-    col = texture2D(uPlate, uv).rgb;
+    // leaves stir: a flutter at leaf scale and a slower sway of whole crowns, stronger in a gust.
+    // At most ~1.5 px, so crowns move without turning to jelly.
+    vec3 c0 = texture2D(uPlate, uv).rgb;
+    float fol = clamp((c0.g - 0.5 * (c0.r + c0.b)) * 9.0, 0.0, 1.0) * smoothstep(0.08, 0.2, depth)
+              * (1.0 - water) * (1.0 - smoothstep(0.3, 0.6, up));
+    if (fol > 0.01) {
+      float env = 0.35 + 0.65 * (0.4 + 0.6 * gust) * (0.3 + 0.7 * R);
+      vec2 fl = vec2(vnoise(uv * vec2(95.0, 70.0) + vec2(uTime * 2.3, uTime * 1.5)),
+                     vnoise(uv * vec2(80.0, 90.0) + vec2(-uTime * 1.9, uTime * 2.1))) - 0.5;
+      vec2 sw = vec2(vnoise(vec2(uv.x * 7.0 - uTime * 0.7, uv.y * 5.0)), vnoise(vec2(uv.x * 6.0, uv.y * 7.0 - uTime * 0.5))) - 0.5;
+      vec2 off = (fl * 1.0 + sw * vec2(2.2, 0.9) * (1.0 + 0.8 * R * gust)) * env * vec2(1.0 / 1920.0, 1.0 / 1080.0);
+      col = texture2D(uPlate, uv + off * fol).rgb;
+    } else {
+      col = c0;
+    }
+  }
+  // white water: sheets fall, foam churns and is carried off
+  float ww = max(fx.r, fx.g);
+  if (ww > 0.003) {
+    float ang = (fx.b * 2.0 - 1.0) * 3.14159265;
+    vec2 fd = vec2(cos(ang), sin(ang));
+    vec2 fn = vec2(-fd.y, fd.x);
+    vec2 lp = vec2(dot(uv, fn), dot(uv, fd)) * vec2(1.0, 16.0 / 9.0);   // across, along the flow
+    vec3 base = texture2D(uPlate, uv).rgb;
+    float white = smoothstep(0.38, 0.75, lum(base));
+    // sheets: the picture slides a little along the fall, fine streaks race down it
+    vec3 sheetCol = flowTex(uv, fd * 0.06, 0.3, 0.0);
+    float rs = fbm(vec2(lp.x * 420.0, lp.y * 22.0 - uTime * 20.0));   // falls its height in ~0.4 s
+    sheetCol *= 0.76 + 0.50 * rs;
+    sheetCol += vec3(0.95, 0.93, 0.88) * smoothstep(0.62, 0.9, rs) * 0.22 * white;
+    // foam: boils in place and drifts downstream
+    vec3 foamCol = flowTex(uv, fd * 0.03, 0.8, 0.3);
+    float boil = fbm(vec2(lp.x, lp.y) * 150.0 - fd.yx * 0.0 + vec2(uTime * 0.7, -uTime * 2.2))
+               * 0.6 + fbm(lp * 300.0 + vec2(-uTime * 1.3, uTime * 0.9)) * 0.4;
+    foamCol *= 0.84 + 0.34 * boil;
+    foamCol += vec3(0.96, 0.95, 0.92) * smoothstep(0.6, 0.85, boil) * 0.16 * white;
+    vec3 moved = mix(foamCol, sheetCol, fx.r / max(ww, 1e-3));
+    col = mix(base, moved, ww * (0.35 + 0.65 * white));
   }
 
-  // drifting warm light across the surfaces (the Slipstream relight)
+  // drifting warm light across the surfaces (the Slipstream relight); it dies as the rain thickens
   vec3 N = texture2D(uNrm, uv).rgb * 2.0 - 1.0;
   vec3 L = normalize(vec3(0.55 * sin(uTime * 0.045), 0.55, 0.62));
   float lit = clamp(dot(normalize(N), L), 0.0, 1.0);
   float sky = smoothstep(0.06, 0.0, depth);
-  col *= 1.0 + (lit - 0.55) * 0.16 * (1.0 - sky) * (1.0 - 0.6 * uRain) * WARM;
-
-  // the shafts of light breathe a little
+  col *= 1.0 + (lit - 0.55) * 0.16 * (1.0 - sky) * (1.0 - R) * WARM;
   if (sky > 0.01 && uv.y < 0.62) {
     vec2 sp = uv - vec2(0.33, -0.08);
     float shaft = vnoise(vec2(atan(sp.x, sp.y) * 26.0, uTime * 0.12)) - 0.5;
-    col += WARM * shaft * 0.07 * sky * smoothstep(0.62, 0.2, uv.y) * (1.0 - 0.7 * uRain);
+    col += WARM * shaft * 0.07 * sky * smoothstep(0.62, 0.2, uv.y) * (1.0 - R);
   }
 
-  // rain: darker, and the distance fades into a grey curtain
-  col *= 1.0 - 0.16 * uRain;
-  col = mix(col, vec3(0.58, 0.62, 0.66), uRain * 0.5 * pow(1.0 - depth, 1.6));
+  float glow = fx.b * (1.0 - step(0.68, uv.y));
+  col += vec3(1.0, 0.80, 0.52) * glow * glow * 0.10;                 // a little bloom even when dry
+  if (R > 0.003) {
+    // ---- a downpour's light: flat, cool, colour drained ----
+    float farW = smoothstep(0.80, 0.25, depth);              // 0 right in front of us .. 1 in the distance
+    float l = lum(col);
+    col = mix(col, vec3(l), (0.10 + 0.32 * farW) * R);       // colour drains with distance
+    col = mix(col, vec3(0.42), 0.16 * farW * R);             // and so does contrast
+    // close by, wet surfaces lose their dry sheen: darker, a little richer, blacks deeper
+    float nearW2 = 1.0 - farW;
+    col = mix(col, col * col * 1.35, 0.22 * nearW2 * R);
+    col *= 1.0 - 0.07 * R;
+    float wetM = max(water * pf, smoothstep(0.934, 0.94, uv.y));
+    float hi = smoothstep(0.45, 0.85, lum(col));
+    col = mix(col, VEIL * lum(col) * 1.2, hi * R * 0.85 * wetM);   // reflections show the grey sky, not the sun
+    col = mix(col, vec3(lum(col)), 0.30 * R * wetM);
+    col *= vec3(1.0 - 0.05 * R, 1.0, 1.0 + 0.04 * R);              // no sun: the light goes cool
 
-  // ripples where drops land: rings laid on the ground plane, so they flatten with distance
-  float green = clamp((col.g - max(col.r, col.b)) * 6.0, 0.0, 1.0);
-  float hard = max(water, up * (1.0 - green) * smoothstep(0.92, 0.85, depth));
-  if (uRain > 0.01 && hard > 0.01) {
-    vec2 G = vec2(W.x, W.y) * 34.0;
-    vec2 id = floor(G), f = fract(G);
-    vec3 r = h32(id);
-    float P = 0.55 + 0.6 * r.z;
-    float cyc = uTime / P + r.x * 9.0;
-    float on = step(h12(id + floor(cyc) * 7.13), 0.55 * uRain);
-    float a = fract(cyc);
-    float dist = length(f - (0.25 + 0.5 * r.xy));
-    float ring = smoothstep(0.07, 0.0, abs(dist - a * 0.42)) * (1.0 - a) * (1.0 - a);
-    col += vec3(0.85, 0.88, 0.92) * ring * on * hard * pf * 0.42 * uRain;
-  }
+    // ---- rain on the water and the ground ----
+    float green = clamp((col.g - max(col.r, col.b)) * 6.0, 0.0, 1.0);
+    float hard = max(water, up * (1.0 - green) * smoothstep(0.92, 0.85, depth)) * pf;
+    if (hard > 0.01) {
+      vec2 i1 = impacts(W, 46.0, 0.50 * R, 1.0);
+      vec2 i2 = impacts(W + 0.37, 71.0, 0.40 * R, 2.0);
+      float near = smoothstep(0.15, 0.6, persp);            // far impacts are below a pixel
+      float pit = max(i1.x, i2.x), crown = max(i1.y, i2.y);
+      col *= 1.0 - 0.22 * pit * hard * near * R;
+      col += vec3(0.86, 0.89, 0.92) * crown * hard * (0.10 + 0.22 * near) * R;
+      // the surface turns rough: a fine shimmering stipple
+      float st = vnoise(vec2(W.x * 220.0, W.y * 38.0) + vec2(uTime * 3.1, -uTime * 7.3));   // drifts, never re-seeds
+      col *= 1.0 + (st - 0.5) * 0.10 * hard * R;
+      // splash mist hanging just above it, thicker in a gust
+      float mist = fbm(vec2(W.x * 1.6 - uTime * 0.35 * (1.0 + gust), W.y * 0.25 - uTime * 0.12));
+      float mz = smoothstep(0.85, 0.35, persp) + 0.35 * up * (1.0 - water);   // far water, or ground
+      col = mix(col, VEIL * 1.05, hard * R * clamp(mz, 0.0, 1.0) * (0.06 + 0.20 * smoothstep(0.3, 0.8, mist)) * (0.7 + 0.5 * gust));
+      // near water boils: dense short-lived rings roughen it without greying it
+      if (water > 0.3 && persp > 0.15) {
+        vec2 i3 = impacts(W + 0.71, 30.0, 0.8 * R, 3.0);
+        float nv = water * R * smoothstep(0.15, 0.4, persp);
+        col *= 1.0 - 0.25 * i3.x * nv;
+        col += vec3(0.80, 0.84, 0.88) * i3.y * nv * 0.5;
+      }
+    }
 
-  // falling rain in four sheets, far to near; the far sheets hide behind nearer things
-  if (uRain > 0.01) {
+    // ---- the bridge right in front of us: splashes on its ledge and rail, drips from under the rail ----
+    float railTop = smoothstep(0.834, 0.838, uv.y) * smoothstep(0.848, 0.844, uv.y);
+    float ledge = smoothstep(0.934, 0.94, uv.y);               // the slab at the bottom edge, right in front of us
+    float nearHard = max(railTop * smoothstep(0.93, 0.97, depth), ledge);
+    if (nearHard > 0.01) {
+      vec2 sp = vec2(uv.x * 16.0 / 9.0, uv.y) * vec2(34.0, 34.0 * 2.6);
+      vec2 i1 = impacts(sp, 1.0, 0.55 * R, 7.0);
+      vec2 i2 = impacts(sp * 1.7 + 0.31, 1.0, 0.45 * R, 9.0);
+      float railM = railTop * smoothstep(0.93, 0.97, depth);
+      col += vec3(0.88, 0.90, 0.93) * max(i1.y, i2.y) * railM * 0.65 * R;
+      col *= 1.0 - 0.15 * max(i1.x, i2.x) * railM * R;
+      // splashes big enough to read, in picture pixels: a flat crown ring and droplets thrown up
+      vec2 pp = uv * vec2(1920.0, 1080.0);
+      vec2 G = pp / vec2(46.0, 30.0); vec2 id = floor(G);
+      vec3 r = h32(id + 41.0);
+      float P = 0.45 + 0.5 * r.z, cyc = uTime / P + r.x * 9.0, a = fract(cyc) * P;
+      if (h12(id + floor(cyc) * 3.7) < 0.9 * R && a < 0.16) {
+        vec2 c0 = (id + vec2(0.2 + 0.6 * h12(id + floor(cyc) * 1.9), 0.3 + 0.5 * h12(id + floor(cyc) * 2.3))) * vec2(46.0, 30.0);
+        c0.y = min(c0.y, 1054.0);                                       // land on the slab's top, not its face
+        vec2 dv = pp - c0;
+        float rad = 2.0 + 90.0 * a;                                    // the ring spreads ~12 px in 0.13 s
+        float ring = smoothstep(1.8, 0.4, abs(length(dv * vec2(1.0, 2.6)) - rad)) * smoothstep(0.16, 0.03, a);
+        col *= 1.0 - 0.35 * ring * nearHard;                          // the ring wets the concrete dark...
+        float spl = ring * 0.35;                                         // ...with a bright lip
+        for (int k = 0; k < 5; k++) {
+          float fk = float(k), hk = h12(id + fk * 1.31 + floor(cyc) * 0.7);
+          vec2 vk = vec2((hk - 0.5) * 220.0, -(130.0 + 160.0 * h12(id + fk * 2.9 + floor(cyc))));   // px/s
+          vec2 pk = c0 + vk * a + vec2(0.0, 0.5 * 2400.0 * a * a);                              // gravity, px/s^2
+          float rk = 0.8 + 0.8 * fract(hk * 7.0);
+          float mb = length(vk) * 0.004;                                                       // a little motion blur
+          spl = max(spl, smoothstep(rk + 1.0 + mb, rk - 0.5, length((pp - pk) * vec2(1.0, 1.0 / (1.0 + mb)))) * 0.6);
+        }
+        col = mix(col, vec3(0.97, 0.98, 1.0), spl * nearHard);   // droplets catch the sky: the brightest thing here
+      }
+      // a film of water on it reflects the pale sky
+      col = mix(col, VEIL * 0.95, ledge * 0.18 * R * (0.6 + 0.4 * fbm(sp * 0.15 + uTime * 0.2)));
+    }
+    if (uv.y > 0.878 && uv.y < 0.945) {
+      float cw = 0.0105;
+      float cx = floor(uv.x / cw);
+      vec3 r = h32(vec2(cx, 91.0));
+      if (r.x < 0.4 * R) {
+        float x0 = (cx + 0.25 + 0.5 * r.y) * cw;
+        float P = 0.9 + 2.6 * r.z;                                  // seconds between drips here
+        float ph = fract(uTime / P + r.x * 7.0) * P;
+        float dx = (uv.x - x0) * 1920.0;                            // in picture pixels
+        float fall = ph - (P - 0.24);                               // falls for the last 0.24 s
+        if (fall > 0.0) {
+          float y = 0.8805 + 0.5 * 2.6 * fall * fall;               // gravity, in picture heights
+          float L = max(2.6 * fall / 60.0, 0.002);                  // smear of a 1/60 s exposure
+          float dy = (uv.y - y) / L;
+          float drop = smoothstep(1.4, 0.4, abs(dx)) * smoothstep(0.0, 0.2, dy + 1.0) * smoothstep(0.1, -0.1, dy);
+          col = mix(col, vec3(0.86, 0.89, 0.92), drop * 0.75);
+        } else {
+          float grow = clamp(ph / (P - 0.24), 0.0, 1.0);            // a bead swelling under the rail
+          float bead = smoothstep(1.0 + 1.4 * grow, 0.3, length(vec2(dx, (uv.y - 0.8812 - 0.0012 * grow) * 1080.0)));
+          col = mix(col, vec3(0.80, 0.83, 0.86), bead * 0.55 * grow);
+        }
+      }
+    }
+
+    // ---- the veil: the distance fades into grey-white, in curtains that sweep across ----
+    float dist = 1.0 - depth;
+    float curtain = fbm(vec2(s.x * 2.6 - uTime * (0.05 + 0.08 * gust), s.y * 0.7 + uTime * 0.02));
+    float veil = R * (0.02 + 0.78 * pow(dist, 1.9)) * (0.70 + 0.60 * curtain) * smoothstep(0.97, 0.80, depth);
+    veil *= 1.0 - 0.6 * ww;
+    veil = max(veil, sky * R * 0.80);
+    col = mix(col, VEIL * (1.0 + 0.08 * (1.0 - s.y)), clamp(veil, 0.0, 0.92));
+    float sheetsDown = fbm(vec2(s.x * 9.0 + s.y * 1.2 - uTime * 0.3, s.y * 2.2 - uTime * 1.6));
+    col = mix(col, VEIL * 1.04, R * farW * 0.10 * smoothstep(0.45, 0.85, sheetsDown));
+    // lamps: the rain between us and them scatters their light into a halo
+    col += vec3(1.0, 0.80, 0.52) * glow * (0.10 + 0.20 * glow) * R;
+
+    // ---- falling rain: lit by the sky, so it shows against dark things, barely against bright ----
     vec2 q = gl_FragCoord.xy / uRes.y;
-    q.x += q.y * 0.12 + uPar.x * 0.01;
-    float far  = streaks(q, 1.0 / 230.0, 1.05, 0.020, 1.0, 0.55, 1.0) * smoothstep(0.36, 0.28, depth);
-    float mid  = streaks(q, 1.0 / 120.0, 1.70, 0.048, 1.2, 0.40, 2.0) * smoothstep(0.60, 0.52, depth);
-    float near = streaks(q, 1.0 / 55.0, 2.60, 0.095, 1.6, 0.26, 3.0) * smoothstep(0.84, 0.76, depth);
-    float lens = streaks(q, 1.0 / 16.0, 3.80, 0.240, 5.0, 0.10, 4.0);
-    float amt = (far * 0.55 + mid * 0.65 + near * 0.75 + lens * 0.28) * (0.35 + 0.65 * uRain) * step(0.001, uRain);
-    amt *= smoothstep(0.0, 0.25, uRain);
-    vec3 rainCol = vec3(0.84, 0.87, 0.90);
-    col = mix(col, rainCol, clamp(amt, 0.0, 1.0) * (1.0 - 0.55 * lum(col)));
+    q.x += q.y * slant + uPar.x * 0.01;
+    float band = 0.55 + 0.9 * smoothstep(0.3, 0.8, fbm(vec2(q.x * 1.3 + uTime * (0.25 + 0.3 * gust), q.y * 0.5)));
+    float d = 0.35 + 0.65 * R;
+    float sp2 = 0.55 + 0.45 * smoothstep(0.2, 0.8, R);     // drizzle falls slower...
+    float ln = 0.55 + 0.45 * smoothstep(0.2, 0.8, R);      // ...and draws shorter streaks
+    float far  = streaks(q, 1.0 / 300.0, 1.10 * sp2, 0.026 * ln, 0.9, 0.40 * d * band, 1.0) * smoothstep(0.34, 0.26, depth);
+    float far2 = streaks(q + 0.013, 1.0 / 210.0, 1.30 * sp2, 0.036 * ln, 1.0, 0.36 * d * band, 5.0) * smoothstep(0.45, 0.36, depth);
+    float mid  = streaks(q, 1.0 / 130.0, 1.75 * sp2, 0.080 * ln, 1.2, 0.36 * d * band, 2.0) * smoothstep(0.62, 0.54, depth);
+    float nearS = streaks(q, 1.0 / 62.0, 2.55 * sp2, 0.150 * ln, 1.6, 0.22 * d * band, 3.0) * smoothstep(0.86, 0.78, depth);
+    float lens = streaks(q, 1.0 / 14.0, 3.60 * sp2, 0.34 * ln, 11.0, 0.12 * d, 4.0);   // a few out-of-focus drops right by the lens
+    float amt = far * 0.30 + far2 * 0.40 + mid * 0.68 + nearS * 0.95 + lens * 0.5;
+    amt *= 0.75 + 0.25 * smoothstep(0.3, 0.8, R);
+    amt *= smoothstep(0.0, 0.2, R);
+    float nearW = clamp((mid * 0.4 + nearS + lens * 0.3) / max(amt, 1e-3), 0.0, 1.0);   // near drops catch more light
+    // A falling drop shows a blurred average of everything around it (about 0.66 here): brighter than
+    // dark foliage, about the same as the bright sky, a touch darker than the brightest of it.
+    vec3 dropCol = mix(vec3(0.64, 0.665, 0.69), vec3(0.76, 0.785, 0.81), nearW) + vec3(1.0, 0.78, 0.5) * sqrt(clamp(glow, 0.0, 1.0)) * 1.1;
+    float lampL = sqrt(clamp(glow, 0.0, 1.0));
+    float showDark = 0.10 + 0.78 * smoothstep(0.02, 0.30, 0.74 - lum(col));        // vanish over bright sky
+    float shower = 1.0 - smoothstep(0.3, 0.7, R);
+    float sunlit = shower * smoothstep(0.42, 0.70, lum(texture2D(uPlate, uv).rgb)) * smoothstep(0.66, 0.2, s.y);
+    float vis = mix(showDark, 1.5, sunlit) * mix(1.0, 0.30, shower * (1.0 - sunlit)) + lampL * 1.5;
+    dropCol = mix(dropCol, vec3(1.0, 0.9, 0.72), sunlit * 0.85);            // backlit drops glitter warm
+    col = mix(col, dropCol, clamp(amt * 0.75 * vis, 0.0, 0.9));
+    col += vec3(0.9, 0.92, 0.95) * clamp(amt, 0.0, 1.0) * 0.035;   // and a glint of the sky in it
   }
-  gl_FragColor = vec4(col, 1.0);
+  gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
 }`;
 
 // ---------- the runtime ----------
@@ -322,9 +512,9 @@ function initGL() {
   gl.enableVertexAttribArray(loc);
   gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
   const U = {};
-  ['uPlate', 'uAux', 'uNrm', 'uCover', 'uRes', 'uTime', 'uRain', 'uPx', 'uPush', 'uPar']
+  ['uPlate', 'uAux', 'uNrm', 'uFx', 'uCover', 'uRes', 'uTime', 'uRain', 'uPx', 'uPush', 'uPar']
     .forEach(n => { U[n] = gl.getUniformLocation(prog, n); });
-  gl.uniform1i(U.uPlate, 0); gl.uniform1i(U.uAux, 1); gl.uniform1i(U.uNrm, 2);
+  gl.uniform1i(U.uPlate, 0); gl.uniform1i(U.uAux, 1); gl.uniform1i(U.uNrm, 2); gl.uniform1i(U.uFx, 3);
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); canvas.classList.remove('on'); st.gl = null; stop(); });
   return { gl, U, ready: false };
 }
@@ -346,7 +536,7 @@ function texture(unit, img) {
 }
 
 function resize() {
-  const r = root.getBoundingClientRect();
+  const r = canvas.getBoundingClientRect();   // on phones the picture is a band above the words
   const small = innerWidth < 760 || (navigator.hardwareConcurrency || 8) <= 4;
   const [w, h] = backingSize(r.width, r.height, devicePixelRatio, small, st.scale);
   if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
@@ -392,7 +582,8 @@ function stop() { if (st.raf) cancelAnimationFrame(st.raf); st.raf = 0; }
 new IntersectionObserver(es => { st.onScreen = es[es.length - 1].isIntersecting; st.onScreen ? start() : stop(); })
   .observe(root);
 let rq = 0;
-new ResizeObserver(() => { if (!rq) rq = requestAnimationFrame(() => { rq = 0; resize(); }); }).observe(root);
+{ const ro = new ResizeObserver(() => { if (!rq) rq = requestAnimationFrame(() => { rq = 0; resize(); }); });
+  ro.observe(root); ro.observe(canvas); }
 
 if (matchMedia('(pointer: fine)').matches) {
   root.addEventListener('pointermove', e => {
@@ -410,13 +601,28 @@ Promise.all([
   loadImage(big ? 'hero/plate_1920.jpg' : 'hero/plate_1280.jpg'),
   loadImage('hero/layers.jpg'),
   loadImage('hero/normal.jpg'),
-]).then(([plate, aux, nrm]) => {
-  texture(0, plate); texture(1, aux); texture(2, nrm);
+  loadImage('hero/fx.png'),
+]).then(([plate, aux, nrm, fx]) => {
+  texture(0, plate); texture(1, aux); texture(2, nrm); texture(3, fx);
   G.ready = true;
   st.gl = G.gl;
   resize();
   draw(performance.now());
   canvas.classList.add('on');
   start();
+  if (Q.has('test')) {
+    window.__cineFrame = (t, rain, w, h, par) => {
+      stop(); st.mode = 'test';
+      canvas.width = w; canvas.height = h;
+      const gl = G.gl, U = G.U;
+      gl.viewport(0, 0, w, h);
+      gl.uniform4fv(U.uCover, coverRect(w, h, 0.505, 0.55, 0.965));
+      gl.uniform2f(U.uRes, w, h); gl.uniform1f(U.uPx, 1);
+      gl.uniform1f(U.uTime, t); gl.uniform1f(U.uRain, rain); gl.uniform1f(U.uPush, 0);
+      gl.uniform2f(U.uPar, (par || [0, 0])[0], (par || [0, 0])[1]);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      return canvas.toDataURL('image/png');
+    };
+  }
 }).catch(() => { /* the still picture stays */ });
 })();

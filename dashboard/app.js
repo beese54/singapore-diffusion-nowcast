@@ -320,7 +320,7 @@ async function explorer(D) {
     $('verdict').innerHTML =
       chip('AI model:', modelWarn ? `warns of heavy rain (${Math.round(L.site_p10[k] * 8)} of 8 futures)`
                                   : `no warning (${Math.round(L.site_p10[k] * 8)} of 8 futures)`, modelWarn === real) +
-      chip('Naive forecast:', naiveWarn ? `heavy rain (it is raining ${naiveNow} mm/hr now)`
+      chip('No-change guess:', naiveWarn ? `heavy rain (it is raining ${naiveNow} mm/hr now)`
                                         : `no heavy rain (${naiveNow} mm/hr now)`, naiveWarn === real) +
       `<span class="chip truth"><b>What happened:</b> ${real ? `heavy rain, ${obsNow} mm/hr` : `no heavy rain (${obsNow} mm/hr)`}</span>`;
     moments(c, L);
