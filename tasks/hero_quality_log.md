@@ -374,3 +374,55 @@ stable sky/buildings, flow direction and gradient, drizzle look, desktop text la
 - **Not checked:** real phones and other GPUs; watched as video (judged from frame runs and crops).
 - Renders: scratchpad r4/c3/ (v/ drafts and crops, seq/ and nostreak/ consecutive frames, page1-3/ page
   shots, final/, tools/ z.py, pair.py, pc.py).
+
+### Round 4 final verification (2026-12-23, at 9b98dbd)
+- **Checks:** check_hero 49/49 (exit 0), check_dashboard_numbers 686/686 (exit 0), `node --check` clean on
+  app.js, hero.js, now.js, story.js. No breakage found, so no code changed in this pass.
+- **Frames** (1920x1080 test frames, swiftshader): dry / drizzle / downpour at t = 3; six consecutive frames
+  (t = 3.000-3.167, 30 fps) in downpour and in dry. motion_check, downpour (dry in brackets): canal near
+  dy +2.94 (+2.87) px/frame, brightness step mean 1.09 (1.10); lower mid +2.97 (+2.20); mid +1.57 (+1.70,
+  Farneback under the veil, see the round 4 fixes note); outfall sheet +0.79 (+0.76); weir curtain +1.03
+  (+0.91); sky 0.00 px, step 0.04 (0.00); trees L 0.03 px, step mean 0.29 max 0.56 (0.00, dry is still).
+- **Contrast** (contrast.py, downpour / dry): headline >= 6.3:1 (1280x720 downpour is the lowest), lede
+  >= 7.9, credit >= 4.8 (1280x720 dry, the lowest of any text), eyebrow >= 9.3, status >= 11.5, AI label
+  >= 7.3 (phone downpour).
+- **Console** (normal load, no `?test`, 7 s, SwiftShader Playwright): desktop 1440x900, phone 390x844@2
+  (mobile + touch), both with reduced motion emulated, and `?rain=downpour`: no console errors or warnings,
+  no page errors, no failed or 4xx requests. Canvas on (display block, `__cine.fail` empty) except under
+  reduced motion (display none, fail = "reduced-motion", the still picture shows). Clicking Downpour,
+  Drizzle, No rain, Live, Downpour in turn on desktop, phone and reduced motion: no errors, status text
+  follows. `__cineFrame` is not exposed without `?test`.
+- **Read:** the three stills; downpour crops at 100% (water, foreground, trees, right bank, outfall);
+  frame-pair differences (water, outfall); the near ledge in three consecutive frames at 1.5x; the dry sky;
+  page shots desktop and phone in three modes; the reduced-motion page on desktop and phone.
+
+### Round 4 - still weak (honest list)
+1. **Never watched as video on a real screen or a real phone.** Every judgement is from SwiftShader stills,
+   frame runs and crops; GPU timing exists only for the laptop's Intel UHD. Frame pacing live, real 16-bit
+   GPUs (emulated only) and phone thermals are unchecked.
+2. **Near-ledge splashes read as small vertical white ticks** at 1.5x: similar size and spacing, a little
+   like a pattern stamped on the slab. At 100% in motion they pass as fizz, but a close look finds them.
+3. **Rings on the water just below the rail** still read as short horizontal white dashes in a still at
+   100% (they are 3:1 ellipses only a few px tall there). Better than before (they ride the flow), not
+   gone.
+4. **Dry mode is not dry:** the canal is in spate, the outfalls gush, people hold umbrellas, all from the
+   plate. It reads as "just after rain", which is honest for the picture, but "No rain" over a full canal
+   is a mismatch a careful viewer will notice.
+5. **Reduced motion shows the sunlit plate whatever the mode** (Live said "Raining now" over sun rays in
+   this run). The words change, the picture does not.
+6. **The people never move** apart from the lean and the drips: a frozen walker on the right path is the
+   most likely "it's a still picture" tell in a long look.
+7. **Falling streaks are still the main cue of rain and are uniform in kind** (one family of thin lines,
+   small lean variation): no out-of-focus near drops, no drops hitting a lens, no streak brightness tied
+   to what is behind them except via the grade.
+8. **Outfall jets** move by texture scrolling inside a fixed mask: the jet's outline never changes, so it
+   is a sheet sliding in place, not a jet that breathes with the flow.
+9. **Mid canal under the veil**: the optical-flow probe still reads it slightly slower in a downpour than
+   dry (1.57 vs 1.70 px/frame); phase correlation says faster. Unresolved which a viewer perceives.
+10. **Trees toss only in rain, and only a little** (~1 px); far trees are frozen. In a real Singapore
+    downpour with gusts the crowns move a lot more; more motion here would need per-tree masks that the
+    picture does not have.
+11. **Mode change slides the clouds a little** (~0.8 px a frame at most mid-change) and the 51-minute
+    clock crossfade doubles the streaks for about a second: both rare, both visible if one is watching.
+- Renders: scratchpad r4/final/ (still_*, seq_* downpour run, dseq_* dry run, crops/, page/ screenshots,
+  console_*.png, tools/console.py and clicks.py).
