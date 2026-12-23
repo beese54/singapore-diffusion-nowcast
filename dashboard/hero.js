@@ -125,7 +125,7 @@ precision highp float;
 precision mediump float;
 #endif
 varying vec2 vUv;
-uniform sampler2D uPlate, uAux, uNrm, uFx;
+uniform sampler2D uPlate, uAux, uNrm, uFx, uSky;
 uniform vec4 uCover;     // picture uv = screen uv * xy + zw (y down)
 uniform vec2 uRes;       // backing store, px
 uniform float uTime, uRain, uPx, uPush;
@@ -151,6 +151,31 @@ vec3 flowTex(vec2 uv, vec2 v, float period, float off){
   vec3 a = texture2D(uPlate, uv - v * (p0 - 0.5) * period).rgb;
   vec3 b = texture2D(uPlate, uv - v * (p1 - 0.5) * period).rgb;
   return mix(b, a, wa);
+}
+
+// The clouds drift. The sky map (sky.png) holds each sky pixel's distance to the nearest thing
+// that is not sky, in pixels of the 1920 picture; the picture is dragged only from 18 px away from
+// any edge, fully from 120 px, so building edges, crowns and poles never move. The wind blows the
+// cloud deck across, right to left; seen in perspective, clouds overhead cross faster than clouds
+// near the horizon. Two copies half a cycle apart are crossfaded (as for the water), the cycle's
+// phase varies across the sky so it never pulses as a whole, and a slow churn lets shapes change.
+vec3 clouds(vec2 uv, float skyD, float R){
+  float w = smoothstep(18.0, 120.0, skyD);
+  float yh = clamp((HORIZON - uv.y) / HORIZON, 0.0, 1.0);    // 1 at the top .. 0 at the horizon
+  float spd = 0.3 + 0.9 * smoothstep(0.0, 0.35, R) + 1.2 * smoothstep(0.35, 1.0, R);   // px/s at the top
+  vec2 v = vec2(-spd * yh * w / 1920.0, 0.0);                // picture uv per second
+  vec2 cp = vec2((uv.x - VP.x) * 1.7778, 1.0) / max(yh, 0.05);   // on the cloud deck
+  vec2 ch = vec2(vnoise(cp * 1.6 + vec2(uTime * 0.021, 3.1)), vnoise(cp * 1.6 + vec2(7.7, uTime * 0.017))) - 0.5;
+  vec2 chn = ch * (5.0 + 4.0 * R) * yh * w / vec2(1920.0, 1080.0);
+  float P = 10.0;                                            // copies at most spd * 5 px apart
+  float p0 = fract(uTime / P + 0.6 * vnoise(uv * vec2(2.5, 4.0))), p1 = fract(p0 + 0.5);
+  float wa = 1.0 - abs(2.0 * p0 - 1.0);
+  vec3 a = texture2D(uPlate, uv - v * (p0 - 0.5) * P + chn).rgb;
+  vec3 b = texture2D(uPlate, uv - v * (p1 - 0.5) * P + chn).rgb;
+  // thicker and thinner cloud carried along with the wind (~1.2 px/s overhead): the sun's gaps
+  // open and close a little, the dark mass breathes
+  float dn = fbm(cp * vec2(3.2, 2.4) + vec2(uTime * 0.0036, 0.0));
+  return mix(b, a, wa) * (1.0 + (dn - 0.5) * (0.10 + 0.14 * smoothstep(0.0, 0.35, R)) * w);
 }
 
 // One sheet of falling rain. q: screen position in screen heights (already slanted).
@@ -203,6 +228,7 @@ void main(){
   vec3 aux = texture2D(uAux, uv).rgb;
   float depth = aux.r, water = aux.g, up = aux.b;
   vec3 fx = texture2D(uFx, uv).rgb;
+  float skyD = texture2D(uSky, uv).r * 160.0;   // px to the nearest thing that is not sky (0 off the sky)
   float R = uRain;
 
   // wind: gusts come and go; they bend the rain, thicken it in sweeping bands and stir the mist
@@ -226,7 +252,7 @@ void main(){
   } else {
     // leaves stir: a flutter at leaf scale and a slower sway of whole crowns, stronger in a gust.
     // At most ~1.5 px, so crowns move without turning to jelly.
-    vec3 c0 = texture2D(uPlate, uv).rgb;
+    vec3 c0 = skyD > 18.0 ? clouds(uv, skyD, R) : texture2D(uPlate, uv).rgb;
     float fol = clamp((c0.g - 0.5 * (c0.r + c0.b)) * 9.0, 0.0, 1.0) * smoothstep(0.08, 0.2, depth)
               * (1.0 - water) * (1.0 - smoothstep(0.3, 0.6, up));
     if (fol > 0.01) {
@@ -388,6 +414,17 @@ void main(){
     veil *= 1.0 - 0.6 * ww;
     veil = max(veil, sky * R * 0.80);
     col = mix(col, VEIL * (1.0 + 0.08 * (1.0 - s.y)), clamp(veil, 0.0, 0.92));
+    // low scud racing under the cloud base, seen through the rain: ragged darker fragments on a
+    // cloud deck in perspective (smaller and slower toward the horizon), faster than the clouds above
+    if (skyD > 3.0 && R > 0.35) {
+      float yh = max(HORIZON - uv.y, 0.02);
+      vec2 cp = vec2((uv.x - VP.x) * 1.7778, 1.0) / yh;
+      vec2 q2 = cp * vec2(3.0, 1.4) + vec2(uTime * 0.024, 0.0);           // ~4 px/s at the top
+      q2 += (vec2(fbm(q2 * 0.6 + vec2(uTime * 0.012, 1.3)), fbm(q2 * 0.6 + vec2(5.2, -uTime * 0.010))) - 0.5) * 1.2;
+      float scud = smoothstep(0.42, 0.80, fbm(q2) + 0.12 * (vnoise(q2 * 5.3) - 0.5));
+      float sm = smoothstep(3.0, 16.0, skyD) * smoothstep(0.35, 1.0, R) * smoothstep(0.10, 0.48, yh);   // far scud is lost in the rain
+      col = mix(col, VEIL * vec3(0.80, 0.83, 0.87), scud * 0.32 * sm);
+    }
     float sheetsDown = fbm(vec2(s.x * 9.0 + s.y * 1.2 - uTime * 0.3, s.y * 2.2 - uTime * 1.6));
     col = mix(col, VEIL * 1.04, R * farW * 0.10 * smoothstep(0.45, 0.85, sheetsDown));
     // lamps: the rain between us and them scatters their light into a halo
@@ -534,9 +571,9 @@ function initGL() {
   gl.enableVertexAttribArray(loc);
   gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
   const U = {};
-  ['uPlate', 'uAux', 'uNrm', 'uFx', 'uCover', 'uRes', 'uTime', 'uRain', 'uPx', 'uPush', 'uPar']
+  ['uPlate', 'uAux', 'uNrm', 'uFx', 'uSky', 'uCover', 'uRes', 'uTime', 'uRain', 'uPx', 'uPush', 'uPar']
     .forEach(n => { U[n] = gl.getUniformLocation(prog, n); });
-  gl.uniform1i(U.uPlate, 0); gl.uniform1i(U.uAux, 1); gl.uniform1i(U.uNrm, 2); gl.uniform1i(U.uFx, 3);
+  gl.uniform1i(U.uPlate, 0); gl.uniform1i(U.uAux, 1); gl.uniform1i(U.uNrm, 2); gl.uniform1i(U.uFx, 3); gl.uniform1i(U.uSky, 4);
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); canvas.classList.remove('on'); st.gl = null; stop(); });
   return { gl, U, ready: false };
 }
@@ -625,8 +662,9 @@ Promise.all([
   loadImage('hero/layers.jpg'),
   loadImage('hero/normal.jpg'),
   loadImage('hero/fx.png'),
-]).then(([plate, aux, nrm, fx]) => {
-  texture(0, plate); texture(1, aux); texture(2, nrm); texture(3, fx);
+  loadImage('hero/sky.png'),
+]).then(([plate, aux, nrm, fx, sky]) => {
+  texture(0, plate); texture(1, aux); texture(2, nrm); texture(3, fx); texture(4, sky);
   G.ready = true;
   st.gl = G.gl;
   resize();

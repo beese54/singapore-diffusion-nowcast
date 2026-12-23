@@ -134,3 +134,37 @@ Kept: the distance veil ("strongest part"), no flicker, flow direction and speed
 - **Not checked:** real phones. iOS Safari may report few cores (then iPhones keep the old 1.5x tier with
   the new plate); phone GPU cost at 2x is inferred, not measured.
 - Renders: scratchpad r4/plates/ (final/, phone/, desk/, work/ for the cleaning crops).
+
+### Round 4, builder 2: clouds that drift (2026-12-23)
+- **Sky map** `dashboard/hero/sky.png` (new, 960x540 grey, 9 KB; `scripts/build_hero_sky.py`): distance from
+  each sky pixel to the nearest non-sky pixel, in 1920-picture px (0-160 px -> 0-255). Sky = depth < 0.015
+  (the depth map's sky is exactly 0; buildings >= 0.18), largest piece; min-filtered before downsizing so a
+  texel never claims more room than there is. Read at 100% over the picture: the drying poles on both towers
+  are already outside it; a TV antenna on the far right block's roof was inside, cut with a hand box.
+- **Drift** (shader `clouds()`): the picture is displaced only where the map says >= 18 px from any edge,
+  fully from 120 px, so the displacement is always a small fraction of the distance to the nearest edge.
+  Wind right to left; speed scales with height above the horizon (a cloud deck in perspective), 0.3 /
+  1.2 / 2.4 px/s at the top for dry / drizzle / downpour. Flow-map crossfade of two copies (10 s cycle,
+  phase varies across the sky so it never pulses as a whole); a 14 s cycle at 1.6 px/s was tried first and
+  visibly softened the bright cumulus at mid-crossfade (2x crops), so cycle and speed were cut: copies are
+  now <= 6 px apart in drizzle, and fine-detail energy varies only +-4% over a cycle. Plus a slow churn
+  (5-9 px, ~40 s) and a drifting thicker/thinner density (+-3-7% brightness, ~1.2 px/s, no crossfade, so
+  this is what makes the long view change: t = 0/20/40/80 s read as the dark mass moving and the sun's gaps
+  opening and closing, not as a smeared picture).
+- **Downpour scud**: darker ragged fragments (fbm, domain-warped, on a perspective cloud deck) over the pale
+  veil, ~3.5 px/s overhead (phase correlation), fading toward the horizon where more rain is in between; a
+  first version kept them strong near the horizon and read as dark puffs; faded and toned down. Sky only
+  (from 3 px off any edge; luminance only, no displacement).
+- **Measured** (1920x1080 test frames, swiftshader; new region "skyline": non-sky within 12 px of the sky,
+  and sky within 12 px of an edge, mapped through the shader's crop): new vs old shader at the same t, rain
+  0 / 0.35 / 1, t = 3.3 and 27.1: skyline non-sky pixels identical (max diff 0), sky-side edge band identical
+  in dry and drizzle (downpour: scud brightness only, max 7/255), trees L identical; sky core differs (the
+  drift). Consecutive frames: sky per-pixel change <= 2/255, mean 0.02; region mean steps 0.00-0.04/255:
+  no flicker. motion_check.py identical to the old shader in every region (trees L still).
+  Drift speed by phase correlation (1 s): top-middle 0.9 px/s drizzle, 2.0 downpour, ~0.1 dry.
+  Real page (desktop 1440x900, phone 390x844@2, three modes): sky.png loads (200), canvas on, no errors.
+  check_hero 37, numbers 686/686.
+- **Not checked**: on a real GPU (only swiftshader); watched as video (judged from frame series and crops).
+  Switching rain modes slides the sky up to ~6 px (drizzle) / ~12 px (downpour) over the 1-2 s ramp, read
+  as the wind picking up; not judged in motion.
+- Renders: scratchpad r4/sky/ (m*/ plate-only frames, e/ old-vs-new pairs, page/ screenshots).

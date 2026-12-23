@@ -48,6 +48,15 @@ passing the lamps in rain. A downpour drains colour and contrast only with dista
 metres go darker and wetter instead, with splashes on the near ledge. Rounds, critiques and
 measurements: `tasks/hero_quality_log.md`.
 
+**Sky map (`hero/sky.png`, built by `scripts/build_hero_sky.py`).** A 960×540 grey PNG (9 KB): each sky
+pixel's distance to the nearest thing that is not sky (depth map's black, largest piece, minus a hand box
+for a TV antenna the depth map missed), in pixels of the 1920 picture, 0–160 px as 0–255. The clouds drift
+by displacing the picture only from 18 px away from any edge (fully from 120 px), so building edges, tree
+crowns and poles never move: right to left, faster overhead than near the horizon (perspective), about
+0.3 px/s at the top with no rain, 1.2 with drizzle, 2.4 in a downpour; a slow churn and a drifting
+thicker/thinner cloud density (~1.2 px/s) let shapes change. In a downpour, darker ragged scud on a
+perspective cloud deck (~4 px/s overhead, fading toward the horizon) moves over the pale veil.
+
 **Phones.** Below 760 px the picture is a band (52svh) above the words, not behind them, so the canal
 is never under text; the canvas is sized from its own box. The band shows about 48% of the picture's
 width, and on 3x screens the 1.5x backing store (not the picture) made it soft, so phones with dpr ≥ 2
