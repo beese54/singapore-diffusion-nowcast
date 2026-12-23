@@ -57,6 +57,17 @@ crowns and poles never move: right to left, faster overhead than near the horizo
 thicker/thinner cloud density (~1.2 px/s) let shapes change. In a downpour, darker ragged scud on a
 perspective cloud deck (~4 px/s overhead, fading toward the horizon) moves over the pale veil.
 
+**People (`hero/people.png`, built by `scripts/build_hero_people.py`).** The picture has three walkers
+with umbrellas (pink, left bank; teal and red, right-bank walkway) frozen mid-stride; a single still
+cannot make them walk, so they are left as painted. What moves: water runs off each umbrella's rib tips
+(only tips that fall clear of the body), drawn in the shader from literal tip points, falling with 9.8 m/s²
+at the figure's distance (from its height in pixels) to the ground at its feet: an occasional drip with no
+rain, one every ~0.75 s in drizzle, a broken string in a downpour. The canopies lean about the hand in the
+wind (a slow rotation, typically under half a pixel, ~2 px at most in a downpour's gusts). The mask is a
+320×208 atlas (each figure's box at 2x; the shader holds the same boxes, checked by `check_hero.js`):
+R = canopy (what may rotate), G = whole figure (rain hitting the ground and the leaf flutter are not drawn
+on people; the distance haze and falling rain still are).
+
 **Phones.** Below 760 px the picture is a band (52svh) above the words, not behind them, so the canal
 is never under text; the canvas is sized from its own box. The band shows about 48% of the picture's
 width, and on 3x screens the 1.5x backing store (not the picture) made it soft, so phones with dpr ≥ 2
@@ -98,7 +109,7 @@ textures beyond the still picture are fetched; the live gauge line still shows.
 
 | Check | How | Result |
 |---|---|---|
-| Gauge parsing, wording, crop maths, raster cap, loop on/off rule (31 checks, incl. a saved live reply) | `node scripts/check_hero.js` | pass (harness) |
+| Gauge parsing, wording, crop maths, raster cap and tiers, plate choice, loop on/off rule, people-mask boxes match the shader (38 checks, plus one with a saved live reply) | `node scripts/check_hero.js` | pass (harness) |
 | Renders in dry, drizzle and downpour; phone width 390 px | headless Chrome (SwiftShader) screenshots, read | pass |
 | Real GPU render, no console errors, live line shows the current reading | Chrome, visible tab | pass |
 | 30 fps at 1656 × 725; 4.5 ms a frame (downpour), 4.8 ms (no rain) | Chrome, visible tab, `readPixels`-synced timing | pass (browser) |

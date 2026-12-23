@@ -125,7 +125,7 @@ precision highp float;
 precision mediump float;
 #endif
 varying vec2 vUv;
-uniform sampler2D uPlate, uAux, uNrm, uFx, uSky;
+uniform sampler2D uPlate, uAux, uNrm, uFx, uSky, uPeople;
 uniform vec4 uCover;     // picture uv = screen uv * xy + zw (y down)
 uniform vec2 uRes;       // backing store, px
 uniform float uTime, uRain, uPx, uPush;
@@ -217,6 +217,66 @@ vec2 impacts(vec2 W, float scale, float rate, float seed){
   return vec2(pit, crown) * on;
 }
 
+// The people with umbrellas (hero/people.png, built by scripts/build_hero_people.py): each figure's
+// box in pixels of the 1920 picture sits at 2x in its own slot of a 320 x 208 atlas.
+// R = canopy, G = whole figure. Returns 0 outside the boxes.
+vec3 peopleAt(vec2 pp){
+  vec4 b; float slot;
+  if (pp.x < 400.0) { b = vec4(272.0, 638.0, 320.0, 704.0); slot = 0.0; }
+  else if (pp.x < 1600.0) { b = vec4(1503.0, 646.0, 1542.0, 724.0); slot = 100.0; }
+  else { b = vec4(1679.0, 669.0, 1742.0, 772.0); slot = 180.0; }
+  if (pp.x < b.x || pp.y < b.y || pp.x > b.z || pp.y > b.w) return vec3(0.0);
+  return texture2D(uPeople, ((pp - b.xy) * 2.0 + vec2(slot, 0.0)) / vec2(320.0, 208.0)).rgb;
+}
+
+// Water running off an umbrella. Drops leave the two rib tips T1, T2 (pixels of the 1920 picture;
+// only tips that fall clear of the figure: drips over a body read as specks on it), fall with gravity
+// g (px/s^2, from the figure's size: 9.8 m/s^2 at its distance) to the ground at gy, and smear over
+// the exposure. Solved per pixel: a pixel tau seconds of fall below the tip shows the drop that let
+// go tau seconds ago, so a steady stream in a downpour costs the same as a rare drip. P: seconds
+// between drops. pp: this pixel; ppx: picture px per screen pixel. Returns (water, splash).
+vec2 umbrellaDrips(vec2 pp, vec2 T1, vec2 T2, float gy, float g, float seed, float P, float ppx){
+  float cov = 0.0, spl = 0.0;
+  for (int k = 0; k < 2; k++) {
+    float fk = float(k);
+    vec3 h = h32(vec2(fk * 3.7 + seed, seed * 1.3));
+    vec2 o = (k == 0 ? T1 : T2) + vec2(0.0, 0.7);                         // drops hang just under the tip
+    float Pk = P * (0.85 + 0.3 * h.y);
+    float gk = gy + (h.z - 0.5) * 3.0;                                      // near or far side of the figure
+    float fallY = pp.y - o.y;
+    if (fallY < -1.5 || pp.y > gk + 2.0) continue;
+    float tau = sqrt(2.0 * max(fallY, 0.0) / g);                            // fall time to this pixel
+    float v = max(g * tau, 20.0);                                           // px/s here
+    float x = o.x + 0.012 * g * tau * tau;                                  // the wind leans it a little
+    float w = max(0.45, 0.5 * ppx);
+    float across = smoothstep(w + 0.8, w - 0.2, abs(pp.x - x));
+    if (across > 0.0) {
+      // drops let go unevenly (m + up to 0.8 of a cycle, one in four skipped); this pixel sees the
+      // one that let go at uTime - tau (two candidates cover the jitter plus the smear)
+      float rel = (uTime - tau) / Pk + h.z * 13.0;
+      for (int j = 0; j < 2; j++) {
+        float m = floor(rel) - float(j);
+        vec2 hm = vec2(h12(vec2(m, seed + fk * 7.1)), h12(vec2(m * 1.7, seed + fk)));
+        float lag = (rel - m - 0.8 * hm.y) * Pk;                            // s behind this drop's head
+        float head = 1.2 / v;                                               // a drop is about a pixel
+        float ex = 1.0 / 30.0;                                              // smear: a 1/30 s exposure
+        float a = smoothstep(-head, 0.0, lag) * (1.0 - smoothstep(0.0, ex + head, lag) * 0.85) * step(lag, ex + head);
+        cov = max(cov, a * step(hm.x, 0.75) * (0.55 + 0.6 * hm.x));        // each drop its own size
+      }
+      cov *= across * smoothstep(0.0, 3.0, fallY);                         // drops come out from behind the rim
+    }
+    // it lands: a flick of spray, flattened by the angle we see the ground at
+    float rl = (uTime - sqrt(2.0 * max(gk - o.y, 1.0) / g)) / Pk + h.z * 13.0;
+    float ml = floor(rl);
+    float e = (rl - ml - 0.8 * h12(vec2(ml * 1.7, seed + fk))) * Pk / 0.09;
+    if (e > 0.0 && e < 1.0 && h12(vec2(ml, seed + fk * 7.1)) < 0.75) {
+      vec2 d = (pp - vec2(o.x + 0.024 * (gk - o.y), gk - 0.5)) / vec2(1.0 + 1.6 * e, 0.6 + 0.5 * e);
+      spl = max(spl, exp(-dot(d, d)) * (1.0 - e));
+    }
+  }
+  return vec2(cov, spl);
+}
+
 void main(){
   vec2 s = vec2(vUv.x, 1.0 - vUv.y);
   vec2 uv = s * uCover.xy + uCover.zw;
@@ -240,6 +300,7 @@ void main(){
   float pf = smoothstep(0.03, 0.16, persp);
   vec2 W = vec2((uv.x - VP.x) / max(persp, 0.03), 1.0 / max(persp, 0.03));   // position on the water/ground plane
   vec3 col;
+  float fig = 0.0;                                   // 1 on the people (people.png G)
   float wf = water * pf * (1.0 - max(fx.r, fx.g));
   if (wf > 0.003) {
     // the canal runs toward the camera: drag the picture outward from the vanishing point,
@@ -250,18 +311,35 @@ void main(){
     col = flowTex(uv, v, 0.85, wob * 0.6);
     col = mix(texture2D(uPlate, uv).rgb, col, clamp(wf * 3.0, 0.0, 1.0));
   } else {
+    // umbrellas rock a little in the wind about the hand that holds them, slowly (< 0.2 px a frame):
+    // typically under half a pixel at the rim, ~2 px at most in a downpour's gusts, ~0.2 px when dry.
+    // Only the canopy moves (people.png R, feathered); the people themselves stay as painted.
+    vec2 pq = uv * vec2(1920.0, 1080.0), swd = vec2(0.0);
+    if (pq.y > 636.0 && pq.y < 774.0 && (pq.x < 400.0 || pq.x > 1500.0)) {
+      vec3 pm = peopleAt(pq);
+      fig = pm.g;
+      if (pm.r > 0.002) {
+        vec3 pv = pq.x < 400.0 ? vec3(298.0, 668.0, 1.0) : pq.x < 1600.0 ? vec3(1518.0, 676.0, 2.0) : vec3(1710.0, 703.0, 3.0);
+        float amp = (0.2 + 0.55 * smoothstep(0.0, 0.35, R) + 0.7 * R * (0.5 + 0.5 * gust)) / 28.0;   // radians: px at 28 px from the hand
+        float th = amp * ((vnoise(vec2(uTime * 0.45, pv.z * 7.0)) - 0.5) * 1.6               // a slow lean with the wind
+                        + (vnoise(vec2(uTime * 2.1, pv.z * 3.0)) - 0.5) * 0.9 * (0.3 + 0.7 * gust));   // quick jerks in a gust
+        vec2 d = pq - pv.xy;
+        float a = -th * pm.r;
+        swd = (vec2(cos(a) * d.x - sin(a) * d.y, sin(a) * d.x + cos(a) * d.y) - d) / vec2(1920.0, 1080.0);
+      }
+    }
+    vec3 c0 = skyD > 18.0 ? clouds(uv, skyD, R) : texture2D(uPlate, uv + swd).rgb;
     // leaves stir: a flutter at leaf scale and a slower sway of whole crowns, stronger in a gust.
     // At most ~1.5 px, so crowns move without turning to jelly.
-    vec3 c0 = skyD > 18.0 ? clouds(uv, skyD, R) : texture2D(uPlate, uv).rgb;
     float fol = clamp((c0.g - 0.5 * (c0.r + c0.b)) * 9.0, 0.0, 1.0) * smoothstep(0.08, 0.2, depth)
-              * (1.0 - water) * (1.0 - smoothstep(0.3, 0.6, up));
+              * (1.0 - water) * (1.0 - smoothstep(0.3, 0.6, up)) * (1.0 - fig);
     if (fol > 0.01) {
       float env = 0.35 + 0.65 * (0.4 + 0.6 * gust) * (0.3 + 0.7 * R);
       vec2 fl = vec2(vnoise(uv * vec2(95.0, 70.0) + vec2(uTime * 2.3, uTime * 1.5)),
                      vnoise(uv * vec2(80.0, 90.0) + vec2(-uTime * 1.9, uTime * 2.1))) - 0.5;
       vec2 sw = vec2(vnoise(vec2(uv.x * 7.0 - uTime * 0.7, uv.y * 5.0)), vnoise(vec2(uv.x * 6.0, uv.y * 7.0 - uTime * 0.5))) - 0.5;
       vec2 off = (fl * 1.0 + sw * vec2(2.2, 0.9) * (1.0 + 0.8 * R * gust)) * env * vec2(1.0 / 1920.0, 1.0 / 1080.0);
-      col = texture2D(uPlate, uv + off * fol).rgb;
+      col = texture2D(uPlate, uv + swd + off * fol).rgb;
     } else {
       col = c0;
     }
@@ -288,6 +366,23 @@ void main(){
     foamCol += vec3(0.96, 0.95, 0.92) * smoothstep(0.6, 0.85, boil) * 0.16 * white;
     vec3 moved = mix(foamCol, sheetCol, fx.r / max(ww, 1e-3));
     col = mix(base, moved, ww * (0.35 + 0.65 * white));
+  }
+
+  // people under umbrellas: the picture cannot make them walk, but water runs off their umbrellas.
+  // Wet umbrellas still drip now and then when the rain is off; in a downpour the rims shed steadily.
+  vec2 pp = uv * vec2(1920.0, 1080.0);
+  if (pp.y > 640.0 && pp.y < 772.0 && (abs(pp.x - 296.0) < 24.0 || (pp.x > 1505.0 && pp.x < 1742.0))) {
+    float ppx = uCover.y * 1080.0 / uRes.y;
+    float P = mix(mix(2.6, 0.75, smoothstep(0.0, 0.35, R)), 0.14, smoothstep(0.35, 1.0, R));   // s between drops at a tip
+    vec2 dr = pp.x < 400.0
+      ? umbrellaDrips(pp, vec2(278.0, 653.0), vec2(313.5, 651.0), 700.0, 284.0, 11.0, P, ppx)
+      : pp.x < 1600.0      // held tilted: the water runs to its low edge and leaves from there
+      ? umbrellaDrips(pp, vec2(1536.5, 672.0), vec2(1536.0, 672.5), 719.0, 323.0, 23.0, P, ppx)
+      : umbrellaDrips(pp, vec2(1685.0, 687.5), vec2(1737.0, 684.5), 766.0, 470.0, 37.0, P, ppx);
+    float bg = lum(col);
+    float dv = (0.18 + 0.30 * smoothstep(0.6, 0.2, bg)) * (1.0 + 0.35 * smoothstep(0.35, 1.0, R));   // drops catch the sky
+    col = mix(col, vec3(0.80, 0.83, 0.86), dr.x * dv);
+    col = mix(col, vec3(0.78, 0.81, 0.84), dr.y * 0.22);
   }
 
   // drifting warm light across the surfaces (the Slipstream relight); it dies as the rain thickens
@@ -328,11 +423,12 @@ void main(){
       vec2 i2 = impacts(W + 0.37, 71.0, 0.40 * R, 2.0);
       float near = smoothstep(0.15, 0.6, persp);            // far impacts are below a pixel
       float pit = max(i1.x, i2.x), crown = max(i1.y, i2.y);
-      col *= 1.0 - 0.22 * pit * hard * near * R;
-      col += vec3(0.86, 0.89, 0.92) * crown * hard * (0.10 + 0.22 * near) * R;
+      float hs = hard * (1.0 - fig);                        // drops hit the ground, not the people on it
+      col *= 1.0 - 0.22 * pit * hs * near * R;
+      col += vec3(0.86, 0.89, 0.92) * crown * hs * (0.10 + 0.22 * near) * R;
       // the surface turns rough: a fine shimmering stipple
       float st = vnoise(vec2(W.x * 220.0, W.y * 38.0) + vec2(uTime * 3.1, -uTime * 7.3));   // drifts, never re-seeds
-      col *= 1.0 + (st - 0.5) * 0.10 * hard * R;
+      col *= 1.0 + (st - 0.5) * 0.10 * hs * R;
       // splash mist hanging just above it, thicker in a gust
       float mist = fbm(vec2(W.x * 1.6 - uTime * 0.35 * (1.0 + gust), W.y * 0.25 - uTime * 0.12));
       float mz = smoothstep(0.85, 0.35, persp) + 0.35 * up * (1.0 - water);   // far water, or ground
@@ -571,9 +667,9 @@ function initGL() {
   gl.enableVertexAttribArray(loc);
   gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
   const U = {};
-  ['uPlate', 'uAux', 'uNrm', 'uFx', 'uSky', 'uCover', 'uRes', 'uTime', 'uRain', 'uPx', 'uPush', 'uPar']
+  ['uPlate', 'uAux', 'uNrm', 'uFx', 'uSky', 'uPeople', 'uCover', 'uRes', 'uTime', 'uRain', 'uPx', 'uPush', 'uPar']
     .forEach(n => { U[n] = gl.getUniformLocation(prog, n); });
-  gl.uniform1i(U.uPlate, 0); gl.uniform1i(U.uAux, 1); gl.uniform1i(U.uNrm, 2); gl.uniform1i(U.uFx, 3); gl.uniform1i(U.uSky, 4);
+  gl.uniform1i(U.uPlate, 0); gl.uniform1i(U.uAux, 1); gl.uniform1i(U.uNrm, 2); gl.uniform1i(U.uFx, 3); gl.uniform1i(U.uSky, 4); gl.uniform1i(U.uPeople, 5);
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); canvas.classList.remove('on'); st.gl = null; stop(); });
   return { gl, U, ready: false };
 }
@@ -663,8 +759,9 @@ Promise.all([
   loadImage('hero/normal.jpg'),
   loadImage('hero/fx.png'),
   loadImage('hero/sky.png'),
-]).then(([plate, aux, nrm, fx, sky]) => {
-  texture(0, plate); texture(1, aux); texture(2, nrm); texture(3, fx); texture(4, sky);
+  loadImage('hero/people.png'),
+]).then(([plate, aux, nrm, fx, sky, people]) => {
+  texture(0, plate); texture(1, aux); texture(2, nrm); texture(3, fx); texture(4, sky); texture(5, people);
   G.ready = true;
   st.gl = G.gl;
   resize();

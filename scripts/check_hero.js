@@ -66,4 +66,15 @@ const base = { gl: {}, onScreen: true, pageVisible: true, reduced: false };
 ok(H.shouldRun(base), 'runs when visible');
 for (const k of ['gl', 'onScreen', 'pageVisible']) ok(!H.shouldRun({ ...base, [k]: k === 'gl' ? null : false }), `stops without ${k}`);
 ok(!H.shouldRun({ ...base, reduced: true }), 'stops under reduced motion');
+// the people masks: the shader's figure boxes and atlas slots match scripts/build_hero_people.py
+{
+  const fs = require('fs'), path = require('path');
+  const js = fs.readFileSync(path.join(__dirname, '..', 'dashboard', 'hero.js'), 'utf8');
+  const py = fs.readFileSync(path.join(__dirname, 'build_hero_people.py'), 'utf8');
+  const shader = [...js.matchAll(/b = vec4\(([\d.]+), ([\d.]+), ([\d.]+), ([\d.]+)\); slot = ([\d.]+);/g)]
+    .map(m => m.slice(1, 6).map(Number).join(','));
+  const built = [...py.matchAll(/'[A-Z]': \(\((\d+), (\d+), (\d+), (\d+)\), (\d+),/g)]
+    .map(m => m.slice(1, 6).map(Number).join(','));
+  ok(shader.length === 3 && shader.join(';') === built.join(';'), `people boxes: shader ${shader.join(';')} vs build ${built.join(';')}`);
+}
 console.log(`check_hero: ${n} checks passed`);

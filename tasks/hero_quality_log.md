@@ -168,3 +168,48 @@ Kept: the distance veil ("strongest part"), no flicker, flow direction and speed
   Switching rain modes slides the sky up to ~6 px (drizzle) / ~12 px (downpour) over the 1-2 s ramp, read
   as the wind picking up; not judged in motion.
 - Renders: scratchpad r4/sky/ (m*/ plate-only frames, e/ old-vs-new pairs, page/ screenshots).
+
+### Round 4, builder 3: the people with umbrellas (2026-12-23)
+- **Found** (plate_1920 at 6-10x, picture px): A pink umbrella, left bank at the front edge of the curved
+  shelter, canopy x 277-315 y 642-657, feet y 700 (~29 px/m); B a person without an umbrella by the shelter,
+  x 503-520 y 672-716; C teal umbrella held tilted over the shoulder on the right-bank walkway, canopy
+  x 1508-1537 y 650-673, feet y 719 (~33 px/m); D red umbrella on the same walkway, canopy x 1683-1738
+  y 674-690, feet y 767 (~48 px/m). All four are mid-stride; C and D walk along the walkway's front columns,
+  so rain landing on the canopies would be doubtful; water running off a wet rim is not.
+- **Not attempted:** making anyone walk; any motion of the bodies; B (nothing honest to add: the rain
+  already falls in front of all of them, mid and near streak layers cover depth 0.58-0.71).
+- **Rim drips** (shader `umbrellaDrips`, no mask needed): drops leave fixed rib tips, fall with gravity at
+  each figure's scale (g = 9.8 m/s^2 x px/m: 284 / 323 / 470 px/s^2) to the ground at its feet, smear over
+  1/30 s, lean slightly with the wind, a soft flattened flick where they land. Solved per pixel (the pixel
+  tau s of fall below the tip shows the drop released tau s ago), so a downpour's stream costs the same as a
+  rare drip. Rate: one drop per tip every ~2.6 s with the rain off (umbrellas still wet), ~0.75 s in drizzle,
+  ~0.14 s in a downpour; uneven release (up to 0.8 of a cycle), one in four skipped, each drop its own size.
+  Three versions thrown out on the way: (1) 8 points along the whole rim, bright: read as white specks on the
+  bodies, and two hanging under A's canopy looked like glowing eyes -> only tips that fall clear of the body;
+  (2) a drop sitting at C's tip showed as a stuck bright pixel -> drops fade in over their first 3 px, from
+  behind the rim; (3) C's two strands 2.5 px apart read as a ladder and the downpour stream as an even
+  dotted line -> one strand from the tilted umbrella's low edge (where its water gathers), uneven release.
+- **Canopy lean** (people.png R, rotation about the hand, mask feathered ~0.5 px): measured against the old
+  shader at the two extremes of a 1-hour run (found by evaluating the shader's own noise in numpy): D tip
+  0.5 / 0.9 px in opposite directions, D left 0.4, C <= 0.8, A p95 0.4; at most 0.18 px a frame, so it cannot
+  shimmer. At 5x amplitude (test only) it moved as a rigid piece, with a torn right tip on D in one frame:
+  that is why it stays small. Honest verdict: barely perceptible; kept because it is safe and costs one texture
+  read inside three small boxes.
+- **Rain on the ground is no longer drawn on the people** (impacts and stipple used the faces-up map, which
+  marks A's and C's bodies as ground). A first try also removed the splash mist there and left a visible
+  step at the silhouette (figure crisper than its surroundings, a cut-out look): the mist and veil stay.
+- **Measured** (1920x1080 test frames, swiftshader, same instants as the old shader, rain 0 / 0.35 / 1):
+  outside the four figure boxes not one pixel differs (max 0). Frame-to-frame change in each figure's box,
+  old -> new: dry mean 0.01 -> 0.01-0.02 (D max 9 from the dry lean, A one drip); drizzle mean 0.36-0.64 ->
+  0.46-0.69, box-mean step max 0.22 (D) / 0.62 (C, same as old 0.54-0.59 from the rain); downpour mean
+  2.0-4.5 -> 2.4-5.2 (the rain streaks dominate). B unchanged everywhere. Drop fall tracked frame by frame:
+  D's step grows ~0.65 px/frame/frame (expected g/900 = 0.52), A's ~0.3 (expected 0.32). motion_check.py
+  identical to the old shader in every region. Real page (desktop 1440x900, phone 390x844@2, three modes):
+  people.png 200, canvas on, no errors. check_hero 38 (new: people boxes in the shader match the build
+  script; verified it fails on a mismatch), numbers 686/686.
+- **Seen at 1:1:** the drips are hard to spot in stills (D's right-tip fringe shows at 2x in a downpour);
+  in motion a falling glint beside a figure is what should register. On desktop A sits behind the lede text.
+- **Not checked:** watched as video on a real GPU; phones (on the 52svh band the figures are near or past
+  the edges of the crop).
+- Renders: scratchpad r4/people/ (v1-v8 drafts, fin/ final frames, h5/ old-shader frames at the same t,
+  add*_*.png what the change adds, ext*/ lean extremes, page/ screenshots).
