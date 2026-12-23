@@ -34,6 +34,16 @@
   try {
     if (typeof Panel === 'function' && typeof loadSheet === 'function') {
       app = { Panel, loadSheet, RAIN: RAIN_LUT, PROB: PROB_LUT, COLORS, probColor };
+      // The story's warning map: fewer than 2 of 8 futures (below the warning line) drawn very faint,
+      // 2 of 8 or more at full strength, so the spots that would raise a warning stand out.
+      app.WARN = (() => {
+        const lut = new Uint8ClampedArray(256 * 4);
+        for (let b = 3; b < 256; b++) {
+          const p = b / 255;
+          lut.set([...probColor(p), Math.round(255 * (p < 0.1875 ? 0.1 : Math.max(0.55, 0.12 + 0.88 * p)))], b * 4);
+        }
+        return lut;
+      })();
     }
   } catch (e) { app = null; }
 
@@ -116,7 +126,7 @@
     const s = st.site, R = s.r + 0.5;                // a ring around the site's 2 x 2 km box
     p.setMarks([{ x: s.j, y: s.i, r: R, stroke: 'rgba(0,0,0,0.6)', sw: 3.4 },
                 { x: s.j, y: s.i, r: R, stroke: '#ffffff', sw: 1.6 }]);
-    draws.push({ p, spec: st.sprites[spriteKey], frame, lut: lut === 'prob' ? app.PROB : app.RAIN, holder });
+    draws.push({ p, spec: st.sprites[spriteKey], frame, lut: lut === 'prob' ? app.WARN : app.RAIN, holder });
     return p;
   }
 
@@ -309,8 +319,10 @@
     const W = base.width, H = base.height;
     const rel = (r) => ({ l: r.left - base.left, t: r.top - base.top, r: r.right - base.left, b: r.bottom - base.top });
     const tgs = b.arrows.map((a) => targetOf(a, scene, st, base)).filter(Boolean);
-    const avoid = [...scene.querySelectorAll('figcaption, .sc-t, [data-avoid]'), ...screen.querySelectorAll('.story-head > *, .story-key > *')]
+    const avoid = [...scene.querySelectorAll('figcaption, .sc-t, [data-avoid]'), ...screen.querySelectorAll('.story-key > *')]
       .map((e) => rel(e.getBoundingClientRect())).filter((r) => r.r > r.l);
+    // the storm's name and time: never covered (the screen is only as tall as the step needs)
+    const head = [...screen.querySelectorAll('.story-head > *')].map((e) => rel(e.getBoundingClientRect())).filter((r) => r.r > r.l);
     const panels = [...scene.querySelectorAll('.panel, .sc-chartbox')].map((e) => rel(e.getBoundingClientRect()));
     const c = scene._chart;
     if (c && c.svg && c.pts) {                       // the rain line: points every ~4 px along it, and its dots
@@ -344,6 +356,7 @@
         for (const P of placed) sc += overlapArea(R, { l: P.l - 4, r: P.r + 4, t: P.t - 4, b: P.b + 4 }) * 100;   // labels keep 4 px apart
         for (const Q of rings) sc += overlapArea(R, Q) * 40;
         for (const A of avoid) sc += overlapArea(R, A) * 6;
+        for (const A of head) sc += overlapArea(R, { l: A.l - 3, r: A.r + 3, t: A.t - 3, b: A.b + 3 }) * 60;
         for (const P of panels) if (P.l !== t.own.l || P.t !== t.own.t) sc += overlapArea(R, P) * 1.5;
         // the line from this label to its target must not run past another target's ring
         tgs.forEach((o, m) => {
@@ -530,7 +543,7 @@
   function buildKey() {
     const bar = (cols) => cols.map((c) => `<i style="background:${c}"></i>`).join('');
     byId('story-key-rain').innerHTML = `Rain <span class="sk-bar">${bar(app.COLORS)}</span> drizzle to downpour`;
-    byId('story-key-prob').innerHTML = `Futures with heavy rain <span class="sk-bar">${bar([0.15, 0.35, 0.55, 0.75, 0.95].map((p) => `rgb(${app.probColor(p)})`))}</span> few to all`;
+    byId('story-key-prob').innerHTML = `Futures with heavy rain <span class="sk-bar">${bar([0.15, 0.35, 0.55, 0.75, 0.95].map((p) => `rgb(${app.probColor(p)})`))}</span> few to all (1 of 8 drawn faint)`;
   }
 
   function start(S, D) {

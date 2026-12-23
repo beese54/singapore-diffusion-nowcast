@@ -96,13 +96,17 @@ the intro's "≈ 25 min", `#why`, and the race's flash-flood line (7 reports on 
 **The warning map** (step 4) is not the per-pixel share of futures: it is the share of the 8 futures with
 heavy rain anywhere in each spot's 7 × 7 px (2 × 2 km) box, the quantity the warning rule counts at a
 site (`story_27sep_warnbox.png`). The per-pixel map showed 0 of 8 at the site's centre, under a
-"3 of 8" label.
+"3 of 8" label. On that map, spots where only 1 of 8 futures has heavy rain (below the warning line)
+are drawn very faint, and 2 of 8 or more at full strength (story.js `app.WARN`).
 
-**Layout.** Desktop (900 px and wider): a sticky dark "screen" on the left, caption cards on the right;
+**Layout.** Desktop (900 px and wider): the controls, then a sticky dark "screen" showing only the current
+step's pictures (so it is as tall as that step needs, with no empty bands; the controls sit above it so
+Next does not move under the pointer), on the left; caption cards on the right;
 a step becomes current while it crosses 68% of the window height (IntersectionObserver), so its card is
 still in view for the whole time it is current; the current card has an accent outline, and the others
 keep full-contrast text. Narrower: the
-controls, then the screen (as tall as that step needs), then that step's caption only. Everywhere:
+controls, then that step's caption only, then the screen (as tall as that step needs), so the text is
+read before a tall step such as the 8 futures. Everywhere:
 Prev / Play / Next, one dot per step, arrow keys inside the section.
 
 **Arrows.** One SVG overlay over the screen. A map arrow's target is story.json's grid point

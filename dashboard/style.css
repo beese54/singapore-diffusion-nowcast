@@ -352,7 +352,12 @@ td.bad { color: var(--warn); font-weight: 600; }
 /* desktop: sticky stage on the left, captions scroll past on the right */
 @media (min-width: 900px) {
   .story-grid { grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: 28px; align-items: start; }
-  .story-stage { position: sticky; top: 64px; }
+  .story-stage { position: sticky; top: 64px; display: flex; flex-direction: column; }
+  /* only the current step's pictures, so the screen is as tall as that step needs (no empty bands);
+     the controls sit above the screen, so Next stays under the pointer when the height changes */
+  .story-ctl { order: -1; margin: 0 0 10px; }
+  .story-ready .story-scene:not(.on) { display: none; }
+  .story-scene.on { animation: story-in 0.35s ease-out; }
   .story-steps { padding-bottom: 8vh; }
   .story-step { min-height: 62vh; padding-bottom: 24px; }
   /* the current step is marked by its accent outline; other cards keep full-contrast text */
@@ -362,6 +367,11 @@ td.bad { color: var(--warn); font-weight: 600; }
 }
 /* phone and tablet: controls, then the stage (as tall as its beat needs), then one caption at a time */
 @media (max-width: 899px) {
+  /* controls, then the current caption, then the pictures: Next stays put and the text is read first */
+  .story-ready .story-grid { gap: 0; }
+  .story-ready .story-stage { display: contents; }
+  .story-ready .story-ctl { order: -2; margin: 0 0 10px; }
+  .story-ready .story-steps { order: -1; margin: 0 0 10px; }
   .story-stage { display: flex; flex-direction: column; }
   .story-ctl { order: -1; margin: 0 0 10px; }
   .story-ready .story-scene:not(.on) { display: none; }
