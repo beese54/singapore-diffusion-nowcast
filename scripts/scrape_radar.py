@@ -9,6 +9,12 @@ Behaviour
 - Already-downloaded images are skipped
 - Respectful rate limiting (1 request/s by default)
 - Safe to run repeatedly; each session extends the archive
+- Every download attempt is appended to a fetch log,
+  data/raw/fetch_log/radar_<product>_YYYYMM.jsonl (one JSON line each):
+  slot, fetched_at (UTC), HTTP status, bytes, sha256, NEA's Last-Modified.
+  Slots NEA never published show up as repeated non-200 lines. Use
+  --manifest once to hash the files that predate the log (their fetch
+  time is lost; only the file's modified time is recorded).
 
 Usage
 -----
@@ -16,6 +22,7 @@ Usage
     python scripts/scrape_radar.py --hours 720          # archive past 30 days (first run)
     python scripts/scrape_radar.py --status             # report archive coverage
     python scripts/scrape_radar.py --product 240km --hours 720   # 240 km product
+    python scripts/scrape_radar.py --manifest           # hash existing files once
 
 Products (both 5-min, file names in UTC):
     70km   the 35 x 63 km, 0.29 km-pixel product the nowcaster is trained on.
@@ -28,6 +35,8 @@ Products (both 5-min, file names in UTC):
 """
 
 import argparse
+import hashlib
+import json
 import sys
 import time
 from datetime import datetime, timedelta, timezone
@@ -40,6 +49,8 @@ from rich.progress import Progress, SpinnerColumn, BarColumn, TextColumn, TimeEl
 ROOT = Path(__file__).resolve().parent.parent
 RADAR_DIR = ROOT / "data" / "raw" / "radar"
 CHECKPOINT_DIR = ROOT / "checkpoints"
+FETCH_LOG_DIR = ROOT / "data" / "raw" / "fetch_log"
+PRODUCT = "70km"   # set in main(); names the fetch log
 
 console = Console()
 
@@ -75,6 +86,19 @@ def image_path(dt: datetime) -> Path:
     return RADAR_DIR / dt.strftime("%Y%m%d_%H%M.png")
 
 
+def log_fetch(record: dict) -> None:
+    """Append one line to this month's fetch log. Never raises: a logging
+    problem must not stop the collector."""
+    try:
+        FETCH_LOG_DIR.mkdir(parents=True, exist_ok=True)
+        month = record["fetched_at"][:7].replace("-", "")
+        path = FETCH_LOG_DIR / f"radar_{PRODUCT}_{month}.jsonl"
+        with path.open("a", encoding="utf-8") as f:
+            f.write(json.dumps(record, separators=(",", ":")) + "\n")
+    except Exception as e:  # pragma: no cover - disk full, permissions
+        console.print(f"[yellow]fetch log not written: {e}[/yellow]")
+
+
 def fetch_rain_area(dt: datetime, session: requests.Session, debug: bool = False) -> bytes | None:
     """Fetch the rain area PNG directly from weather.gov.sg (no API key required).
 
@@ -86,17 +110,24 @@ def fetch_rain_area(dt: datetime, session: requests.Session, debug: bool = False
     ts = sgt_dt.strftime("%Y%m%d%H%M")
     url = RADAR_URL_TEMPLATE.format(ts=ts)
 
+    rec = {"slot": dt.strftime("%Y%m%d_%H%M"), "product": PRODUCT,
+           "fetched_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}
     try:
         resp = session.get(url, timeout=15)
         if debug:
             console.print(f"[dim]Radar URL: {url} -> {resp.status_code} {len(resp.content)}b[/dim]")
+        rec.update(status=resp.status_code, bytes=len(resp.content),
+                   last_modified=resp.headers.get("Last-Modified"))
         # Validate by PNG signature, not size: no-rain basemap frames can be
         # as small as ~275 bytes, while error pages are HTML of any length.
         if resp.status_code == 200 and resp.content[:8] == b"\x89PNG\r\n\x1a\n":
+            rec.update(png=True, sha256=hashlib.sha256(resp.content).hexdigest())
+            log_fetch(rec)
             return resp.content
-    except requests.RequestException:
-        pass
-
+        rec["png"] = False
+    except requests.RequestException as e:
+        rec.update(status=None, error=type(e).__name__)
+    log_fetch(rec)
     return None
 
 
@@ -157,6 +188,25 @@ def archive_range(start_dt: datetime, end_dt: datetime) -> tuple[int, int, int]:
     return saved, skipped, errors
 
 
+def write_manifest() -> Path:
+    """Hash every file already in the archive (one-off, for files that
+    predate the fetch log). Their fetch time is lost; mtime is kept."""
+    FETCH_LOG_DIR.mkdir(parents=True, exist_ok=True)
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%d")
+    out = FETCH_LOG_DIR / f"radar_{PRODUCT}_manifest_{stamp}.jsonl"
+    files = sorted(RADAR_DIR.glob("*.png"))
+    with out.open("w", encoding="utf-8") as f:
+        for p in files:
+            b = p.read_bytes()
+            mtime = datetime.fromtimestamp(p.stat().st_mtime, timezone.utc)
+            f.write(json.dumps({"slot": p.stem, "product": PRODUCT, "bytes": len(b),
+                                "sha256": hashlib.sha256(b).hexdigest(),
+                                "file_mtime": mtime.strftime("%Y-%m-%dT%H:%M:%SZ")},
+                               separators=(",", ":")) + "\n")
+    console.print(f"Manifest: {len(files)} files -> {out}")
+    return out
+
+
 def print_status() -> None:
     files = sorted(RADAR_DIR.glob("*.png"))
     if not files:
@@ -195,17 +245,23 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Archive NEA Singapore radar imagery")
     parser.add_argument("--hours", type=int, default=24, help="Hours of history to archive (default: 24)")
     parser.add_argument("--status", action="store_true", help="Show archive status and exit")
+    parser.add_argument("--manifest", action="store_true",
+                        help="Hash every existing file into a manifest and exit")
     parser.add_argument("--product", choices=sorted(PRODUCTS), default="70km",
                         help="Radar product (default 70km, the nowcaster input)")
     args = parser.parse_args()
 
-    global RADAR_DIR, RADAR_URL_TEMPLATE, RADAR_REFERER
+    global RADAR_DIR, RADAR_URL_TEMPLATE, RADAR_REFERER, PRODUCT
     prod = PRODUCTS[args.product]
+    PRODUCT = args.product
     RADAR_DIR, RADAR_URL_TEMPLATE, RADAR_REFERER = prod["dir"], prod["url"], prod["referer"]
     RADAR_DIR.mkdir(parents=True, exist_ok=True)
 
     if args.status:
         print_status()
+        return
+    if args.manifest:
+        write_manifest()
         return
 
     end_dt = round_to_5min(datetime.now(timezone.utc).replace(tzinfo=None))

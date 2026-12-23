@@ -35,8 +35,8 @@
 > Healthy: 70 km 95.8% of slots, 240 km 99.9%, zarr in step, the 10 Dec laptop-off gap refilled itself.
 > Found: radar ~1/3 of gauge rain (partial data); no frame is ever dry (isolated wet pixels, 4 hotspots);
 > 7 flash-flood reports on 5 days; no fetch log; one laptop.
-- [ ] H1 Second independent radar collector + offline copy of the raw PNGs (check the OneDrive copy first)
-- [ ] H2 Fetch log in `scrape_radar.py`: fetch time, size, SHA-256, never-published slots
+- [ ] H1 Second independent radar collector + offline copy of the raw PNGs. **Deferred by the user 2026-12-23 ("no need backup for now").** Checked that day: the OneDrive app was not running and the files had no sync markers, so the archive is on this laptop only; the OneDrive folder holds ~231 GB, above the free 5 GB plan.
+- [x] H2 Fetch log in `scrape_radar.py` (2026-12-23): every attempt appended to `data/raw/fetch_log/radar_<product>_YYYYMM.jsonl` (slot, fetched_at, status, bytes, sha256, NEA Last-Modified; misses logged as non-200). One-off manifests of the existing files: `radar_{70km,240km}_manifest_20261223.jsonl` (fetch time of older files is lost; mtime kept).
 - [x] H3 = F3: does PUB publish live drain water levels? **No** (owner, 2026-12-20): sensors are built to alert at 90% only, the cost-effective design, so there is no continuous level to collect. Closed; the 90% alert stays the label.
 - [ ] H4 After §G S0: calibrate the 33 radar colours against gauges, per radar colour (Pattern L)
 - [ ] H5 Noise mask as a derived layer, after checking isolated pixels and the 4 hotspots against gauges
