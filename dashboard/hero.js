@@ -147,6 +147,18 @@ function gustIntegral(t) {
   return s * h / 3;
 }
 const fallSpeed = rain => 0.55 + 0.45 * smooth(0.2, 0.8, rain);   // drizzle falls slower
+// The rain level follows a new target (a button, a new gauge reading) like a critically damped
+// spring: it eases in from rest, never overshoots, and is ~90% there after 2 s. (It used to move a
+// fixed share of the gap each frame: full speed in the very first frame, which read as a switch
+// being flipped rather than the weather turning.) Closed form, so any frame length gives the same
+// curve. Returns [level, rate per second].
+const RAIN_W = 1.95;
+function rainFollow(x, v, target, dt) {
+  const c1 = x - target, c2 = v + RAIN_W * c1, e = Math.exp(-RAIN_W * dt);
+  let nx = target + (c1 + c2 * dt) * e, nv = (c2 - RAIN_W * (c1 + c2 * dt)) * e;
+  if (Math.abs(nx - target) < 0.002 && Math.abs(nv) < 0.01) { nx = target; nv = 0; }
+  return [Math.min(1, Math.max(0, nx)), nv];
+}
 // A time state: c = the shader's clock (wraps), g = a clock that never wraps (gusts, sun, drift),
 // ig = integral of the gusts and fall = integral of the fall speed, both since c's origin.
 function clockAt(t, rain) { return { c: t, g: t, ig: gustIntegral(t), fall: t * fallSpeed(rain) }; }
@@ -166,7 +178,7 @@ function clockAdvance(K, dt, rain) {
 const dissolveWeight = K => (K.b ? smooth(0, DISSOLVE, K.b.c) : 0);
 
 if (typeof module !== 'undefined') module.exports = { rainFromReadings, statusText, coverRect, backingSize, rasterTier, plateFor, shouldRun, LEVELS,
-  LOOP, DISSOLVE, gustAt, gustIntegral, clockAt, clockStep, clockAdvance, dissolveWeight, phases };
+  LOOP, DISSOLVE, gustAt, gustIntegral, clockAt, clockStep, clockAdvance, dissolveWeight, phases, rainFollow };
 if (typeof document === 'undefined') return;
 
 // ---------- the shader ----------
@@ -279,6 +291,82 @@ vec2 impacts(vec2 W, float scale, float rate, float seed){
   float crown = smoothstep(0.05, 0.0, abs(dist - 0.06 - a * 0.30)) * pow(1.0 - a, 3.0);
   float pit = smoothstep(0.07, 0.0, dist) * smoothstep(0.25, 0.0, a);
   return vec2(pit, crown) * on;
+}
+
+// Rings where drops hit the near water, in picture px (pp), carried toward us by the flow (vel,
+// picture px/s). From the bridge the near water is seen ~18-20 degrees below the horizon, so a ring
+// is an ellipse about three times as wide as it is tall (rings laid out on the water plane came
+// out ~9:1 here: white dashes), and it rides the water (~75 px/s) instead of sitting still while
+// the water slides under it. A ring spreads ~0.25 m/s (~30 px/s here) and is broken up by the
+// turbulence within ~0.3 s. Returns (dark trough, bright crest).
+vec2 nearRings(vec2 pp, vec2 vel, float rate, float persp){
+  vec2 res = vec2(0.0);
+  float sc = clamp(persp, 0.3, 1.0), asp = min(3.0 / sc, 8.0);   // smaller and flatter further off
+  vec2 cell = vec2(40.0, 16.0) * sc;
+  for (int j = -1; j < 3; j++) {   // a ring born further up may have drifted down to this pixel
+    vec2 id = floor(pp / cell) - vec2(0.0, float(j));
+    vec3 r = h32(id + 73.0);
+    float P = 0.35 + 0.40 * r.z, cyc = uTime / P + r.x * 11.0, n = floor(cyc), a = fract(cyc) * P;
+    if (a < 0.32 && h12(id + n * 5.3) < rate) {
+      vec2 c = (id + vec2(0.3 + 0.4 * h12(id + n * 1.7), 0.2 + 0.6 * h12(id + n * 2.9))) * cell + vel * a;
+      vec2 q = (pp - c) * vec2(1.0, asp);
+      float dist = length(q);
+      float rad = (1.5 + 32.0 * a) * sc;
+      float px = (dist - rad) * dist / max(length(q * vec2(1.0, asp)), 1e-3);   // in screen px, so the line
+      float fade = (1.0 - a / 0.32) * (1.0 - a / 0.32) * (0.5 + 0.5 * r.y);     // is ~1 px all round
+      res.y = max(res.y, smoothstep(1.1, 0.1, abs(px)) * fade);
+      res.x = max(res.x, smoothstep(0.0, -2.0, px) * smoothstep(0.5, 1.5, rad) * fade * 0.6);
+      vec2 jd = (pp - c + vec2(0.0, 1.5 * sc)) * vec2(1.0, 0.45) / sc;                       // the jet as it lands
+      res.y = max(res.y, smoothstep(1.6, 0.3, length(jd)) * smoothstep(0.06, 0.0, a) * 1.4);
+    }
+  }
+  return res;
+}
+
+// distance-based coverage of a 1 px soft line from a to b (a droplet smeared over the exposure)
+float segment(vec2 p, vec2 a, vec2 b, float w){
+  vec2 pa = p - a, ba = b - a;
+  float h = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-4), 0.0, 1.0);
+  return smoothstep(w + 0.7, w - 0.3, length(pa - ba * h));
+}
+
+// Rain on the slab right in front of us (picture px; its top runs from y 1012 to 1046). The slab is
+// about a metre away (~500 px/m, so g ~ 4900 px/s^2). At that scale a raindrop's crown is a
+// centimetre or two across and gone within a frame, and its droplets are sub-pixel: they show only
+// as faint smears. So: a fizz of small soft flecks, each seen for a frame or two, and now and then a
+// big drop's crown with a few droplets flung out (they never land on the slab's front face).
+float ledgeSplash(vec2 pp, float R){
+  float slab = smoothstep(1008.0, 1013.0, pp.y) * smoothstep(1050.0, 1045.0, pp.y);
+  if (slab <= 0.0) return 0.0;
+  float spl = 0.0;
+  vec2 cell = vec2(11.0, 7.0);
+  vec2 id = floor(pp / cell);
+  vec3 r = h32(id + 41.0);
+  float P = 0.08 + 0.10 * r.z, cyc = uTime / P + r.x * 9.0, n = floor(cyc), a = fract(cyc) * P;
+  if (a < 0.06 && h12(id + n * 3.7) < 0.8 * R) {
+    vec2 c0 = (id + 0.2 + 0.6 * vec2(h12(id + n * 1.9), h12(id + n * 2.3))) * cell;
+    vec2 dv = pp - c0 + vec2(0.0, 1.5 + 70.0 * a);                    // the spray lifts off the impact
+    spl = smoothstep(1.8, 0.4, length(dv * vec2(1.0, 0.45))) * exp(-a / 0.025) * (0.45 + 0.55 * r.y);
+  }
+  vec2 cell2 = vec2(48.0, 36.0);
+  vec2 id2 = floor(pp / cell2);
+  vec3 r2 = h32(id2 + 57.0);
+  float P2 = 0.5 + 0.6 * r2.z, cyc2 = uTime / P2 + r2.x * 9.0, n2 = floor(cyc2), a2 = fract(cyc2) * P2;
+  if (a2 < 0.12 && h12(id2 + n2 * 2.9) < 0.7 * R) {
+    vec2 c2 = vec2((id2.x + 0.2 + 0.6 * h12(id2 + n2 * 1.3)) * cell2.x, 1017.0 + 26.0 * h12(id2 + n2 * 4.1));
+    float crown = smoothstep(1.2, 0.2, abs(length((pp - c2) * vec2(1.0, 2.6)) - (2.0 + 150.0 * a2)))
+                * exp(-a2 / 0.025);
+    spl = max(spl, crown * 0.8);
+    for (int k = 0; k < 4; k++) {
+      float fk = float(k), hk = h12(id2 + fk * 1.31 + n2 * 0.7);
+      vec2 vk = vec2((hk - 0.5) * 500.0, -(250.0 + 300.0 * h12(id2 + fk * 2.9 + n2)));   // px/s
+      vec2 p1 = c2 + vk * a2 + vec2(0.0, 2450.0 * a2 * a2);
+      vec2 p0 = c2 + vk * max(a2 - 0.016, 0.0) + vec2(0.0, 2450.0 * max(a2 - 0.016, 0.0) * max(a2 - 0.016, 0.0));
+      float up = step(p1.y, c2.y + 1.0);                                // gone once it falls back
+      spl = max(spl, segment(pp, p0, p1, 0.2) * 0.45 * up * smoothstep(0.12, 0.06, a2));
+    }
+  }
+  return spl * slab;
 }
 
 // The people with umbrellas (hero/people.png, built by scripts/build_hero_people.py): each figure's
@@ -488,8 +576,9 @@ void main(){
       float near = smoothstep(0.15, 0.6, persp);            // far impacts are below a pixel
       float pit = max(i1.x, i2.x), crown = max(i1.y, i2.y);
       float hs = hard * (1.0 - fig);                        // drops hit the ground, not the people on it
-      col *= 1.0 - 0.22 * pit * hs * near * R;
-      col += vec3(0.86, 0.89, 0.92) * crown * hs * (0.10 + 0.22 * near) * R;
+      float hg = hs * (1.0 - smoothstep(0.2, 0.5, water));  // (on the water: nearRings, below)
+      col *= 1.0 - 0.22 * pit * hg * near * R;
+      col += vec3(0.86, 0.89, 0.92) * crown * hg * (0.10 + 0.22 * near) * R;
       // the surface turns rough: a fine shimmering stipple
       float st = vnoise(vec2(W.x * 220.0, W.y * 38.0) + vec2(uTime * 3.1, -uTime * 7.3));   // drifts, never re-seeds
       col *= 1.0 + (st - 0.5) * 0.10 * hs * R;
@@ -498,11 +587,15 @@ void main(){
       float mz = smoothstep(0.85, 0.35, persp) + 0.35 * up * (1.0 - water);   // far water, or ground
       col = mix(col, VEIL * 1.05, hard * R * clamp(mz, 0.0, 1.0) * (0.06 + 0.20 * smoothstep(0.3, 0.8, mist)) * (0.7 + 0.5 * gust));
       // near water boils: dense short-lived rings roughen it without greying it
-      if (water > 0.3 && persp > 0.15) {
-        vec2 i3 = impacts(W + 0.71, 30.0, 0.8 * R, 3.0);
-        float nv = water * R * smoothstep(0.15, 0.4, persp);
-        col *= 1.0 - 0.25 * i3.x * nv;
-        col += vec3(0.80, 0.84, 0.88) * i3.y * nv * 0.5;
+      // (further off a ring is a sub-pixel dash: there the stipple above stands for them)
+      if (water > 0.3 && persp > 0.45) {
+        // the water's mean velocity here (as in the flow above, without its wobble; recomputed rather
+        // than carried over from there, which cost 0.65 ms a frame on the Intel GPU even when dry)
+        vec2 wv = normalize(uv - VP + vec2(0.0, 0.02)) * (0.018 + 0.085 * persp) * water;
+        vec2 i3 = nearRings(uv * vec2(1920.0, 1080.0), wv * vec2(1920.0, 1080.0), 0.8 * R, persp);
+        float nv = water * R * smoothstep(0.45, 0.75, persp);
+        col *= 1.0 - 0.10 * i3.x * nv;
+        col += vec3(0.86, 0.89, 0.92) * i3.y * nv * 0.42;
       }
     }
 
@@ -517,29 +610,9 @@ void main(){
       float railM = railTop * smoothstep(0.93, 0.97, depth);
       col += vec3(0.88, 0.90, 0.93) * max(i1.y, i2.y) * railM * 0.65 * R;
       col *= 1.0 - 0.15 * max(i1.x, i2.x) * railM * R;
-      // splashes big enough to read, in picture pixels: a flat crown ring and droplets thrown up
-      vec2 pp = uv * vec2(1920.0, 1080.0);
-      vec2 G = pp / vec2(46.0, 30.0); vec2 id = floor(G);
-      vec3 r = h32(id + 41.0);
-      float P = 0.45 + 0.5 * r.z, cyc = uTime / P + r.x * 9.0, a = fract(cyc) * P;
-      if (h12(id + floor(cyc) * 3.7) < 0.9 * R && a < 0.16) {
-        vec2 c0 = (id + vec2(0.2 + 0.6 * h12(id + floor(cyc) * 1.9), 0.3 + 0.5 * h12(id + floor(cyc) * 2.3))) * vec2(46.0, 30.0);
-        c0.y = min(c0.y, 1054.0);                                       // land on the slab's top, not its face
-        vec2 dv = pp - c0;
-        float rad = 2.0 + 90.0 * a;                                    // the ring spreads ~12 px in 0.13 s
-        float ring = smoothstep(1.8, 0.4, abs(length(dv * vec2(1.0, 2.6)) - rad)) * smoothstep(0.16, 0.03, a);
-        col *= 1.0 - 0.35 * ring * nearHard;                          // the ring wets the concrete dark...
-        float spl = ring * 0.35;                                         // ...with a bright lip
-        for (int k = 0; k < 5; k++) {
-          float fk = float(k), hk = h12(id + fk * 1.31 + floor(cyc) * 0.7);
-          vec2 vk = vec2((hk - 0.5) * 220.0, -(130.0 + 160.0 * h12(id + fk * 2.9 + floor(cyc))));   // px/s
-          vec2 pk = c0 + vk * a + vec2(0.0, 0.5 * 2400.0 * a * a);                              // gravity, px/s^2
-          float rk = 0.8 + 0.8 * fract(hk * 7.0);
-          float mb = length(vk) * 0.004;                                                       // a little motion blur
-          spl = max(spl, smoothstep(rk + 1.0 + mb, rk - 0.5, length((pp - pk) * vec2(1.0, 1.0 / (1.0 + mb)))) * 0.6);
-        }
-        col = mix(col, vec3(0.97, 0.98, 1.0), spl * nearHard);   // droplets catch the sky: the brightest thing here
-      }
+      // splashes at the slab's own scale (see ledgeSplash): droplets catch the sky
+      float spl = ledgeSplash(uv * vec2(1920.0, 1080.0), R);
+      col = mix(col, vec3(0.92, 0.94, 0.97), spl * 0.75 * ledge);
       // a film of water on it reflects the pale sky
       col = mix(col, VEIL * 0.95, ledge * 0.18 * R * (0.6 + 0.4 * fbm(sp * 0.15 + uTime * 0.2)));
     }
@@ -648,7 +721,7 @@ const segBtns = Array.from(root.querySelectorAll('.cine-seg [data-mode]'));
 const st = {
   gl: null, onScreen: true, pageVisible: document.visibilityState === 'visible', reduced: REDUCED,
   mode: LEVELS[Q.get('rain')] !== undefined ? Q.get('rain') : 'live',
-  live: null, rain: 0, target: 0, par: [0, 0], parTarget: [0, 0], push: 0,
+  live: null, rain: 0, rainV: 0, target: 0, par: [0, 0], parTarget: [0, 0], push: 0,
   raf: 0, last: 0, fps: 30, frames: 0, lastFetch: 0, scale: 1, late: 0,
   K: null,    // the clock (see clockAdvance)
   fail: '',   // why the still picture is showing instead, if it is: for the browser checks
@@ -821,8 +894,7 @@ function resize() {
 function step(now) {
   const gap = st.last ? now - st.last : 0;
   const k = 1 - Math.pow(0.97, gap / 16.667 || 1);
-  st.rain += (st.target - st.rain) * Math.min(1, k * 0.6);
-  if (Math.abs(st.target - st.rain) < 0.002) st.rain = st.target;
+  [st.rain, st.rainV] = rainFollow(st.rain, st.rainV, st.target, Math.min(gap / 1000, 0.25));
   st.par[0] += (st.parTarget[0] - st.par[0]) * k;
   st.par[1] += (st.parTarget[1] - st.par[1]) * k;
   // a paused loop (tab hidden, hero scrolled away) resumes where it was, not where the wall clock
@@ -938,7 +1010,7 @@ function testHooks() {
   // the frame at time t (s since the clock's origin) and rain level, parallax par
   window.__cineFrame = (t, rain, w, h, par) => {
     stop(); st.mode = 'test'; size(w, h);
-    st.K = { a: clockAt(t, rain), b: null }; st.rain = st.target = rain; st.push = 0;
+    st.K = { a: clockAt(t, rain), b: null }; st.rain = st.target = rain; st.rainV = 0; st.push = 0;
     paint(par || [0, 0]);
     return canvas.toDataURL('image/png');
   };
@@ -947,10 +1019,22 @@ function testHooks() {
   window.__cineRun = (t0, rain, w, h, n) => {
     stop(); st.mode = 'test'; size(w, h);
     if (t0 !== null) st.K = { a: clockAt(t0, rain), b: null };
-    st.rain = st.target = rain; st.push = 0; st.par = [0, 0];
+    st.rain = st.target = rain; st.rainV = 0; st.push = 0; st.par = [0, 0];
     for (let i = 0; i < n; i++) clockAdvance(st.K, 1 / 30, rain);
     paint();
     return { url: canvas.toDataURL('image/png'), c: st.K.a.c, b: st.K.b ? st.K.b.c : null, w: dissolveWeight(st.K) };
+  };
+  // a change of rain mode through the runtime's own step(): start at t0 with rain `from`, then each
+  // __cineRampStep(n) advances n frames of 1/30 s toward `to` and draws the last one
+  window.__cineRampStart = (t0, from, to, w, h) => {
+    stop(); st.mode = 'test'; size(w, h);
+    st.K = { a: clockAt(t0, from), b: null }; st.rain = from; st.rainV = 0; st.target = to;
+    st.push = 0; st.par = [0, 0]; st.parTarget = [0, 0]; st.last = 1000;
+  };
+  window.__cineRampStep = n => {
+    for (let i = 0; i < n; i++) { step(st.last + 1000 / 30); st.last += 1000 / 30; }
+    paint([0, 0]);
+    return { url: canvas.toDataURL('image/png'), rain: st.rain, c: st.K.a.c };
   };
 }
 })();

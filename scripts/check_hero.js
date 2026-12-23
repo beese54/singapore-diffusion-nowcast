@@ -107,4 +107,20 @@ ok(!H.shouldRun({ ...base, reduced: true }), 'stops under reduced motion');
   // no speed x elapsed time in the shader where the speed changes (gusts): those must be uPh phases
   ok(!/uTime \* \([^)]*gust/.test(js) && !/uTime \* [\d.]+ \* \(1\.0 \+ gust\)/.test(js), 'no gust-dependent speed multiplies uTime');
 }
+// a change of rain mode eases in and out: small first frame, no overshoot, ~90% at 2 s, the same
+// curve at 30 and 60 fps, and it settles exactly on the target
+{
+  const run = (fps, from, to, secs) => { let x = from, v = 0; const xs = [x];
+    for (let i = 0; i < fps * secs; i++) { [x, v] = H.rainFollow(x, v, to, 1 / fps); xs.push(x); } return xs; };
+  const up = run(30, 0, 1, 6), steps = up.slice(1).map((x, i) => x - up[i]);
+  ok(up[1] < 0.005 && steps[0] < steps[10], `rain change eases in (first frame ${up[1].toFixed(4)})`);
+  ok(steps.every(d => d >= 0) && Math.max(...steps) < 0.03 && up.every(x => x <= 1), `no jump, no overshoot (max ${Math.max(...steps).toFixed(4)} a frame)`);
+  ok(up[60] > 0.85 && up[60] < 0.95 && up[up.length - 1] === 1, `about 90% after 2 s (${up[60].toFixed(3)}), then exactly there`);
+  const up60 = run(60, 0, 1, 2);
+  ok(Math.abs(up60[120] - up[60]) < 1e-9, 'the same curve at 60 fps');
+  // a new target mid-change (downpour, then back to drizzle at 0.5 s) never leaves [0, 1]
+  let x = 0, v = 0; for (let i = 0; i < 15; i++) [x, v] = H.rainFollow(x, v, 1, 1 / 30);
+  let hi = 0; for (let i = 0; i < 180; i++) { [x, v] = H.rainFollow(x, v, 0.35, 1 / 30); hi = Math.max(hi, x); }
+  ok(x === 0.35 && hi < 0.45, `a switch mid-change carries on a little (to ${hi.toFixed(3)}), then settles on the new level`);
+}
 console.log(`check_hero: ${n} checks passed`);

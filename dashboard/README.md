@@ -45,8 +45,11 @@ things using the depth map). It is labelled on screen as an AI illustration.
 G = foam, B = the flow angle inside those masks and, elsewhere, the glow of 22 lit lamps placed by hand.
 The shader uses them to make the outfall and weir fall and churn, and to light halos and the drops
 passing the lamps in rain. A downpour drains colour and contrast only with distance; the last few
-metres go darker and wetter instead, with splashes on the near ledge. Rounds, critiques and
-measurements: `tasks/hero_quality_log.md`.
+metres go darker and wetter instead. Rain on the near ledge is drawn at the ledge's own scale (about a
+metre away): a fizz of small flecks, each seen for a frame or two, and now and then a bigger drop's crown
+with a few faint droplets. On the near water, drops leave rings about three times as wide as tall (the
+angle the water is seen at), carried toward us by the flow; further off, a fine stipple stands for them.
+Rounds, critiques and measurements: `tasks/hero_quality_log.md`.
 
 **Sky map (`hero/sky.png`, built by `scripts/build_hero_sky.py`).** A 960×540 grey PNG (9 KB): each sky
 pixel's distance to the nearest thing that is not sky (depth map's black, largest piece, minus a hand box
@@ -79,7 +82,9 @@ same file below 760 px, so phones download one plate.
 returns one frame as a data URL, for frame-by-frame review (flicker, motion, 100% crops); `&plate=NAME`
 loads `hero/NAME.jpg` instead of the usual plate, to compare plates frame by frame.
 `window.__cineRun(t0, rain, w, h, n)` runs the runtime's own clock instead (start at `t0`, or `null` to
-carry on; advance `n` frames of 1/30 s; draw the last, with the wrap's crossfade when due), and
+carry on; advance `n` frames of 1/30 s; draw the last, with the wrap's crossfade when due);
+`window.__cineRampStart(t0, from, to, w, h)` then `window.__cineRampStep(n)` show a change of rain mode
+through the runtime's own `step()` (n frames of 1/30 s per call); and
 `&prec=low` makes the page behave as on a GPU without 32-bit fragment floats. `window.__cine.fail` says
 why the still picture is showing instead of the canvas (`reduced-motion`, `no-webgl`, `no-highp`,
 `setup`, `context-lost`; empty when the canvas runs).
@@ -92,7 +97,9 @@ and splash mist with the gusts; the rain's fall with the rain level) take their 
 worked out on the CPU (`uPh`), not speed × time: speed × time jumped whenever the speed changed, more
 the longer the page was open (at 50 min the veil over the far towers flickered by ~5/255 a frame).
 Gusts (`uGust`) and the sun's drift (`uLight`) come from the CPU too, on a clock that never wraps.
-A paused loop resumes where it stopped.
+A paused loop resumes where it stopped. A new rain level (a button, a gauge reading) is followed like a
+critically damped spring (`rainFollow`): it eases in from rest, does not overshoot, and is ~90% there
+after 2 s, the same curve at any frame rate.
 
 **Live rain.** The browser asks data.gov.sg's free real-time rainfall feed
 (`api-open.data.gov.sg/v2/real-time/api/rainfall`, CORS open, no key) on load and every 5 minutes
@@ -142,6 +149,8 @@ Before this, a first visit froze the page for ~5.5 s and texture uploads took ~4
 | Reduced motion | code path only (`return` before WebGL); not run in a browser | not browser-verified |
 | (2026-12-23) Reduced motion, no WebGL, no highp, a picture 404, a link error, context lost then restored: still picture shown, no JS errors, `__cine.fail` names the cause; restored context draws again | Playwright (SwiftShader), screenshots read | pass |
 | (2026-12-23) Clock wrap: consecutive frames across the wrap change no more than ordinary frames | `__cineRun`, frame differences by region | pass |
+| (2026-12-23) Rain mode change eases in and out (sky step 0.02/255 in the first frame, was 1.8; peak ~1.2) | `__cineRampStep`, frame differences by region; `check_hero.js` (5 checks) | pass |
+| (2026-12-23) Ledge splashes and water rings: cost on the Intel GPU +0.09 ms (downpour), +0.05 (drizzle), dry unchanged | headless Chromium on ANGLE/D3D11, `readPixels`-synced, A/B with the previous shader | pass |
 
 ## The story: "Follow one storm" (`story.js`, Pattern BB)
 

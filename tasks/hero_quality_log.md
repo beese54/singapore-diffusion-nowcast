@@ -269,3 +269,50 @@ Kept: the distance veil ("strongest part"), no flicker, flow direction and speed
   GPU live (window covered); a real 16-bit GPU (emulated).
 - Renders and scripts: scratchpad r4/perf/ (rt.py A/B and timing with a replaced hero.js, wrap.py,
   fallbacks.py, fp16.py; ab/, big/, wrap0/, wrap1/, oldwrap/, mp/, fb/, page/).
+
+### Round 4, builder 5: whole-picture polish (2026-12-23)
+- **Looked at** (1920x1080 test frames, dry / drizzle / downpour at t = 0, 7, 19 s plus runs of consecutive
+  frames, 100% and 2-5x crops; page screenshots desktop 1440x900 and phone 390x844@2 in three modes):
+  far tree line, far water, lamp halos, near ledge, railings, outfall and both spouts, the people, the
+  skyline, the sky. **The five worst, in order:** (1) splashes on the near ledge: clumps of opaque white
+  "pills" that sat in place for ~5 frames, and white chevrons on the slab's vertical front face (slow
+  droplets fell below their launch point: -v a + g a^2 / 2 > 0 at a = 0.16 s for v < 190 px/s); (2) rain
+  on the near and mid water drawn as short white horizontal dashes (rings laid out on the water plane came
+  out ~9:1 there) that stayed still on water flowing at 2.6 px a frame; (3) a change of rain mode started
+  at full speed in its first frame (the level moved 3.5% of the gap each frame: the sky jumped 1.8/255 at
+  the press, then slowed); (4) a faint warm cast on the sunlit mid trees in a downpour; (5) near streaks
+  like long uniform wires over the right block. (4) and (5) read fine at 1:1 (trees r-b 0.7 vs -6.5 for the
+  right bank; streaks vary in length and show mainly against the dark corridors): left as they are.
+- **Ledge** (`ledgeSplash`): at the ledge's own scale (~1 m away, ~500 px/m, so g ~ 4900 px/s^2): a fizz
+  of small soft flecks (11x7 px cells, a fleck lifts off its impact and is gone in ~1-2 frames), and now and
+  then a bigger drop's flat crown with four faint droplets smeared over 1/60 s that vanish as they fall
+  back. Only on the slab top (y 1012-1046 of the picture). The old "ring that darkens the concrete" was
+  dropped (the slab is already wet). Measured: bright outlier pixels on the front face 149 -> 59 (the rest
+  is the plate's own), slab region-mean step per frame max 0.65 -> 0.49; drizzle shows sparse flecks.
+- **Water rings** (`nearRings`): in picture px, ~3:1 (the near water is seen ~18-20 degrees down),
+  smaller and flatter with distance, a line ~1 px thick all round (distance measured through the ellipse's
+  gradient), spreading ~30 px/s, gone in 0.32 s, a short bright jet as the drop lands, and carried toward
+  us by the water's mean velocity. Only on the near water (persp > 0.45); the water-plane impacts now draw
+  only on the ground, and the fine stipple stands for distant rain on the water. Mid water reads as matte
+  stipple without dashes. A drift-carried ring can cross cells, so four cells are searched.
+  Cost on the laptop's Intel UHD (headless Chromium on ANGLE/D3D11, `readPixels`-synced, A/B with the
+  previous shader): first version +0.15 ms downpour and **+0.65 ms with no rain** although none of it runs
+  then: carrying the water velocity out of the flow branch in a variable did that (found by variants).
+  Recomputed in place: +0.09 ms downpour (6.24 -> 6.33), +0.05 drizzle, dry 1.87 -> 1.86; ledge splashes
+  cost nothing measurable; time to ready with an uncached shader no longer than before.
+- **Mode change** (`rainFollow`, exported): a critically damped follower (closed form, any frame length):
+  0 -> 1 is 0.002 after one frame, 0.37 at 0.67 s, 0.90 at 2 s, then exactly 1; a switch mid-change carries
+  on a little (to 0.42 for a drizzle target) and settles. Rendered through the runtime's own `step()` (new
+  `?test` hooks `__cineRampStart` / `__cineRampStep`): sky top brightness step 0.02 / 0.39 / 0.46 / ... 1.1
+  at most per frame (old: 1.82 in the first frame); the frame at R = 0.58 reads as a believable in-between.
+  check_hero 49 (5 new: eases in, no jump or overshoot, ~90% at 2 s, same curve at 60 fps, mid-change switch).
+- **Unchanged:** dry frames pixel-identical to before at t = 0, 7, 19; in rain, changes only below y 656
+  (water and ledge). motion_check identical in direction and speed (canal near 2.6-2.8 px/frame toward the
+  camera, sky and trees still); the weir curtain's per-frame change at t = 19 (max 4.1 drizzle) is the same
+  with the old shader. Contrast (contrast.py): headline >= 6.4:1, small text >= 4.9:1 at 1905/1440/1280/390,
+  downpour and dry. Numbers 686/686.
+- **Not checked:** watched as video on a real screen (judged from frame runs); real phones. The clouds still
+  slide a little while the rain level changes (their speed follows it; ~0.8 px a frame at most mid-change,
+  read as the wind rising; mostly under the veil in a downpour).
+- Renders: scratchpad r4/polish/ (base/ and seq/ before, v1-v5 drafts, fin/ and fseq/ final, ramp0/ old and
+  ramp1/ new mode change, page1/ screenshots, tools/ crop, strip, ramp, pairs and GPU timing scripts).
