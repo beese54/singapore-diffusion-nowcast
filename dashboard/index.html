@@ -70,7 +70,7 @@
     <p class="story-lede">One real storm, step by step: what the radar showed, what the AI drew, when each warning came,
       and when the drain filled and the street flooded. Press Play, or step through with Next (on a wide screen, scrolling works too). Arrows point at the map
       or chart each step talks about.</p>
-    <details class="story-words" id="story-words" hidden><summary>Words used in the story</summary><dl id="story-words-list"></dl></details>
+    <details class="story-words" id="story-words" hidden><summary>Words used on this page</summary><dl id="story-words-list"></dl></details>
   </div>
   <div class="wrap story-grid">
     <div class="story-stage" id="story-stage">
@@ -181,7 +181,7 @@
   <div class="verdict" id="verdict" aria-live="polite"></div>
   <div class="grid4">
     <figure><div class="panel" id="ex-obs"></div><figcaption><b>1 · What actually fell</b> at that time</figcaption></figure>
-    <figure><div class="panel" id="ex-per"></div><figcaption><b>2 · Naive forecast:</b> the latest radar map, unchanged</figcaption></figure>
+    <figure><div class="panel" id="ex-per"></div><figcaption><b>2 · No-change guess:</b> the latest radar map, unchanged</figcaption></figure>
     <figure><div class="panel" id="ex-mean"></div><figcaption><b>3 · AI model:</b> the typical rain of its 8 futures</figcaption></figure>
     <figure><div class="panel" id="ex-p10"></div><figcaption><b>4 · AI model's warning:</b> how many futures show heavy rain (≥10 mm/hr)</figcaption></figure>
   </div>
@@ -200,27 +200,35 @@
 </section>
 
 <section id="evidence" class="wrap">
-  <h2>The evidence</h2>
-  <p>Two floods are anecdotes. The real test is 200 forecasts, each with 8 futures, spread across a 12-day period
-    (<span id="ev-period"></span>) that the model never saw in training, each compared with the naive forecast.</p>
-  <ul class="summary" id="ev-summary"></ul>
-  <h3>When it warns of heavy rain, is it right?</h3>
-  <p>The practical question for anyone deciding whether to act: split Singapore into 2 × 2 km squares and, for every
-    forecast in the test period, check whether heavy rain (10 mm/hr or more) really came where a warning was given.</p>
-  <div class="table-wrap"><table id="ev-warn"></table></div>
-  <p class="note" id="ev-warn-note"></p>
-  <div class="table-wrap"><table id="ev-table"></table></div>
-  <p class="note">For researchers: overall accuracy is CRPS skill against persistence; placement is the pooled
-    fractions skill score (FSS, 0 to 1, higher is better) within a 12 km neighbourhood. At 60–90 min CRPS alone
-    flatters a model that spreads weak rain around, which is why both are shown. Full details in docs/RESULTS.md.</p>
-  <h3>Placement at different map scales <small>(score, model / naive; blue = model better, red = worse)</small></h3>
-  <div id="ev-fss" class="fss-grid"></div>
-  <h3>Did it put rain on real flood sites beforehand?</h3>
-  <div class="table-wrap"><table id="ev-flood"></table></div>
-  <p class="note">Counts of flood reports where the forecast put rain (≥2 mm/hr in at least 4 of 8 futures) within
-    1.4 km beforehand. The last column checks the model is not simply raining everywhere: on ordinary days it raises
-    an alarm at these places rarely. Only floods the model never trained on are counted, and they come from about
-    three storms, so read these as indicative.</p>
+  <h2>The evidence, in five statements</h2>
+  <p class="ev-intro" id="ev-intro">Two tests on radar the AI never trained on, plus the drain-alert race.</p>
+  <ol class="ev-list" id="ev-list"></ol>
+  <div class="race-key ev-key"><span><i class="sw-ai"></i>The AI</span><span><i class="sw-map"></i>Sliding the map</span><span><i class="sw-pers"></i>No-change guess</span></div>
+  <details class="ev-full">
+    <summary>The full numbers</summary>
+    <h3>Later weeks (the second, larger test)</h3>
+    <div class="table-wrap"><table id="ev-t2"></table></div>
+    <p class="note" id="ev-t2-note"></p>
+    <h3>First test: when it warns of heavy rain, is it right?</h3>
+    <p>The test period is <span id="ev-period"></span>. Split Singapore into 2 × 2 km squares and, for every forecast,
+      check whether heavy rain (10 mm/hr or more) really came where a warning was given.</p>
+    <div class="table-wrap"><table id="ev-warn"></table></div>
+    <p class="note" id="ev-warn-note"></p>
+    <h3>First test: overall accuracy and placement</h3>
+    <ul class="summary" id="ev-summary"></ul>
+    <div class="table-wrap"><table id="ev-table"></table></div>
+    <p class="note">For researchers: overall accuracy is CRPS skill against persistence (the no-change guess); placement is the pooled
+      fractions skill score (FSS, 0 to 1, higher is better) within a 12 km neighbourhood. At 60–90 min CRPS alone
+      flatters a model that spreads weak rain around, which is why both are shown. Full details in docs/RESULTS.md.</p>
+    <h3>First test: placement at different map scales <small>(score, AI / no-change guess; blue = AI better, red = worse)</small></h3>
+    <div id="ev-fss" class="fss-grid"></div>
+    <h3>First test: did it put rain on real flood sites beforehand?</h3>
+    <div class="table-wrap"><table id="ev-flood"></table></div>
+    <p class="note">Counts of flood reports where the forecast put rain (≥2 mm/hr in at least 4 of 8 futures) within
+      1.4 km beforehand. The last column checks the model is not simply raining everywhere: on ordinary days it raises
+      an alarm at these places rarely. Only floods the model never trained on are counted, and they come from about
+      three storms, so read these as indicative.</p>
+  </details>
 </section>
 
 <section id="live" class="wrap">

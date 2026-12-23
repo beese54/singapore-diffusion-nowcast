@@ -195,3 +195,28 @@ motion, captions readable if anything fails.
 Radar imagery © National Environment Agency (NEA) / Meteorological Service Singapore
 (weather.gov.sg), shown for personal, non-commercial, informational purposes only
 (see the page footer and `docs/DATA.md`).
+
+## Evidence (Phase 3): five statements, then the full numbers
+
+`#evidence` leads with five plain statements, each with one small bar picture in the fair race's style
+(AI orange, sliding the map blue, no-change guess grey; every bar also carries its label and value):
+
+1. Drain alerts: sliding the map warned of more, and earlier (the fair race, `results.fair_race`).
+2. Light rain 30 min ahead: the AI places it a little better than the no-change guess; not further ahead.
+3. Heavy rain: no better than the no-change guess.
+4. Heavy-rain warnings: right about 1 time in 5 in the later weeks, like the simple methods.
+5. Early warnings where the radar shows none yet: possible, but about 3 in 4 are false alarms (first test).
+
+Statements 2–4 use the later, larger test (Test 2: 400 forecasts, 41 days), exported by
+`build_dashboard.export_test2()` from `results/test2/replication.json` into `data.json` `results.test2`;
+the first test is quoted beside it. All tables moved into "The full numbers" (`details.ev-full`), with a
+new Test 2 table. "Naive forecast" is now "no-change guess" throughout; the story's glossary is titled
+"Words used on this page".
+
+`check_dashboard_numbers.py` (`check_evidence`) confirms `results.test2` matches `replication.json`, and
+that each worded claim still holds in the results ("a little better" needs the 30-min light-rain
+difference's range above 0; "too close to call" needs the heavy-rain range to include 0; and so on). A
+copy of data.json with two altered values fails three checks.
+
+Verified 2026-12-23: 685 checks pass; screenshots of the section read at 1440 dark and light (full numbers
+open) and 390 px; no console errors; no horizontal scroll.

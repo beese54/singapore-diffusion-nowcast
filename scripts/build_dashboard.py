@@ -246,7 +246,25 @@ def export_results() -> dict:
                         "extrap": hyb["scores"]["extrap"], "hybrid": hyb["scores"]["H"],
                         "hybrid_verdict": hyb["verdict"]}
     res["fair_race"] = export_fair_race()
+    res["test2"] = export_test2()
     return res
+
+
+TEST2_SCORES = ["fss2_model", "fss2_pers", "fss2_diff", "fss10_model", "fss10_pers", "fss10_diff",
+                "uncal_precision", "naive_precision", "extrap_precision", "base_rate", "uncal_times_chance"]
+
+
+def export_test2() -> dict:
+    """The replication on later weeks (Test 2, results/test2/replication.json): the larger,
+    newer test the evidence section leads with. The first test is kept for comparison."""
+    R = json.loads((ROOT / "results" / "test2" / "replication.json").read_text())["periods"]
+    out = {"source": "results/test2/replication.json"}
+    for per in ("test", "test2"):
+        out[per] = {}
+        for L, v in R[per]["by_lead"].items():
+            out[per][L] = {"forecasts": v["forecasts"], "days": v["days"], "period_utc": v["period_utc"],
+                           **{k: {"value": v["scores"][k]["value"], "ci": v["scores"][k]["ci"]} for k in TEST2_SCORES}}
+    return out
 
 
 def export_fair_race() -> dict:

@@ -521,22 +521,112 @@ function fairRace(D) {
     `each method warned for. Source: ${F.source}. These storms were also used to choose the warning rule, so a fresh test on new storms will settle it.`;
 }
 
+// Evidence, Phase 3: five plain statements, one small picture each, led by the fair race.
+// Every number is read from data.json (results/test2/replication.json, the fair race, warning_skill.json).
+function evidenceStatements(D) {
+  const R = D.results, F = R.fair_race, T1 = R.test2.test, T2 = R.test2.test2;
+  const pct = (v) => Math.round(v * 100), f2 = (v) => v.toFixed(2);
+  const mean = (a) => a.reduce((s, x) => s + x, 0) / a.length;
+  const span = (a, f = (x) => x) => { const lo = Math.min(...a.map(f)), hi = Math.max(...a.map(f)); return lo === hi ? `${lo}` : `${lo}–${hi}`; };
+  const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const day = (s) => { const d = new Date(Date.parse(s + 'Z') + 8 * 3600e3); return `${d.getUTCDate()} ${MON[d.getUTCMonth()]}`; };   // SGT
+  const t1 = T1['30'], t2 = T2['30'];
+  $('ev-intro').textContent =
+    `Two tests on radar the AI never trained on: a first test of ${t1.forecasts} forecasts over ${t1.days} days ` +
+    `(${day(t1.period_utc[0])} to ${day(t1.period_utc[1])}), and a larger one of ${t2.forecasts} forecasts over ${t2.days} days ` +
+    `(${day(t2.period_utc[0])} to ${day(t2.period_utc[1])}). Each forecast is compared with the no-change guess, and heavy-rain ` +
+    `warnings also with sliding the map. The drain-alert race comes from the later storms.`;
+  // one bar row: label, bar (width = v / max), value
+  const bar = (who, cls, v, max, val, tip) =>
+    `<div class="race-row ev-row" title="${tip}"><span class="who">${who}</span><span class="race-track"><span class="race-bar ${cls}" style="width:${Math.max(0.5, v / max * 100)}%"></span></span><span class="val">${val}</span></div>`;
+  const pair = (lead, a, b, what) =>
+    `<div class="ev-pair"><span class="ev-lead">${lead} min</span>` +
+    bar('The AI', 'ai', a, 1, f2(a), `${lead} minutes ahead, ${what}: the AI ${f2(a)}`) +
+    bar('No-change', 'pers', b, 1, f2(b), `${lead} minutes ahead, ${what}: the no-change guess ${f2(b)}`) + '</div>';
+  const axis = (l, m, r) => `<div class="race-axis"><span>${l}</span><span>${m}</span><span>${r}</span></div>`;
+  const leads = ['30', '60', '90'];
+  const Rr = F.rules, n = F.alerts;
+  const map20 = mean(Rr.E.coverage_20), ai20 = mean(Rr.M3.coverage_20);
+  const w = (k, L = '30', T = T2) => T[L][k].value;
+  const only = R.warning['30'].model_only_warnings;
+  const items = [
+    { h: 'For drain alerts, sliding the map warned of more, and earlier.',
+      p: `Over ${n} drain alerts on ${F.storm_days} storm days, with both set to the same number of false alarms, sliding the map warned ` +
+         `${pct(map20)}% of them at least 20 minutes ahead and the AI ${span(Rr.M3.coverage_20, pct)}%. When they did warn, it was typically ` +
+         `${span(Rr.E.median_lead_min, Math.round)} minutes ahead against ${span(Rr.M3.median_lead_min, Math.round)}. <a href="#race">The fair race</a>`,
+      pic: `<p class="ev-cap">Drain alerts warned at least 20 minutes ahead, out of ${n}</p>` +
+           bar('Sliding the map', 'map', map20, 1, `${pct(map20)}%`, `Sliding the map: ${pct(map20)}%`) +
+           bar('The AI', 'ai', ai20, 1, `${pct(ai20)}%`, `The AI: ${pct(ai20)}%, mean of two random draws`) + axis('0%', '50%', '100%') },
+    { h: '30 minutes ahead, the AI places rain a little better than the no-change guess. Further ahead it does not.',
+      p: `On a placement score from 0 to 1 (1 means rain in the right places, judged within about 12 km), for rain of 2 mm an hour ` +
+         `or more: ${f2(w('fss2_model'))} against ${f2(w('fss2_pers'))} in the later weeks, and ${f2(w('fss2_model', '30', T1))} against ` +
+         `${f2(w('fss2_pers', '30', T1))} in the first test. At 60 and 90 minutes the no-change guess scored higher in the later weeks.`,
+      pic: `<p class="ev-cap">Placement score, rain of 2 mm an hour or more, later weeks</p>` +
+           leads.map((L) => pair(L, w('fss2_model', L), w('fss2_pers', L), 'light-rain placement')).join('') + axis('0', '0.5', '1') },
+    { h: 'For heavy rain, the AI is no better than the no-change guess.',
+      p: `Placing heavy rain (10 mm an hour or more) is the hard part. In the later weeks the AI scored ${f2(w('fss10_model'))} against ` +
+         `${f2(w('fss10_pers'))} at 30 minutes, too close to call, and level or behind further ahead. In the first test the no-change ` +
+         `guess scored higher at every lead. This is the main problem left to solve.`,
+      pic: `<p class="ev-cap">Placement score, heavy rain, later weeks</p>` +
+           leads.map((L) => pair(L, w('fss10_model', L), w('fss10_pers', L), 'heavy-rain placement')).join('') + axis('0', '0.5', '1') },
+    { h: `When it warns of heavy rain, it is right about 1 time in ${Math.round(1 / w('uncal_precision'))}, like the simple methods.`,
+      p: `30 minutes ahead in the later weeks, ${pct(w('uncal_precision'))}% of the AI's heavy-rain warnings came true, against ` +
+         `${pct(w('extrap_precision'))}% for sliding the map and ${pct(w('naive_precision'))}% for the no-change guess (about 1 in ` +
+         `${Math.round(1 / w('uncal_precision', '30', T1))} for all three in the stormier first test). Heavy rain covers under 1% of the ` +
+         `map at any moment, so that is about ${Math.round(w('uncal_times_chance'))} times better than guessing, but no better than the simple methods.`,
+      pic: `<p class="ev-cap">Heavy-rain warnings that came true, 30 minutes ahead, later weeks</p>` +
+           bar('The AI', 'ai', w('uncal_precision'), 0.5, `${pct(w('uncal_precision'))}%`, 'The AI') +
+           bar('Sliding the map', 'map', w('extrap_precision'), 0.5, `${pct(w('extrap_precision'))}%`, 'Sliding the map') +
+           bar('No-change', 'pers', w('naive_precision'), 0.5, `${pct(w('naive_precision'))}%`, 'The no-change guess') +
+           bar('Guessing', 'chance', w('base_rate'), 0.5, `${(w('base_rate') * 100).toFixed(1)}%`, 'Warning at random') + axis('0%', '25%', '50%') },
+    { h: 'It can warn where the radar shows no heavy rain yet, but most of those warnings are false alarms.',
+      p: `In the first test, 30 minutes ahead, it gave ${only.warnings.toLocaleString('en-GB')} warnings where the radar showed no heavy rain yet. ` +
+         `${only.came_true} came true, flagging ${pct(only.share_of_all_heavy_rain)}% of all the heavy rain before it arrived, which the ` +
+         `no-change guess can never do; sliding the map can, for rain that moves in. About ${Math.round((1 - only.precision) * 4)} in 4 of ` +
+         `those warnings were false alarms.`,
+      pic: `<p class="ev-cap">Its ${only.warnings.toLocaleString('en-GB')} early warnings, first test</p>` +
+           `<div class="ev-stack" role="img" aria-label="${only.came_true} came true, ${only.warnings - only.came_true} false alarms">` +
+           `<span class="race-bar ai" style="width:${only.precision * 100}%"></span><span class="ev-false" style="width:${(1 - only.precision) * 100}%"></span></div>` +
+           `<div class="ev-stack-key"><span><i class="sw-ai"></i>${only.came_true} came true</span><span><i class="sw-false"></i>${only.warnings - only.came_true} false alarms</span></div>` },
+  ];
+  $('ev-list').innerHTML = items.map((it, i) =>
+    `<li class="ev-item"><div class="ev-text"><span class="ev-n" aria-hidden="true">${i + 1}</span><h3>${it.h}</h3><p>${it.p}</p></div>` +
+    `<figure class="ev-pic">${it.pic}</figure></li>`).join('');
+  // the second test's numbers, in full
+  const ci = (x, f) => `${f(x.value)} <small>(${f(x.ci[0])} to ${f(x.ci[1])})</small>`;
+  let tt = '<thead><tr><th>How far ahead</th><th>Light rain in the right place<br><small>AI / no-change guess (FSS ≥2 mm/hr)</small></th>' +
+    '<th>Heavy rain in the right place<br><small>AI / no-change guess (FSS ≥10 mm/hr)</small></th>' +
+    '<th>Heavy-rain warnings that came true<br><small>AI · sliding the map · no-change guess</small></th></tr></thead><tbody>';
+  for (const L of leads) {
+    const r = T2[L], sg = (v) => { const s = v.toFixed(2); return s === '-0.00' || s === '0.00' ? '0.00' : (v > 0 ? '+' : '') + s; };
+    tt += `<tr><td>${L} min</td><td>${f2(r.fss2_model.value)} / ${f2(r.fss2_pers.value)}<br><small>difference ${ci(r.fss2_diff, sg)}</small></td>` +
+      `<td>${f2(r.fss10_model.value)} / ${f2(r.fss10_pers.value)}<br><small>difference ${ci(r.fss10_diff, sg)}</small></td>` +
+      `<td>${pct(r.uncal_precision.value)}% · ${pct(r.extrap_precision.value)}% · ${pct(r.naive_precision.value)}%</td></tr>`;
+  }
+  $('ev-t2').innerHTML = tt + '</tbody>';
+  $('ev-period').textContent = `${day(t1.period_utc[0])} to ${day(t1.period_utc[1])} (${t1.days} days)`;
+  $('ev-t2-note').innerHTML = `${t2.forecasts} forecasts over ${t2.days} days, ${day(t2.period_utc[0])} to ${day(t2.period_utc[1])}. ` +
+    `In brackets: the 95% range of the difference, from resampling whole days; a range that includes 0 is too close to call. ` +
+    `A warning is at least 2 of 8 futures with heavy rain in a 2 × 2 km box. Source: ${R.test2.source}.`;
+}
+
 function evidence(D) {
   const R = D.results;
   $('ev-period').textContent = `${R.period[0].slice(0, 10)} to ${R.period[1].slice(0, 10)}`;
+  if (R.test2) evidenceStatements(D);   // overwrites #ev-period with the SGT dates
   // colour by the numbers as DISPLAYED (2 dp): 0.558 vs 0.558 is a tie, not a win
   const cls = (a, b) => { const x = +(+a).toFixed(2), y = +(+b).toFixed(2); return x > y ? 'good' : x < y ? 'bad' : ''; };
   const h = R.headline;
   $('ev-summary').innerHTML =
-    `<li><b>30 minutes ahead, the model beats the naive forecast overall</b>: its probability forecasts have ` +
+    `<li><b>30 minutes ahead, the model beats the no-change guess overall</b>: its probability forecasts have ` +
     `${Math.round(h['30'].crps_skill * 100)}% lower error (likely range ${Math.round(h['30'].crps_ci[0] * 100)}–${Math.round(h['30'].crps_ci[1] * 100)}%), ` +
     `and it puts light rain in the right place more often (score ${h['30'].fss2[0].toFixed(2)} vs ${h['30'].fss2[1].toFixed(2)}).</li>` +
-    `<li><b>Heavy rain is not solved:</b> for downpours of 10 mm/hr and more, the naive forecast still places rain better at every lead ` +
+    `<li><b>Heavy rain is not solved:</b> for downpours of 10 mm/hr and more, the no-change guess still places rain better at every lead ` +
     `(${h['30'].fss10[0].toFixed(2)} vs ${h['30'].fss10[1].toFixed(2)} at 30 minutes). This is the main problem left.</li>` +
-    `<li><b>60 and 90 minutes ahead</b>, the model only matches or slightly beats the naive forecast, and only for light rain.</li>`;
-  let html = '<thead><tr><th>How far ahead</th><th>Overall accuracy<br><small>% lower error than naive (CRPS skill, 95% range)</small></th>' +
-    '<th>Light rain in the right place<br><small>score, model / naive (FSS ≥2 mm/hr)</small></th>' +
-    '<th>Heavy rain in the right place<br><small>score, model / naive (FSS ≥10 mm/hr)</small></th></tr></thead><tbody>';
+    `<li><b>60 and 90 minutes ahead</b>, the model only matches or slightly beats the no-change guess, and only for light rain.</li>`;
+  let html = '<thead><tr><th>How far ahead</th><th>Overall accuracy<br><small>% lower error than the no-change guess (CRPS skill, 95% range)</small></th>' +
+    '<th>Light rain in the right place<br><small>score, AI / no-change guess (FSS ≥2 mm/hr)</small></th>' +
+    '<th>Heavy rain in the right place<br><small>score, AI / no-change guess (FSS ≥10 mm/hr)</small></th></tr></thead><tbody>';
   for (const L of ['30', '60', '90']) {
     const r = R.headline[L];
     html += `<tr><td>${L} min</td><td class="${r.crps_ci[0] > 0 ? 'good' : ''}">${Math.round(r.crps_skill * 100)}% <small>(${Math.round(r.crps_ci[0] * 100)}–${Math.round(r.crps_ci[1] * 100)}%)</small></td>` +
@@ -555,8 +645,8 @@ function evidence(D) {
     card.innerHTML = t + '</tbody></table>';
     return card;
   }));
-  let ft = '<thead><tr><th>How far ahead</th><th>Floods during the test period<br><small>18 &amp; 22 Sep: model / naive</small></th>' +
-    '<th>Floods after it<br><small>27 Sep: model / naive</small></th><th>How often it raises an alarm on ordinary days<br><small>model / naive</small></th></tr></thead><tbody>';
+  let ft = '<thead><tr><th>How far ahead</th><th>Floods during the test period<br><small>18 &amp; 22 Sep: AI / no-change guess</small></th>' +
+    '<th>Floods after it<br><small>27 Sep: AI / no-change guess</small></th><th>How often it raises an alarm on ordinary days<br><small>AI / no-change guess</small></th></tr></thead><tbody>';
   for (const L of ['30', '60', '90']) {
     const f = R.flood_events[L], a = f.test, b = f.after_test;
     ft += `<tr><td>${L} min</td><td class="${cls(a.model_hits, a.persistence_hits)}">${a.model_hits}/${a.n} vs ${a.persistence_hits}/${a.n}</td>` +
@@ -568,8 +658,8 @@ function evidence(D) {
   // "When it warns, is it right?" -- results/warning_skill.json
   const W = R.warning, pc = (v) => Math.round(v * 100) + '%';
   const rng = (c) => `<small>(${pc(c[0])}–${pc(c[1])})</small>`;
-  let wt = '<thead><tr><th>How far ahead</th><th>Catches this share of downpours<br><small>AI model (95% range) · naive</small></th>' +
-    '<th>Right when it warns<br><small>AI model (95% range) · naive</small></th><th>Compared with guessing</th></tr></thead><tbody>';
+  let wt = '<thead><tr><th>How far ahead</th><th>Catches this share of downpours<br><small>AI model (95% range) · no-change guess</small></th>' +
+    '<th>Right when it warns<br><small>AI model (95% range) · no-change guess</small></th><th>Compared with guessing</th></tr></thead><tbody>';
   for (const L of ['30', '60', '90']) {
     const w = W[L];
     wt += `<tr><td>${L} min</td><td class="${cls(w.model.catch_rate, w.naive.catch_rate)}">${pc(w.model.catch_rate)} ${rng(w.model.catch_rate_ci)} · ${pc(w.naive.catch_rate)}</td>` +
@@ -582,8 +672,8 @@ function evidence(D) {
     `Heavy rain falls in only about ${(w30.base_rate * 100).toFixed(1)}% of squares at any moment, so a warning that is right ` +
     `1 time in 3 is far better than chance. <b>The model's distinctive value</b> is warning where the radar shows no heavy rain ` +
     `yet: at 30 minutes it gave ${only.warnings.toLocaleString()} such warnings, ${only.came_true} came true — about ` +
-    `${pc(only.share_of_all_heavy_rain)} of all downpours flagged before they arrived, which the naive forecast can never do — ` +
-    `but ${pc(1 - only.precision)} of those early warnings were false alarms. At 60 and 90 minutes it is no better than the naive forecast.`;
+    `${pc(only.share_of_all_heavy_rain)} of all downpours flagged before they arrived, which the no-change guess can never do — ` +
+    `but ${pc(1 - only.precision)} of those early warnings were false alarms. At 60 and 90 minutes it is no better than the no-change guess.`;
   const W60 = R.warning60;
   if (W60) $('ev-warn-note').innerHTML +=
     `<br><br><b>60 minutes ahead, use plain extrapolation for heavy-rain warnings.</b> Simply moving the latest radar map along ` +

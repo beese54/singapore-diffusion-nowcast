@@ -626,6 +626,45 @@ def check_story(story: dict, data: dict, index_html: str) -> None:
         check(t in allt, f"page: #story static text states '{t}', which is not in story.json")
 
 
+# ── 4: the evidence statements (Phase 3) ────────────────────────────────────
+# Their numbers are read from data.json by app.js, but some words are fixed text. Each such
+# word must still hold in the results, so a rebuilt results file cannot leave a claim behind.
+def check_evidence(data: dict, app_js: str) -> None:
+    print("evidence statements")
+    T = data["results"].get("test2")
+    check(T is not None, "evidence: data.json has no results.test2 (build_dashboard.export_test2)")
+    if not T:
+        return
+    rep = load(T2 / "replication.json")["periods"]
+    for per in ("test", "test2"):
+        for L in ("30", "60", "90"):
+            for k in ("fss2_model", "fss10_model", "uncal_precision"):
+                check(abs(T[per][L][k]["value"] - rep[per]["by_lead"][L]["scores"][k]["value"]) < 1e-9,
+                      f"evidence: data.json test2.{per}.{L}.{k} differs from replication.json")
+    t1, t2 = T["test"], T["test2"]
+    v = lambda d, L, k: d[L][k]["value"]
+    ci = lambda d, L, k: d[L][k]["ci"]
+    claims = [
+        ("places rain a little better than the no-change guess", ci(t2, "30", "fss2_diff")[0] > 0,
+         "later-weeks 30-min light-rain difference must be clearly above 0"),
+        ("Further ahead it does not", all(v(t2, L, "fss2_model") <= v(t2, L, "fss2_pers") for L in ("60", "90")),
+         "at 60 and 90 min the AI must not score higher on light rain"),
+        ("too close to call", ci(t2, "30", "fss10_diff")[0] < 0 < ci(t2, "30", "fss10_diff")[1],
+         "later-weeks 30-min heavy-rain difference range must include 0"),
+        ("level or behind further ahead", all(v(t2, L, "fss10_diff") <= 0.005 for L in ("60", "90")),
+         "at 60 and 90 min the AI must not be ahead on heavy rain"),
+        ("guess scored higher at every lead", all(v(t1, L, "fss10_diff") < 0 for L in ("30", "60", "90")),
+         "first test: the no-change guess must be ahead on heavy rain at every lead"),
+        ("no better than the simple methods", v(t2, "30", "uncal_precision") - max(v(t2, "30", "extrap_precision"),
+                                                                                    v(t2, "30", "naive_precision")) < 0.05,
+         "later-weeks warning precision must be within 5 points of the simple methods"),
+        ("Heavy rain covers under 1% of the", v(t2, "30", "base_rate") < 0.01, "later-weeks base rate must be under 1%"),
+    ]
+    for phrase, holds, why in claims:
+        check(phrase in app_js, f"evidence: phrase '{phrase}' not found in app.js")
+        check(holds, f"evidence: '{phrase}' no longer holds: {why}")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[1])
     ap.add_argument("--index", type=Path, default=ROOT / "dashboard" / "index.html")
@@ -643,6 +682,7 @@ def main() -> None:
     story = load(a.story)
     check_cine_and_why(index_html, data, story)
     check_story(story, data, index_html)
+    check_evidence(data, a.app.read_text(encoding="utf-8"))
     print(f"{PASSED} checks passed, {len(FAIL)} failed")
     sys.exit(1 if FAIL else 0)
 

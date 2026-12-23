@@ -13,6 +13,7 @@
   --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --race-map: #257de0;
   --race-ai: #f47230;
+  --race-pers: #9aa4ae;   /* the no-change guess: a baseline grey (checked with the dataviz validator) */
   --mono: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
   color-scheme: light;
 }
@@ -20,14 +21,14 @@
   :root:not([data-theme="light"]) {
     --bg: #0c1319; --surface: #131d26; --ink: #e5ebf0; --muted: #98a6b3; --line: #243240;
     --accent: #5cc3dd; --accent-soft: #15303b; --warn: #ff7a6b; --panel-bg: #060c11;
-    --race-map: #338ced; --race-ai: #e76624;
+    --race-map: #338ced; --race-ai: #e76624; --race-pers: #96a1ac;
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
   --bg: #0c1319; --surface: #131d26; --ink: #e5ebf0; --muted: #98a6b3; --line: #243240;
   --accent: #5cc3dd; --accent-soft: #15303b; --warn: #ff7a6b; --panel-bg: #060c11;
-  --race-map: #338ced; --race-ai: #e76624;
+  --race-map: #338ced; --race-ai: #e76624; --race-pers: #96a1ac;
   color-scheme: dark;
 }
 
@@ -213,6 +214,44 @@ td.bad { color: var(--warn); font-weight: 600; }
 .race-key { display: flex; flex-wrap: wrap; gap: 16px; font-size: 0.82rem; color: var(--muted); }
 .race-key i { display: inline-block; width: 12px; height: 12px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
 .race-key .sw-map { background: var(--race-map); } .race-key .sw-ai { background: var(--race-ai); }
+.race-key .sw-pers, .race-bar.pers { background: var(--race-pers); }
+.race-bar.chance { background: var(--muted); }
+/* Evidence, Phase 3: five statements, each with one small picture */
+.ev-intro { max-width: 75ch; }
+.ev-list { list-style: none; margin: 18px 0 10px; padding: 0; display: grid; gap: 14px; }
+.ev-item { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 18px 28px; align-items: center;
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; }
+.ev-text { position: relative; padding-left: 44px; }
+.ev-n { position: absolute; left: 0; top: 2px; width: 30px; height: 30px; border-radius: 50%; background: var(--accent-soft);
+  color: var(--accent); font-weight: 700; display: grid; place-items: center; font-size: 0.95rem; }
+.ev-text h3 { margin: 0 0 6px; font-size: 1.08rem; line-height: 1.3; }
+.ev-text p { margin: 0; color: var(--muted); max-width: 60ch; }
+.ev-pic { margin: 0; }
+.ev-cap { margin: 0 0 4px; font-size: 0.8rem; color: var(--muted); }
+.ev-row { margin: 5px 0; }
+.ev-pair { display: grid; grid-template-columns: 3.2rem minmax(0, 1fr); align-items: center; column-gap: 6px; margin: 2px 0 6px; }
+.ev-pair .ev-lead { grid-row: span 2; font-size: 0.82rem; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ev-pair .race-row { margin: 2px 0; grid-template-columns: minmax(0, 5.6rem) minmax(0, 1fr) minmax(0, 3rem); }
+.ev-pair .race-row .who { font-size: 0.8rem; }
+.ev-pair .race-track { height: 14px; }
+.ev-pic .ev-pair ~ .race-axis { margin-left: calc(3.2rem + 6px + 5.6rem + 10px); margin-right: calc(3rem + 10px); }
+.ev-stack { display: flex; height: 24px; border-radius: 4px; overflow: hidden; gap: 2px; margin: 6px 0; }
+.ev-stack .race-bar { position: static; border-radius: 0; }
+.ev-false { background: repeating-linear-gradient(135deg, var(--line) 0 5px, transparent 5px 9px); border: 1px solid var(--line); }
+.ev-stack-key { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 0.82rem; color: var(--muted); }
+.ev-stack-key i { display: inline-block; width: 12px; height: 12px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+.ev-stack-key .sw-ai { background: var(--race-ai); }
+.ev-stack-key .sw-false { background: repeating-linear-gradient(135deg, var(--muted) 0 2px, transparent 2px 4px); border: 1px solid var(--line); }
+.ev-key { margin: 0 0 12px; }
+.ev-full { margin: 6px 0 32px; }
+.ev-full > summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+.ev-full h3 { font-size: 1rem; margin-top: 1.4em; }
+@media (max-width: 760px) {
+  .ev-item { grid-template-columns: minmax(0, 1fr); padding: 14px; }
+  .ev-text { padding-left: 38px; }
+  .ev-pair .race-row { grid-template-columns: minmax(0, 4.8rem) minmax(0, 1fr) minmax(0, 2.8rem); }
+  .ev-pic .ev-pair ~ .race-axis { margin-left: calc(3.2rem + 6px + 4.8rem + 8px); margin-right: calc(2.8rem + 8px); }
+}
 .race-why { margin: 14px 0 0; padding-left: 1.2em; }
 .race-why li { margin-bottom: 6px; max-width: 75ch; }
 .race-more { margin: 10px 0 32px; }
