@@ -28,8 +28,8 @@ OUT = ROOT / "docs" / "img" / "linkedin" / "27sep_nowcast.gif"
 SGT = np.timedelta64(8, "h")
 SITE, R = (63, 78), 3                       # Neo Pee Teck Lane / Pasir Panjang Rd
 FLOOD = "11:57"
-CREDIT = ("Radar imagery © NEA / Meteorological Service Singapore (weather.gov.sg) — personal, "
-          "non-commercial, informational use only. Research prototype, not a warning service.")
+CREDIT = ("Radar © NEA / Meteorological Service Singapore (weather.gov.sg), personal non-commercial use only. "
+          "Coastline © OpenStreetMap contributors. Research prototype, not a warning service.")
 
 LEVELS = [0.5, 1, 2, 5, 10, 20, 30, 50, 100]
 CMAP = ListedColormap(["#c6e8ff", "#7cc3f5", "#2f8fd8", "#3fbf4f", "#f2e03c", "#f59a23", "#e8321e", "#9b1bb5"])
@@ -57,9 +57,8 @@ def main():
     p10 = (ens >= 10).mean(1)
     slat, slon = lat[i], lon[j]
 
-    import cartopy.feature as cfeature
-    land = list(cfeature.NaturalEarthFeature("physical", "land", "10m").intersecting_geometries(
-        [ext[0] - 0.05, ext[1] + 0.05, ext[2] - 0.05, ext[3] + 0.05]))
+    from sg_coast import coast_lines  # OSM, not Natural Earth (L038)
+    coast = coast_lines((ext[0] - 0.05, ext[1] + 0.05, ext[2] - 0.05, ext[3] + 0.05))
 
     frames, durations = [], []
     first = int(np.argmax(site_p10 >= 0.25))
@@ -81,10 +80,9 @@ def main():
             else:
                 ax.imshow(np.ma.masked_less(field, 0.01), extent=ext, origin="upper", cmap=cmap, vmin=0, vmax=1,
                           interpolation="nearest")
-            for g in land:
-                for poly in getattr(g, "geoms", [g]):
-                    x, y = poly.exterior.xy
-                    ax.plot(x, y, color=(0.85, 0.9, 0.93, 0.5), lw=0.7)
+            for ln in coast:
+                x, y = ln.xy
+                ax.plot(x, y, color=(0.85, 0.9, 0.93, 0.5), lw=0.7)
             ax.plot(slon, slat, "o", ms=11, mfc="none", mec="white", mew=3.5)
             ax.plot(slon, slat, "o", ms=11, mfc="none", mec="#ff2d20", mew=2)
             ax.set_xlim(ext[0], ext[1]); ax.set_ylim(ext[2], ext[3])

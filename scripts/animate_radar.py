@@ -25,7 +25,7 @@ import matplotlib.pyplot as plt
 import matplotlib.colors as mcolors
 import matplotlib.ticker as mticker
 import cartopy.crs as ccrs
-import cartopy.feature as cfeature
+from sg_coast import draw_land, CREDIT as COAST_CREDIT  # OSM, not Natural Earth (L038)
 import numpy as np
 import pandas as pd
 import xarray as xr
@@ -87,16 +87,9 @@ def render_basemap() -> tuple[np.ndarray, tuple[int, int, int, int]]:
     ax.set_extent([SG_LON_MIN, SG_LON_MAX, SG_LAT_MIN, SG_LAT_MAX], crs=ccrs.PlateCarree())
     ax.set_facecolor("#1a1a2e")
 
-    ax.add_feature(cfeature.NaturalEarthFeature(
-        "physical", "land", "10m", facecolor="#e8e0d0", edgecolor="none", zorder=0))
-    ax.add_feature(cfeature.NaturalEarthFeature(
-        "physical", "ocean", "10m", facecolor="#c4d9f0", edgecolor="none", zorder=0))
-    ax.add_feature(cfeature.NaturalEarthFeature(
-        "physical", "coastline", "10m",
-        facecolor="none", edgecolor="#555", linewidth=0.7, zorder=2))
-    ax.add_feature(cfeature.NaturalEarthFeature(
-        "cultural", "admin_0_boundary_lines_land", "10m",
-        facecolor="none", edgecolor="#888", linewidth=0.4, zorder=2))
+    draw_land(ax, (SG_LON_MIN, SG_LON_MAX, SG_LAT_MIN, SG_LAT_MAX),
+              land="#e8e0d0", sea="#c4d9f0", edge="#555", lw=0.7, transform=ccrs.PlateCarree())
+    fig.text(0.012, 0.008, COAST_CREDIT, color="#999", fontsize=5.5)
 
     gl = ax.gridlines(draw_labels=True, linewidth=0.3, color="#777",
                       alpha=0.6, linestyle="--", x_inline=False, y_inline=False)

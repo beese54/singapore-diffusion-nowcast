@@ -24,7 +24,7 @@ import matplotlib.pyplot as plt
 import matplotlib.colors as mcolors
 import matplotlib.ticker as mticker
 import cartopy.crs as ccrs
-import cartopy.feature as cfeature
+from sg_coast import draw_land, CREDIT as COAST_CREDIT  # OSM, not Natural Earth (L038)
 import imageio.v2 as imageio
 import io
 
@@ -70,22 +70,8 @@ def make_map_axes(fig, rect, title: str = ""):
     ax.set_extent([SG_LON_MIN, SG_LON_MAX, SG_LAT_MIN, SG_LAT_MAX], crs=ccrs.PlateCarree())
 
     # Basemap features
-    ax.add_feature(cfeature.NaturalEarthFeature(
-        "physical", "land", "10m",
-        facecolor="#e8e0d0", edgecolor="none", zorder=0,
-    ))
-    ax.add_feature(cfeature.NaturalEarthFeature(
-        "physical", "ocean", "10m",
-        facecolor="#c8dff5", edgecolor="none", zorder=0,
-    ))
-    ax.add_feature(cfeature.NaturalEarthFeature(
-        "physical", "coastline", "10m",
-        facecolor="none", edgecolor="#555555", linewidth=0.6, zorder=2,
-    ))
-    ax.add_feature(cfeature.NaturalEarthFeature(
-        "cultural", "admin_0_boundary_lines_land", "10m",
-        facecolor="none", edgecolor="#888888", linewidth=0.4, zorder=2,
-    ))
+    draw_land(ax, (SG_LON_MIN, SG_LON_MAX, SG_LAT_MIN, SG_LAT_MAX),
+              land="#e8e0d0", sea="#c8dff5", edge="#555555", lw=0.6, transform=ccrs.PlateCarree())
 
     # Gridlines
     gl = ax.gridlines(
@@ -215,6 +201,7 @@ def overview_figure(ds: xr.Dataset, top_idx: list, maxvals: np.ndarray,
     ax_ts.spines[:].set_color("#555")
     ax_ts.xaxis.label.set_color("white")
 
+    fig.text(0.99, 0.002, COAST_CREDIT, color="#999", fontsize=6, ha="right")
     out_path = OUT_DIR / "radar_overview.png"
     fig.savefig(out_path, dpi=150, bbox_inches="tight", facecolor="#1a1a2e")
     plt.close(fig)
@@ -261,6 +248,7 @@ def animation_gif(ds: xr.Dataset, centre_idx: int, half_window: int = 18) -> Pat
         cbar.set_ticks([0, 1, 5, 10, 20, 40, 80])
         cbar.ax.set_facecolor("#1a1a2e")
 
+        fig.text(0.99, 0.01, COAST_CREDIT, color="#999", fontsize=5.5, ha="right")
         buf = io.BytesIO()
         fig.savefig(buf, format="png", dpi=110, bbox_inches="tight", facecolor="#1a1a2e")
         plt.close(fig)
