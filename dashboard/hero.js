@@ -224,8 +224,20 @@ float lum(vec3 c){ return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
 vec3 flowTex(vec2 uv, vec2 v, float period, float off){
   float p0 = fract(uTime / period + off), p1 = fract(p0 + 0.5);
   float wa = 1.0 - abs(2.0 * p0 - 1.0);
-  vec3 a = texture2D(uPlate, uv - v * (p0 - 0.5) * period).rgb;
-  vec3 b = texture2D(uPlate, uv - v * (p1 - 0.5) * period).rgb;
+  vec2 ua = uv - v * (p0 - 0.5) * period, ub = uv - v * (p1 - 0.5) * period;
+  // The near rail crosses the water (picture y 902-951). Its pixels must not be dragged into the water
+  // (they were: the strip under it pulsed 3.4/255 a frame and its ripples read as crumpled foil), and a
+  // clamp at its edge draws combs. So the water runs on behind it: a sample that lands on the rail is
+  // taken from the far side of it, as if the rail were not there. The ledge (from y 1012) is a clamp.
+  const float RT = 0.8335, RB = 0.8830;
+  if (uv.y > RB - 0.0015 && uv.y < 0.9355) {
+    ua.y -= (RB - RT) * step(ua.y, RB); ub.y -= (RB - RT) * step(ub.y, RB);
+    ua.y = min(ua.y, 0.9355); ub.y = min(ub.y, 0.9355);
+  } else if (uv.y < RT + 0.001) {
+    ua.y += (RB - RT) * step(RT, ua.y); ub.y += (RB - RT) * step(RT, ub.y);
+  }
+  vec3 a = texture2D(uPlate, ua).rgb;
+  vec3 b = texture2D(uPlate, ub).rgb;
   return mix(b, a, wa);
 }
 
@@ -266,9 +278,12 @@ float streaks(vec2 q, float cw, float speed, float len, float wpx, float dens, f
   vec3 r = h32(id + seed * 19.0);
   if (r.x > dens) return 0.0;
   float L = len * (0.6 + 0.8 * r.y);
-  float lx = (f.x - (0.15 + 0.7 * fract(r.y * 7.3))) * cw;
   float ly = (f.y - (0.5 * L / ch + (1.0 - L / ch) * r.z)) * ch;
-  float w = wpx * (0.7 + 0.6 * fract(r.z * 5.1)) * uPx / uRes.y;
+  // each drop leans its own way, +-3 degrees: eddies in the wind (no two streaks quite parallel)
+  float lx = (f.x - (0.15 + 0.7 * fract(r.y * 7.3))) * cw + ly * (fract(r.z * 3.7 + r.y) - 0.5) * 0.10;
+  // width in CSS px, but thinner where the picture is shown small (a phone's band): there a CSS-px
+  // line would be twice as thick for the scene as on a desktop
+  float w = max(wpx * (0.7 + 0.6 * fract(r.z * 5.1)) * uPx * clamp(uRes.y / uPx / 820.0, 0.55, 1.0), 0.8) / uRes.y;
   float across = 1.0 - smoothstep(0.0, w, abs(lx));
   float t = ly / L;                         // -0.5 (head, at the bottom) .. 0.5 (tail)
   float along = smoothstep(0.5, 0.2, abs(t)) * (0.5 + 0.5 * smoothstep(0.5, -0.5, t));
@@ -346,7 +361,7 @@ float ledgeSplash(vec2 pp, float R){
   if (a < 0.06 && h12(id + n * 3.7) < 0.8 * R) {
     vec2 c0 = (id + 0.2 + 0.6 * vec2(h12(id + n * 1.9), h12(id + n * 2.3))) * cell;
     vec2 dv = pp - c0 + vec2(0.0, 1.5 + 70.0 * a);                    // the spray lifts off the impact
-    spl = smoothstep(1.8, 0.4, length(dv * vec2(1.0, 0.45))) * exp(-a / 0.025) * (0.45 + 0.55 * r.y);
+    spl = smoothstep(2.3, 0.5, length(dv * vec2(1.0, 0.45))) * exp(-a / 0.03) * (0.55 + 0.45 * r.y);
   }
   vec2 cell2 = vec2(48.0, 36.0);
   vec2 id2 = floor(pp / cell2);
@@ -356,17 +371,47 @@ float ledgeSplash(vec2 pp, float R){
     vec2 c2 = vec2((id2.x + 0.2 + 0.6 * h12(id2 + n2 * 1.3)) * cell2.x, 1017.0 + 26.0 * h12(id2 + n2 * 4.1));
     float crown = smoothstep(1.2, 0.2, abs(length((pp - c2) * vec2(1.0, 2.6)) - (2.0 + 150.0 * a2)))
                 * exp(-a2 / 0.025);
-    spl = max(spl, crown * 0.8);
+    spl = max(spl, crown);
     for (int k = 0; k < 4; k++) {
       float fk = float(k), hk = h12(id2 + fk * 1.31 + n2 * 0.7);
       vec2 vk = vec2((hk - 0.5) * 500.0, -(250.0 + 300.0 * h12(id2 + fk * 2.9 + n2)));   // px/s
       vec2 p1 = c2 + vk * a2 + vec2(0.0, 2450.0 * a2 * a2);
       vec2 p0 = c2 + vk * max(a2 - 0.016, 0.0) + vec2(0.0, 2450.0 * max(a2 - 0.016, 0.0) * max(a2 - 0.016, 0.0));
       float up = step(p1.y, c2.y + 1.0);                                // gone once it falls back
-      spl = max(spl, segment(pp, p0, p1, 0.2) * 0.45 * up * smoothstep(0.12, 0.06, a2));
+      spl = max(spl, segment(pp, p0, p1, 0.2) * 0.6 * up * smoothstep(0.12, 0.06, a2));
     }
   }
   return spl * slab;
+}
+
+// Rain on the top of the near rail (picture px). The rail is ~5 cm thick and 48 px tall, so ~1000 px/m
+// (g ~ 9800 px/s^2); its top edge runs along y ~902. A drop shatters on the round top: a small bright
+// burst for a frame or two, and a few droplets flung up and out, each smeared over a 1/60 s exposure
+// (so they are faint: a droplet's light is spread along its streak). Searched over three cells, since
+// a droplet can leave its own. Returns coverage.
+float railSplash(vec2 pp, float R){
+  float res = 0.0;
+  float cw = 26.0, ci = floor(pp.x / cw);
+  for (int j = -1; j < 2; j++) {
+    float id = ci + float(j);
+    vec3 r = h32(vec2(id, 17.0));
+    float P = 0.12 + 0.12 * r.z, cyc = uTime / P + r.x * 9.0, n = floor(cyc), a = fract(cyc) * P;
+    if (a < 0.07 && h12(vec2(id, n * 3.1 + 0.5)) < 0.85 * R) {
+      vec2 c = vec2((id + 0.15 + 0.7 * h12(vec2(id * 1.3, n + 0.2))) * cw, 902.0 + 1.5 * h12(vec2(n + 0.7, id)));
+      vec2 dc = (pp - c - vec2(0.0, -0.8)) * vec2(1.0, 1.8);                 // the burst, flattened on the top
+      res = max(res, smoothstep(2.2 + 25.0 * a, 0.5, length(dc)) * exp(-a / 0.03) * (0.55 + 0.45 * r.y));
+      float a0 = max(a - 1.0 / 60.0, 0.0);
+      for (int k = 0; k < 3; k++) {
+        float fk = float(k);
+        vec2 hk = vec2(h12(vec2(id + fk * 1.7, n * 0.7 + 3.0)), h12(vec2(id * 0.9 + fk, n * 1.3 + 5.0)));
+        vec2 vk = vec2((hk.x - 0.5) * 900.0, -(250.0 + 650.0 * hk.y));      // px/s
+        vec2 p1 = c + vk * a + vec2(0.0, 4900.0 * a * a);
+        vec2 p0 = c + vk * a0 + vec2(0.0, 4900.0 * a0 * a0);
+        res = max(res, segment(pp, p0, p1, 0.1) * (0.40 + 0.30 * hk.y) * step(p1.y, c.y + 1.0) * smoothstep(0.07, 0.035, a));
+      }
+    }
+  }
+  return res;
 }
 
 // The people with umbrellas (hero/people.png, built by scripts/build_hero_people.py): each figure's
@@ -459,8 +504,15 @@ void main(){
     // faster nearer the camera; a slow wobble keeps the two copies from pulsing in step
     vec2 dir = normalize(uv - VP + vec2(0.0, 0.02));
     float wob = fbm(vec2(W.x * 6.0, W.y * 1.2) - vec2(0.0, uTime * 0.25));
-    vec2 v = dir * (0.018 + 0.085 * persp) * (0.8 + 0.4 * wob) * water;   // storm flow, ~2 m/s
+    // storm flow, ~2 m/s; the canal runs fuller and faster as the rain comes down (x1.45 in a downpour)
+    vec2 v = dir * (0.018 + 0.085 * persp) * (0.8 + 0.4 * wob) * water * (1.0 + 0.45 * smoothstep(0.35, 1.0, R));
     col = flowTex(uv, v, 0.85, wob * 0.6);
+    if (persp > 0.5) {
+      // close to us the water moves several pixels during an exposure: smear it along the flow (1/30 s),
+      // so the painted ripples read as running water, not as crumpled foil
+      vec2 ex = v * (0.5 / 30.0) * smoothstep(0.5, 0.75, persp);
+      col = (col * 2.0 + flowTex(uv - ex, v, 0.85, wob * 0.6) + flowTex(uv + ex, v, 0.85, wob * 0.6)) * 0.25;
+    }
     col = mix(texture2D(uPlate, uv).rgb, col, clamp(wf * 3.0, 0.0, 1.0));
   } else {
     // umbrellas rock a little in the wind about the hand that holds them, slowly (< 0.2 px a frame):
@@ -490,8 +542,13 @@ void main(){
       vec2 fl = vec2(vnoise(uv * vec2(95.0, 70.0) + vec2(uTime * 2.3, uTime * 1.5)),
                      vnoise(uv * vec2(80.0, 90.0) + vec2(-uTime * 1.9, uTime * 2.1))) - 0.5;
       vec2 sw = vec2(vnoise(vec2(uv.x * 7.0 - uTime * 0.7, uv.y * 5.0)), vnoise(vec2(uv.x * 6.0, uv.y * 7.0 - uTime * 0.5))) - 0.5;
+      // in the rain's wind the crowns also toss: a quicker sway (~1 Hz, up to ~1.3 px) that grows with the rain and the
+      // gusts (an amplitude, never a speed, so a gust or a mode change cannot jump it)
+      vec2 sw2 = vec2(vnoise(vec2(uv.x * 11.0 - uTime * 2.6, uv.y * 9.0 + 3.0)),
+                      vnoise(vec2(uv.x * 10.0 + 5.0, uv.y * 11.0 - uTime * 2.1))) - 0.5;
       vec2 off = (fl * 1.0 + sw * vec2(2.2, 0.9) * (1.0 + 0.8 * R * gust)) * env * vec2(1.0 / 1920.0, 1.0 / 1080.0);
-      col = texture2D(uPlate, uv + swd + off * fol).rgb;
+      vec2 off2 = sw2 * vec2(2.6, 1.0) * R * (0.35 + 0.65 * gust) * vec2(1.0 / 1920.0, 1.0 / 1080.0);
+      col = texture2D(uPlate, uv + swd + off * fol + off2 * min(fol * 2.5, 1.0)).rgb;   // whole crowns, not just the greenest leaves
     } else {
       col = c0;
     }
@@ -555,12 +612,20 @@ void main(){
     // ---- a downpour's light: flat, cool, colour drained ----
     float farW = smoothstep(0.80, 0.25, depth);              // 0 right in front of us .. 1 in the distance
     float l = lum(col);
-    col = mix(col, vec3(l), (0.10 + 0.32 * farW) * R);       // colour drains with distance
-    col = mix(col, vec3(0.42), 0.16 * farW * R);             // and so does contrast
-    // close by, wet surfaces lose their dry sheen: darker, a little richer, blacks deeper
-    float nearW2 = 1.0 - farW;
+    // One light for everything: under a heavy overcast nothing keeps the low sun's warmth, near or far.
+    // The picture's golden key light (on the water, the outfall, the concrete) goes to the grey of the
+    // sky; greens keep more of their colour (they are lit by the sky, not by the sun).
+    float sunW = smoothstep(0.0, 0.10, col.r - col.b);       // how much of this pixel's colour is the sun's
+    float noSun = smoothstep(0.35, 1.0, R);                  // a sun shower (drizzle) keeps its sun
+    col = mix(col, vec3(l) * vec3(0.975, 0.99, 1.02), (0.10 + 0.32 * farW) * R + 0.42 * sunW * (1.0 - farW) * noSun);
+    col = mix(col, vec3(0.42), 0.16 * farW * R);             // and contrast drains with distance
+    // close by, wet surfaces lose their dry sheen: darker, a little richer, blacks deeper (not the water:
+    // squaring it sharpened the painted ripples under the rail into foil and kept them golden)
+    float nearW2 = (1.0 - farW) * (1.0 - water * pf);
     col = mix(col, col * col * 1.35, 0.22 * nearW2 * R);
     col *= 1.0 - 0.07 * R;
+    // white water in the rain: aerated, off-white with the sky's cool tint, not the sun's beige
+    col = mix(col, vec3(lum(col)) * vec3(0.96, 0.985, 1.02) * (1.0 + 0.10 * ww), 0.75 * ww * noSun);
     float wetM = max(water * pf, smoothstep(0.934, 0.94, uv.y));
     float hi = smoothstep(0.45, 0.85, lum(col));
     col = mix(col, VEIL * lum(col) * 1.2, hi * R * 0.85 * wetM);   // reflections show the grey sky, not the sun
@@ -581,6 +646,18 @@ void main(){
       col += vec3(0.86, 0.89, 0.92) * crown * hg * (0.10 + 0.22 * near) * R;
       // the surface turns rough: a fine shimmering stipple
       float st = vnoise(vec2(W.x * 220.0, W.y * 38.0) + vec2(uTime * 3.1, -uTime * 7.3));   // drifts, never re-seeds
+      if (water > 0.2) {
+        // On the water the pitting is carried toward us at the water's own speed (it used to drift the
+        // other way, upstream). As for the picture's water: two copies half a cycle apart, crossfaded,
+        // because the speed varies with distance. Drawn out along the flow (the exposure's smear).
+        vec2 sv = normalize(uv - VP + vec2(0.0, 0.02)) * (0.018 + 0.085 * persp) * water * (1.0 + 0.45 * smoothstep(0.35, 1.0, R));
+        float s0 = fract(uTime / 0.85 + 0.5 * vnoise(uv * 9.0)), s1 = fract(s0 + 0.5);
+        vec2 ua = uv - sv * (s0 - 0.5) * 0.85, ub = uv - sv * (s1 - 0.5) * 0.85;
+        float pa = max(ua.y - HORIZON, 0.01) / (1.0 - HORIZON), pb = max(ub.y - HORIZON, 0.01) / (1.0 - HORIZON);
+        float na = vnoise(vec2((ua.x - VP.x) / pa * 140.0 + 9.0 / pa, 18.0 / pa));
+        float nb = vnoise(vec2((ub.x - VP.x) / pb * 140.0 + 9.0 / pb, 18.0 / pb) + 5.3);
+        st = mix(st, mix(nb, na, 1.0 - abs(2.0 * s0 - 1.0)), smoothstep(0.2, 0.6, water));
+      }
       col *= 1.0 + (st - 0.5) * 0.10 * hs * R;
       // splash mist hanging just above it, thicker in a gust
       float mist = fbm(vec2(W.x * 1.6 - uPh.z, W.y * 0.25 - uTime * 0.12));
@@ -591,7 +668,7 @@ void main(){
       if (water > 0.3 && persp > 0.45) {
         // the water's mean velocity here (as in the flow above, without its wobble; recomputed rather
         // than carried over from there, which cost 0.65 ms a frame on the Intel GPU even when dry)
-        vec2 wv = normalize(uv - VP + vec2(0.0, 0.02)) * (0.018 + 0.085 * persp) * water;
+        vec2 wv = normalize(uv - VP + vec2(0.0, 0.02)) * (0.018 + 0.085 * persp) * water * (1.0 + 0.45 * smoothstep(0.35, 1.0, R));
         vec2 i3 = nearRings(uv * vec2(1920.0, 1080.0), wv * vec2(1920.0, 1080.0), 0.8 * R, persp);
         float nv = water * R * smoothstep(0.45, 0.75, persp);
         col *= 1.0 - 0.10 * i3.x * nv;
@@ -612,17 +689,22 @@ void main(){
       col *= 1.0 - 0.15 * max(i1.x, i2.x) * railM * R;
       // splashes at the slab's own scale (see ledgeSplash): droplets catch the sky
       float spl = ledgeSplash(uv * vec2(1920.0, 1080.0), R);
-      col = mix(col, vec3(0.92, 0.94, 0.97), spl * 0.75 * ledge);
+      col = mix(col, vec3(0.95, 0.96, 0.98), min(spl, 1.0) * 0.9 * ledge);
       // a film of water on it reflects the pale sky
       col = mix(col, VEIL * 0.95, ledge * 0.18 * R * (0.6 + 0.4 * fbm(sp * 0.15 + uTime * 0.2)));
     }
+    if (pp.y > 852.0 && pp.y < 912.0) {
+      float rs = railSplash(pp, R);                                    // in front of whatever is behind
+      col = mix(col, vec3(0.90, 0.92, 0.95), rs * 0.85);
+    }
     if (uv.y > 0.878 && uv.y < 0.945) {
-      float cw = 0.0105;
+      // water gathers under the rail in a row of beads that swell, let go and fall to the slab
+      float cw = 0.0072;                                            // ~14 px between drip points
       float cx = floor(uv.x / cw);
       vec3 r = h32(vec2(cx, 91.0));
-      if (r.x < 0.4 * R) {
+      if (r.x < 0.45 * R) {
         float x0 = (cx + 0.25 + 0.5 * r.y) * cw;
-        float P = 0.9 + 2.6 * r.z;                                  // seconds between drips here
+        float P = 0.6 + 1.6 * r.z;                                  // seconds between drips here
         float ph = fract(uTime / P + r.x * 7.0) * P;
         float dx = (uv.x - x0) * 1920.0;                            // in picture pixels
         float fall = ph - (P - 0.24);                               // falls for the last 0.24 s
@@ -630,12 +712,18 @@ void main(){
           float y = 0.8805 + 0.5 * 2.6 * fall * fall;               // gravity, in picture heights
           float L = max(2.6 * fall / 60.0, 0.002);                  // smear of a 1/60 s exposure
           float dy = (uv.y - y) / L;
-          float drop = smoothstep(1.4, 0.4, abs(dx)) * smoothstep(0.0, 0.2, dy + 1.0) * smoothstep(0.1, -0.1, dy);
-          col = mix(col, vec3(0.86, 0.89, 0.92), drop * 0.75);
+          float drop = smoothstep(1.3, 0.3, abs(dx)) * smoothstep(0.0, 0.2, dy + 1.0) * smoothstep(0.1, -0.1, dy);
+          col = mix(col, vec3(0.90, 0.92, 0.95), drop * 0.8 * mix(0.3, 1.0, clamp(dy + 1.0, 0.0, 1.0)));   // brightest at the drop, fading up its smear
         } else {
-          float grow = clamp(ph / (P - 0.24), 0.0, 1.0);            // a bead swelling under the rail
-          float bead = smoothstep(1.0 + 1.4 * grow, 0.3, length(vec2(dx, (uv.y - 0.8812 - 0.0012 * grow) * 1080.0)));
-          col = mix(col, vec3(0.80, 0.83, 0.86), bead * 0.55 * grow);
+          // a bead swelling under the rail: a little lens, greyer than the dark underside, with the
+          // sky's highlight in it
+          float grow = clamp(ph / (P - 0.24), 0.0, 1.0);
+          float rb = 0.6 + 1.2 * grow;
+          vec2 bq = vec2(dx, uv.y * 1080.0 - 951.0 - 1.1 * grow);
+          float bead = smoothstep(rb + 0.6, rb - 0.4, length(bq * vec2(1.0, 0.85)));
+          float glint = smoothstep(0.9, 0.2, length(bq - vec2(-0.3, 0.35) * rb));
+          col = mix(col, vec3(0.64, 0.67, 0.70), bead * 0.6 * grow);
+          col = mix(col, vec3(0.95, 0.96, 0.98), glint * bead * 0.75 * grow);
         }
       }
     }
@@ -667,6 +755,7 @@ void main(){
     }
     // lamps: the rain between us and them scatters their light into a halo
     col += vec3(1.0, 0.80, 0.52) * glow * (0.10 + 0.20 * glow) * R;
+    col += vec3(1.0, 0.84, 0.62) * sqrt(glow) * 0.045 * R;          // and a wider, fainter bloom in the wet air
 
     // ---- falling rain: lit by the sky, so it shows against dark things, barely against bright ----
     vec2 q = gl_FragCoord.xy / uRes.y;
@@ -679,13 +768,13 @@ void main(){
       float band = 0.55 + 0.9 * smoothstep(0.3, 0.8, fbm(vec2(q.x * 1.3 + uPh.x, q.y * 0.5)));
       if (depth < 0.34) far  = streaks(q, 1.0 / 300.0, 1.10, 0.026 * ln, 0.9, 0.40 * d * band, 1.0) * smoothstep(0.34, 0.26, depth);
       if (depth < 0.45) far2 = streaks(q + 0.013, 1.0 / 210.0, 1.30, 0.036 * ln, 1.0, 0.36 * d * band, 5.0) * smoothstep(0.45, 0.36, depth);
-      if (depth < 0.62) mid  = streaks(q, 1.0 / 130.0, 1.75, 0.080 * ln, 1.2, 0.36 * d * band, 2.0) * smoothstep(0.62, 0.54, depth);
-      nearS = streaks(q, 1.0 / 62.0, 2.55, 0.150 * ln, 1.6, 0.22 * d * band, 3.0) * smoothstep(0.86, 0.78, depth);
+      if (depth < 0.62) mid  = streaks(q, 1.0 / 130.0, 1.75, 0.080 * ln, 1.4, 0.36 * d * band, 2.0) * smoothstep(0.62, 0.54, depth);
+      nearS = streaks(q, 1.0 / 62.0, 2.55, 0.150 * ln, 2.1, 0.22 * d * band, 3.0) * smoothstep(0.86, 0.78, depth);
     }
     float lens = streaks(q, 1.0 / 14.0, 3.60, 0.34 * ln, 11.0, 0.12 * d, 4.0);   // a few out-of-focus drops right by the lens
-    float amt = far * 0.30 + far2 * 0.40 + mid * 0.68 + nearS * 0.95 + lens * 0.5;
+    float amt = far * 0.30 + far2 * 0.40 + mid * 0.56 + nearS * 0.78 + lens * 0.5;
     amt *= 0.75 + 0.25 * smoothstep(0.3, 0.8, R);
-    amt *= smoothstep(0.0, 0.2, R);
+    amt *= smoothstep(0.0, 0.2, R) * mix(0.7, 1.0, clamp(uRes.y / uPx / 820.0 * 2.0 - 1.0, 0.0, 1.0));   // and fainter on a phone's band
     if (amt > 0.0) {   // (most pixels of a frame have no drop on them)
       float nearW = clamp((mid * 0.4 + nearS + lens * 0.3) / max(amt, 1e-3), 0.0, 1.0);   // near drops catch more light
       // A falling drop shows a blurred average of everything around it (about 0.66 here): brighter than
@@ -695,7 +784,7 @@ void main(){
       float showDark = 0.10 + 0.78 * smoothstep(0.02, 0.30, 0.74 - lum(col));        // vanish over bright sky
       float shower = 1.0 - smoothstep(0.3, 0.7, R);
       float sunlit = shower * smoothstep(0.42, 0.70, lum(texture2D(uPlate, uv).rgb)) * smoothstep(0.66, 0.2, s.y);
-      float vis = mix(showDark, 1.5, sunlit) * mix(1.0, 0.30, shower * (1.0 - sunlit)) + lampL * 1.5;
+      float vis = mix(showDark, 1.5, sunlit) * mix(1.0, 0.24, shower * (1.0 - sunlit)) + lampL * 1.5;
       dropCol = mix(dropCol, vec3(1.0, 0.9, 0.72), sunlit * 0.85);            // backlit drops glitter warm
       col = mix(col, dropCol, clamp(amt * 0.75 * vis, 0.0, 0.9));
       col += vec3(0.9, 0.92, 0.95) * clamp(amt, 0.0, 1.0) * 0.035;   // and a glint of the sky in it

@@ -279,9 +279,10 @@ td.bad { color: var(--warn); font-weight: 600; }
   .cine-status { font-size: 0.92rem; }
   .cine-seg button { padding: 7px 11px; font-size: 0.85rem; }
   .cine-tag { top: 10px; right: 10px; }
-  /* the words span the whole width on a phone: darken the lower half evenly */
-  .cine-scrim { background: linear-gradient(180deg, rgba(11,16,22,0.30) 0%, rgba(11,16,22,0) 14%, rgba(11,16,22,0) 66%,
-    rgba(11,16,22,0.75) 88%, #0b1016 100%); }
+  /* the words start on the band's last strip: fade the picture out there, below the near railing (band
+     84-89%, kept clear so it frames the canal), over the ledge it stands on */
+  .cine-scrim { background: linear-gradient(180deg, rgba(11,16,22,0.30) 0%, rgba(11,16,22,0) 14%, rgba(11,16,22,0) 78%,
+    rgba(11,16,22,0.22) 89%, rgba(11,16,22,0.82) 94%, #0b1016 100%); }
 }
 
 /* ── "Follow one storm" (story.js; tasks/phase2_story_brief.md) ──────────────

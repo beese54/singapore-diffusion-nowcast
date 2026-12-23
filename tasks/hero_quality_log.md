@@ -316,3 +316,61 @@ Kept: the distance veil ("strongest part"), no flicker, flow direction and speed
   read as the wind rising; mostly under the veil in a downpour).
 - Renders: scratchpad r4/polish/ (base/ and seq/ before, v1-v5 drafts, fin/ and fseq/ final, ramp0/ old and
   ramp1/ new mode change, page1/ screenshots, tools/ crop, strip, ramp, pairs and GPU timing scripts).
+
+### Critique 3 (two fresh agents, evidence pack r4/pack/ at 4e9cbca): 6/10 and 6.5/10
+Worst, merged: (1) in a downpour the rain never lands on the near ledge, rail or water (both critics' #1);
+(2) the sun's warm grade survives on the outfall jets, the near water under the rail and the left low-flow
+channel: a colour seam right at the rail; (3) streaks all one hairline at one angle, thick bright lines on the
+phone; (4) water "slower in downpour" (canal mid 0.78 vs 1.49 px/frame); (5) the strip under the rail a
+crumpled-foil texture, brightness 2.5-5.3/255 a frame; (6) jets slow and sticker-like; (7) lamps without
+scatter; (8) people frozen; (9) drizzle streaks too even; (10) dry mode keeps rain cues; trees still in the
+wind; phone band fades the near rail into a muddy band. Kept by both: plate, distance haze, downpour sky,
+stable sky/buildings, flow direction and gradient, drizzle look, desktop text layout.
+
+### Round 4 fixes (critique 3, 2026-12-23)
+- **Checked first, against the pack and with new measurements:** the "slower in downpour" reading was mostly
+  the probe: Farneback on veiled, low-contrast water. Phase correlation on high-passed crops gave the old
+  downpour canal 3.84 / 1.74 / 1.43 px/frame (near / lower mid / mid) against dry 3.98 / 1.92 / 1.79, nearly
+  equal; but the surface stipple drifted *upstream* (`-uTime * 7.3` in W.y), against the water. The foil
+  texture and the strip's flicker had a cause no one had named: the flow map dragged the rail's own pixels
+  (it sits across the water) up to ~45 px into the water above and below it.
+- **One light in a downpour:** the sun's warmth (r-b) is taken out near as well as far, scaled by how warm
+  the pixel is (greens keep their colour), only from drizzle upward (a sun shower keeps its sun); the wet
+  "darker, richer" squaring no longer applies to water; white water goes to a cool off-white. Measured r-b
+  (downpour, t = 12): left channel 26 -> 7, near water 6 -> -4 (mid water -13), right jet 15 -> -15; drizzle
+  frame keeps its warm water and rays (read).
+- **Water and the rail:** a sample that lands on the rail is taken from the far side of it (the water runs on
+  behind the rail); a plain clamp was tried first and drew combs above the rail (seen on the phone band).
+  Near water smeared along the flow over 1/30 s (two extra flow samples, persp > 0.5). Canal flow x1.45 in a
+  downpour (amplitude, not period, so LOOP still holds); rings ride the faster water. The stipple on the water
+  is now a flow map of its own (two crossfaded copies) carried at the water's speed. Result: "canal near"
+  brightness change a frame 3.47 -> 1.55 (dry), 2.56 -> 1.67 (downpour); phase-correlation speeds downpour
+  vs dry: lower mid 2.98 vs 1.92, mid 2.82 vs 1.79 (Farneback 3.13 / 2.28 / 1.34 vs old 2.11 / 1.50 / 0.78).
+- **Rain landing in front of us:** new `railSplash` (rail ~1000 px/m from its 5 cm / 48 px: a small burst on
+  the top for a frame or two and three droplets flung up, 1/60 s smear, ~25 at once across the frame in a
+  downpour); drips under the rail every ~14 px (was ~20), 0.6-2.2 s apart, beads as small lenses with the
+  sky's highlight, the falling drop brightest at its head; ledge flecks and crowns brighter and a little bigger.
+  At 3x the ledge flecks read as short bars; at 100% as a fizz. Kept subtle on purpose.
+- **Streaks:** each drop leans +-3 degrees; mid and near layers wider and fainter (1.4 / 2.1 px at 0.56 / 0.78
+  instead of 1.2 / 1.6 at 0.68 / 0.95); on a small band (CSS height < 820 px) thinner (to 0.55x, min 0.8 px)
+  and 30% fainter: the phone's thick lines are gone (page shot read). Drizzle drops outside the sun's shafts
+  0.30 -> 0.24.
+- **Trees in the wind:** in rain the crowns also toss (~1 Hz, up to ~1.3 px, amplitude grows with rain and
+  gusts, never a speed). Streaks switched off for the measurement: trees median 0.02 -> 0.05 px/frame, p90
+  0.06 -> 0.15; region brightness step <= 0.07/255; t = 12 vs 13 crops read: no jelly. Dry unchanged.
+- **Lamps:** a second, wider and fainter bloom (sqrt of the glow) in the rain.
+- **Phone band:** the scrim stays clear to 78% and fades after the rail (0.22 at 89%, 0.82 at 94%): the rail
+  frames the canal instead of sinking into a muddy band. Eyebrow contrast 10.0-10.6:1.
+- **Rejected:** people walking or a painted-out person B (nothing honest to add from one still; builder 3's
+  finding stands); dry mode relabelled or umbrellas painted shut (it reads as "just after rain", which the
+  plate is); a dead near-left lamp lit (the plate paints it off; a working lamp beside a dead one is common);
+  a separate veil for buildings vs trees (both use the depth map: a bright facade is already near the veil's
+  colour, so the same veil lifts dark trees more; that is how airlight looks); jet edge flutter (the jet's
+  streaks already run ~18 px a frame, too fast for the probe; the grade fixed what looked pasted on); a low
+  mist band on the ledge (at 1 m there is nothing to see).
+- **Checks:** check_hero 49, numbers 686/686, node --check; contrast >= 6.3:1 headline, >= 4.8:1 credit, all
+  sizes and modes; sky and trees still in motion_check (sky 0.02/255 a frame). Intel UHD (ANGLE D3D11,
+  1549x775, medians, second round): downpour 6.33 -> 6.85 ms, drizzle 5.97 -> 6.42, dry 1.83 -> 2.29.
+- **Not checked:** real phones and other GPUs; watched as video (judged from frame runs and crops).
+- Renders: scratchpad r4/c3/ (v/ drafts and crops, seq/ and nostreak/ consecutive frames, page1-3/ page
+  shots, final/, tools/ z.py, pair.py, pc.py).
