@@ -260,15 +260,21 @@ async function fetchGauges() {
   st.lastFetch = Date.now();
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), 8000);
+  let raw = null;
   try {
     const r = await fetch(GAUGES, { signal: ctl.signal, cache: 'no-store' });
-    st.live = r.ok ? rainFromReadings(await r.json()) : { ok: false };
+    raw = r.ok ? await r.json() : null;
+    st.live = raw ? rainFromReadings(raw) : { ok: false };
   } catch (e) {
     st.live = { ok: false };
+    raw = null;
   } finally {
     clearTimeout(timer);
   }
   setTarget();
+  // one request serves the whole page: the "Right now" strip (now.js) listens for this
+  window.__gauges = raw;
+  document.dispatchEvent(new CustomEvent('sg-gauges', { detail: raw }));
 }
 
 segBtns.forEach(b => b.addEventListener('click', () => {

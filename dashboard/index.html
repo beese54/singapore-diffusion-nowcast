@@ -15,7 +15,7 @@
   <div class="wrap top-inner">
     <span class="brand">Singapore Rain Nowcaster</span>
     <nav aria-label="Sections">
-      <a href="#story">The storm</a><a href="#race">Fair race</a><a href="#how">How it works</a><a href="#explore">Explore</a><a href="#evidence">Evidence</a><a href="#live">Speed</a><a href="#next">Limits</a>
+      <a href="#now">Right now</a><a href="#story">The storm</a><a href="#race">Fair race</a><a href="#how">How it works</a><a href="#explore">Explore</a><a href="#evidence">Evidence</a><a href="#live">Speed</a><a href="#next">Limits</a>
     </nav>
   </div>
 </header>
@@ -40,6 +40,20 @@
     </div>
     <p class="cine-credit"><span id="cine-time"></span> Live rain: NEA's rain gauges via <a href="https://data.gov.sg/">data.gov.sg</a>, checked every 5 minutes.</p>
   </div>
+</section>
+
+<section class="now wrap" id="now" aria-labelledby="now-title">
+  <div class="now-text">
+    <h2 id="now-title">Right now in Singapore</h2>
+    <p class="now-status" id="now-status">Checking NEA's rain gauges&hellip;</p>
+    <ul class="now-top" id="now-top"></ul>
+    <p class="now-note">What NEA's rain gauges measured in the last five minutes, read from data.gov.sg every five minutes
+      while this page is open. This is rain falling now, not a forecast.</p>
+  </div>
+  <figure class="now-map">
+    <div class="now-box"><svg id="now-svg" role="img" aria-labelledby="now-status"></svg></div>
+    <figcaption class="now-key" id="now-key"></figcaption>
+  </figure>
 </section>
 
 <section class="hero wrap" id="intro">
@@ -126,6 +140,21 @@
       avoid a road. This prototype predicts rain, not floods, and is right about 1 time in 3 when it warns in the test period (1 in 5 in later, less stormy weeks) —
       a real signal, not yet a warning service.</div>
   </div>
+  <figure class="drain" id="drain" aria-labelledby="drain-title">
+    <h3 id="drain-title">What a drain alert tells you, and what it does not</h3>
+    <p class="drain-lede" id="drain-lede">The flood site on 27 Sep, step by step. PUB's sensor in the drain publishes nothing
+      until the water reaches its alert line, so until then the level is not known outside PUB.</p>
+    <div class="drain-body">
+      <svg class="drain-svg" id="drain-svg" role="img" aria-labelledby="drain-state"></svg>
+      <div class="drain-chart" id="drain-chart"></div>
+    </div>
+    <p class="drain-state" id="drain-state" aria-live="polite"></p>
+    <div class="drain-ctl">
+      <button type="button" class="play" id="drain-play" aria-label="Play">&#9654;</button>
+      <label for="drain-t">Time <output id="drain-t-out"></output></label>
+      <input type="range" id="drain-t" min="0" max="1" step="1" value="0">
+    </div>
+  </figure>
 </section>
 
 <section id="how" class="wrap">
@@ -296,5 +325,6 @@
 <script src="hero.js"></script>
 <script src="app.js"></script>
 <script src="story.js"></script>
+<script src="now.js"></script>
 </body>
 </html>

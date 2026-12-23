@@ -220,3 +220,26 @@ copy of data.json with two altered values fails three checks.
 
 Verified 2026-12-23: 685 checks pass; screenshots of the section read at 1440 dark and light (full numbers
 open) and 390 px; no console errors; no horizontal scroll.
+
+## Right now, and the drain (Phase 4)
+
+**Right now in Singapore** (`#now`, under the opening screen, `now.js`). hero.js already fetches NEA's
+rain gauges from data.gov.sg every 5 minutes while the tab is visible; it now also keeps the raw reply in
+`window.__gauges` and dispatches it as a `sg-gauges` event, so the strip draws from the same request
+(no second fetch). Every gauge is placed on the OSM coastline from `data.json` (`grid.lat/lon`, `coast`):
+dry gauges as small rings, wet ones filled with the radar's rain colours (5-minute mm x 12 = mm an hour)
+and sized by rate, each with its name and rate as a tooltip. The text gives how many gauges are wet, the
+heaviest, and the three wettest. If the feed cannot be reached within 12 s, it says so and draws no
+readings. This is rain falling now, not a forecast.
+
+**The drain diagram** (`#drain`, in "Why this matters"). The 27 Sep flood site from `story.json` (rain
+series, `s1.site_alert`, `s1.flood`, `drain_full`, `heavy`; all checked by `check_dashboard_numbers.py`).
+A slider and Play step through 10:30–12:30 in 5-minute steps beside the radar rain chart. Before the
+alert the drain is hatched "level not published below the alert line", because PUB's sensor publishes
+nothing until 90%; from the alert it shows water to the 90% line (higher is not published); from the
+flood report it overflows the street. Play stops off screen or in a hidden tab. The chart is drawn at the
+width it is shown at, so its text stays 11 px on a phone.
+
+Verified 2026-12-23: screenshots read at 1440 dark (live, dry), 1440 light and 390 px with a mocked wet
+gauge reply (test browser only); slider start, alert and end states and Play read; 0 console errors; no
+horizontal scroll; numbers checker 686/686; hero checks 31/31; story checks 0 problems.

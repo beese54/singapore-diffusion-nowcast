@@ -439,3 +439,63 @@ td.bad { color: var(--warn); font-weight: 600; }
   .sa-anim .sa-case, .sa-anim .sa-line { stroke-dasharray: none; }
   .sa-anim .sa-head, .sa-anim .sa-ring, .sa-anim .sa-ring-case, .sa-anim .sa-tag { opacity: 1; }
 }
+
+/* Phase 4: "Right now in Singapore" (live gauges) */
+.now { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: 18px 28px; align-items: center;
+  padding-top: 26px; padding-bottom: 8px; }
+.now h2 { margin: 0 0 6px; }
+.now-status { font-size: 1.05rem; font-weight: 600; margin: 0 0 6px; }
+.now-top { list-style: none; margin: 0 0 8px; padding: 0; font-size: 0.9rem; color: var(--muted); }
+.now-top li { margin: 2px 0; }
+.now-top i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 7px; vertical-align: 0; }
+.now-note { font-size: 0.82rem; color: var(--muted); margin: 0; max-width: 46ch; }
+.now-map { margin: 0; }
+.now-box { position: relative; aspect-ratio: 217 / 120; border-radius: 8px; overflow: hidden; background: var(--panel-bg); }
+.now-box svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.now-sea { fill: var(--panel-bg); }
+.now-coast path { fill: none; stroke: var(--coast); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.now-dry { fill: none; stroke: #8a97a3; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.now-wet { stroke: rgba(0, 0, 0, 0.55); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.now-key { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: 0.76rem; color: var(--muted); margin-top: 5px; }
+.now-bar { display: inline-flex; border-radius: 2px; overflow: hidden; }
+.now-bar i { width: 11px; height: 8px; }
+.now-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; border: 1px solid #8a97a3; margin-left: 10px; }
+@media (max-width: 760px) { .now { grid-template-columns: minmax(0, 1fr); } }
+
+/* Phase 4: the drain diagram in "Why this matters" */
+.drain { margin: 22px 0 8px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; }
+.drain h3 { margin: 0 0 4px; font-size: 1.08rem; }
+.drain-lede { margin: 0 0 12px; color: var(--muted); max-width: 75ch; }
+.drain-body { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.6fr); gap: 18px; align-items: end; }
+.drain-svg, .dr-chart { width: 100%; height: auto; display: block; overflow: visible; }
+.dr-road { fill: var(--muted); opacity: 0.55; }
+.dr-wall { fill: none; stroke: var(--ink); stroke-width: 3; stroke-linejoin: round; }
+.dr-hatch-bg { fill: var(--accent-soft); }
+.dr-hatch { stroke: var(--muted); stroke-width: 2; opacity: 0.5; }
+.dr-water { fill: #2f8fd8; opacity: 0.85; }
+.dr-over { opacity: 0.75; }
+.dr-line { stroke: var(--warn); stroke-width: 2; stroke-dasharray: 6 4; }
+.dr-t { font-size: 11px; fill: var(--muted); font-family: var(--font); }
+.dr-t-line { fill: var(--warn); font-weight: 600; }
+.dr-t-unk { fill: var(--ink); font-weight: 600; font-size: 12px; }
+.dr-rain line { stroke: #7cc3f5; stroke-width: 1.4; stroke-linecap: round; opacity: 0.85; }
+.dr-grid { stroke: var(--line); }
+.dr-ax { font-size: 11px; fill: var(--muted); font-family: var(--font); font-variant-numeric: tabular-nums; }
+.dr-bar { transition: opacity 0.2s; }
+.dr-bar.dr-future { opacity: 0.18; }
+.dr-heavy { stroke: #c9a400; stroke-dasharray: 4 4; }
+.dr-heavy-t { fill: #a88900; }
+.dr-mark { stroke-width: 1.6; }
+.dr-mark.dr-alert { stroke: var(--warn); stroke-dasharray: 5 3; }
+.dr-mark-t.dr-alert { fill: var(--warn); font-weight: 600; }
+.dr-mark.dr-flood { stroke: var(--warn); }
+.dr-mark-t.dr-flood { fill: var(--warn); font-weight: 600; }
+.dr-cursor { stroke: var(--accent); stroke-width: 2; }
+.drain-state { min-height: 3em; margin: 10px 0 6px; font-weight: 500; max-width: 80ch; }
+.drain-ctl { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.drain-ctl input[type="range"] { flex: 1 1 220px; accent-color: var(--accent); }
+.drain-ctl label { font-size: 0.9rem; color: var(--muted); }
+.drain-ctl output { font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .dr-heavy-t { fill: #f2e03c; } :root:not([data-theme="light"]) .dr-heavy { stroke: #f2e03c; } }
+:root[data-theme="dark"] .dr-heavy-t { fill: #f2e03c; } :root[data-theme="dark"] .dr-heavy { stroke: #f2e03c; }
+@media (max-width: 760px) { .drain-body { grid-template-columns: minmax(0, 1fr); } .drain-svg { max-width: 300px; margin: 0 auto; } .drain { padding: 14px; } }
