@@ -19,7 +19,12 @@
 //   motion is allowed; otherwise it is cancelled, not idling.
 // - Fail visible: the still picture (<img>) is always underneath. The canvas
 //   fades in only after it has drawn a frame; any WebGL failure leaves the
-//   picture.
+//   picture: no WebGL, no 32-bit floats in fragment shaders, a link error, a
+//   picture that does not load, a lost context (until the browser restores it).
+// - Never block the page: the shader links in the background (seconds on
+//   Windows when not cached) and the pictures decode off the main thread.
+// - Time stays small: the shader's clock wraps every 51 minutes with a 2 s
+//   crossfade; speeds that change (gusts, rain level) are integrated on the CPU.
 // - Reduced motion: no WebGL and no textures beyond the still picture.
 (function () {
 'use strict';
@@ -110,7 +115,58 @@ function plateFor(narrow, cssW, dpr) {
 // The loop's on/off rule, kept pure so the harness can check it.
 function shouldRun(st) { return !!(st.gl && st.onScreen && st.pageVisible && !st.reduced); }
 
-if (typeof module !== 'undefined') module.exports = { rainFromReadings, statusText, coverRect, backingSize, rasterTier, plateFor, shouldRun, LEVELS };
+// ---- the clock ----
+// The shader's time wraps every LOOP seconds, so its numbers stay small (32-bit floats: the
+// rain's lattice is time x ~70 cells/s, which loses sub-pixel precision after a few hours).
+// LOOP is a common multiple of the shader's repeating cycles (0.3, 0.8 and 0.85 s for the
+// water, 10 s for the clouds), so those loop seamlessly; everything else (rain, impacts, noise)
+// would jump, so at the wrap the old and the new time are crossfaded over DISSOLVE seconds.
+const LOOP = 3060, DISSOLVE = 2;
+const f32 = Math.fround;
+const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+// The shader's hash (h12), step by step in 32-bit floats, so the CPU gets the same numbers.
+function h12(x, y) {
+  const fr = v => f32(v - Math.floor(v)), k = f32(0.1031), c = f32(33.33);
+  let qx = fr(f32(x * k)), qy = fr(f32(y * k)), qz = qx;
+  const d = f32(f32(f32(qx * f32(qy + c)) + f32(qy * f32(qz + c))) + f32(qz * f32(qx + c)));
+  qx = f32(qx + d); qy = f32(qy + d); qz = f32(qz + d);
+  return fr(f32(f32(qx + qy) * qz));
+}
+// Gust strength 0..1: the value noise the shader used, vnoise(vec2(t * 0.11, 2.0)), smoothstepped.
+function gustAt(t) {
+  const x = f32(f32(t) * f32(0.11)), i = Math.floor(x); let f = x - i; f = f * f * (3 - 2 * f);
+  const v = h12(i, 2) * (1 - f) + h12(i + 1, 2) * f;
+  return smooth(0.25, 0.85, v);
+}
+// Its integral from 0 to t (Simpson, 0.05 s steps): for frames rendered at an arbitrary time.
+function gustIntegral(t) {
+  if (t <= 0) return 0;
+  const n = 2 * Math.ceil(t / 0.1), h = t / n;
+  let s = gustAt(0) + gustAt(t);
+  for (let i = 1; i < n; i++) s += gustAt(i * h) * (i % 2 ? 4 : 2);
+  return s * h / 3;
+}
+const fallSpeed = rain => 0.55 + 0.45 * smooth(0.2, 0.8, rain);   // drizzle falls slower
+// A time state: c = the shader's clock (wraps), g = a clock that never wraps (gusts, sun, drift),
+// ig = integral of the gusts and fall = integral of the fall speed, both since c's origin.
+function clockAt(t, rain) { return { c: t, g: t, ig: gustIntegral(t), fall: t * fallSpeed(rain) }; }
+function clockStep(T, dt, rain) {
+  return { c: T.c + dt, g: T.g + dt, ig: T.ig + 0.5 * (gustAt(T.g) + gustAt(T.g + dt)) * dt, fall: T.fall + fallSpeed(rain) * dt };
+}
+// The phases the shader moves things by: rain bands, veil curtains, splash mist, rain fall.
+function phases(T) { return [0.25 * T.c + 0.3 * T.ig, 0.05 * T.c + 0.08 * T.ig, 0.35 * (T.c + T.ig), T.fall]; }
+// Advance a clock pair K = {a, b}: b is the new loop while the two are crossfaded.
+function clockAdvance(K, dt, rain) {
+  K.a = clockStep(K.a, dt, rain);
+  if (K.b) K.b = clockStep(K.b, dt, rain);
+  else if (K.a.c >= LOOP) K.b = { c: K.a.c - LOOP, g: K.a.g, ig: 0, fall: 0 };
+  if (K.b && K.b.c >= DISSOLVE) { K.a = K.b; K.b = null; }
+  return K;
+}
+const dissolveWeight = K => (K.b ? smooth(0, DISSOLVE, K.b.c) : 0);
+
+if (typeof module !== 'undefined') module.exports = { rainFromReadings, statusText, coverRect, backingSize, rasterTier, plateFor, shouldRun, LEVELS,
+  LOOP, DISSOLVE, gustAt, gustIntegral, clockAt, clockStep, clockAdvance, dissolveWeight, phases };
 if (typeof document === 'undefined') return;
 
 // ---------- the shader ----------
@@ -130,6 +186,14 @@ uniform vec4 uCover;     // picture uv = screen uv * xy + zw (y down)
 uniform vec2 uRes;       // backing store, px
 uniform float uTime, uRain, uPx, uPush;
 uniform vec2 uPar;       // parallax, -1..1
+// Wind and drift, worked out on the CPU in double precision (see clockStep): uGust is the gust
+// strength 0..1; uPh holds phases that move at a speed that changes over time, so they are
+// integrals, not speed x time (speed x time jumps whenever the speed changes, more the longer
+// the page is open): x rain bands, y veil curtains, z splash mist, w rain fall (its speed
+// follows the rain level). uLight: the drifting sun direction.
+uniform float uGust;
+uniform vec4 uPh;
+uniform vec3 uLight;
 
 const float HORIZON = 0.573;            // the canal's vanishing line in the picture
 const vec2 VP = vec2(0.505, 0.573);     // its vanishing point
@@ -185,7 +249,7 @@ float streaks(vec2 q, float cw, float speed, float len, float wpx, float dens, f
   float ch = cw * 6.0;
   float col = floor(q.x / cw);
   float cs = h12(vec2(col, seed));
-  vec2 g = vec2(q.x / cw, q.y / ch + uTime * speed * (0.8 + 0.4 * cs) / ch + cs * 37.0);
+  vec2 g = vec2(q.x / cw, q.y / ch + uPh.w * speed * (0.8 + 0.4 * cs) / ch + cs * 37.0);
   vec2 id = floor(g), f = fract(g);
   vec3 r = h32(id + seed * 19.0);
   if (r.x > dens) return 0.0;
@@ -292,7 +356,7 @@ void main(){
   float R = uRain;
 
   // wind: gusts come and go; they bend the rain, thicken it in sweeping bands and stir the mist
-  float gust = smoothstep(0.25, 0.85, vnoise(vec2(uTime * 0.11, 2.0)));
+  float gust = uGust;
   float slant = 0.10 + 0.07 * gust;
 
   // ---- the picture, with its water moving ----
@@ -374,11 +438,12 @@ void main(){
   if (pp.y > 640.0 && pp.y < 772.0 && (abs(pp.x - 296.0) < 24.0 || (pp.x > 1505.0 && pp.x < 1742.0))) {
     float ppx = uCover.y * 1080.0 / uRes.y;
     float P = mix(mix(2.6, 0.75, smoothstep(0.0, 0.35, R)), 0.14, smoothstep(0.35, 1.0, R));   // s between drops at a tip
-    vec2 dr = pp.x < 400.0
-      ? umbrellaDrips(pp, vec2(278.0, 653.0), vec2(313.5, 651.0), 700.0, 284.0, 11.0, P, ppx)
-      : pp.x < 1600.0      // held tilted: the water runs to its low edge and leaves from there
-      ? umbrellaDrips(pp, vec2(1536.5, 672.0), vec2(1536.0, 672.5), 719.0, 323.0, 23.0, P, ppx)
-      : umbrellaDrips(pp, vec2(1685.0, 687.5), vec2(1737.0, 684.5), 766.0, 470.0, 37.0, P, ppx);
+    // one call with the figure's numbers (three calls tripled the shader's compile time on Windows)
+    vec2 T1 = vec2(1685.0, 687.5), T2 = vec2(1737.0, 684.5); vec3 gs = vec3(766.0, 470.0, 37.0);   // D
+    if (pp.x < 400.0) { T1 = vec2(278.0, 653.0); T2 = vec2(313.5, 651.0); gs = vec3(700.0, 284.0, 11.0); }   // A
+    else if (pp.x < 1600.0) {   // C, held tilted: the water runs to its low edge and leaves from there
+      T1 = vec2(1536.5, 672.0); T2 = vec2(1536.0, 672.5); gs = vec3(719.0, 323.0, 23.0); }
+    vec2 dr = umbrellaDrips(pp, T1, T2, gs.x, gs.y, gs.z, P, ppx);
     float bg = lum(col);
     float dv = (0.18 + 0.30 * smoothstep(0.6, 0.2, bg)) * (1.0 + 0.35 * smoothstep(0.35, 1.0, R));   // drops catch the sky
     col = mix(col, vec3(0.80, 0.83, 0.86), dr.x * dv);
@@ -387,8 +452,7 @@ void main(){
 
   // drifting warm light across the surfaces (the Slipstream relight); it dies as the rain thickens
   vec3 N = texture2D(uNrm, uv).rgb * 2.0 - 1.0;
-  vec3 L = normalize(vec3(0.55 * sin(uTime * 0.045), 0.55, 0.62));
-  float lit = clamp(dot(normalize(N), L), 0.0, 1.0);
+  float lit = clamp(dot(normalize(N), uLight), 0.0, 1.0);
   float sky = smoothstep(0.06, 0.0, depth);
   col *= 1.0 + (lit - 0.55) * 0.16 * (1.0 - sky) * (1.0 - R) * WARM;
   if (sky > 0.01 && uv.y < 0.62) {
@@ -430,7 +494,7 @@ void main(){
       float st = vnoise(vec2(W.x * 220.0, W.y * 38.0) + vec2(uTime * 3.1, -uTime * 7.3));   // drifts, never re-seeds
       col *= 1.0 + (st - 0.5) * 0.10 * hs * R;
       // splash mist hanging just above it, thicker in a gust
-      float mist = fbm(vec2(W.x * 1.6 - uTime * 0.35 * (1.0 + gust), W.y * 0.25 - uTime * 0.12));
+      float mist = fbm(vec2(W.x * 1.6 - uPh.z, W.y * 0.25 - uTime * 0.12));
       float mz = smoothstep(0.85, 0.35, persp) + 0.35 * up * (1.0 - water);   // far water, or ground
       col = mix(col, VEIL * 1.05, hard * R * clamp(mz, 0.0, 1.0) * (0.06 + 0.20 * smoothstep(0.3, 0.8, mist)) * (0.7 + 0.5 * gust));
       // near water boils: dense short-lived rings roughen it without greying it
@@ -505,8 +569,11 @@ void main(){
 
     // ---- the veil: the distance fades into grey-white, in curtains that sweep across ----
     float dist = 1.0 - depth;
-    float curtain = fbm(vec2(s.x * 2.6 - uTime * (0.05 + 0.08 * gust), s.y * 0.7 + uTime * 0.02));
-    float veil = R * (0.02 + 0.78 * pow(dist, 1.9)) * (0.70 + 0.60 * curtain) * smoothstep(0.97, 0.80, depth);
+    float veil = 0.0;
+    if (depth < 0.97) {   // (zero in the last few metres: skip the noise there)
+      float curtain = fbm(vec2(s.x * 2.6 - uPh.y, s.y * 0.7 + uTime * 0.02));
+      veil = R * (0.02 + 0.78 * pow(dist, 1.9)) * (0.70 + 0.60 * curtain) * smoothstep(0.97, 0.80, depth);
+    }
     veil *= 1.0 - 0.6 * ww;
     veil = max(veil, sky * R * 0.80);
     col = mix(col, VEIL * (1.0 + 0.08 * (1.0 - s.y)), clamp(veil, 0.0, 0.92));
@@ -521,38 +588,45 @@ void main(){
       float sm = smoothstep(3.0, 16.0, skyD) * smoothstep(0.35, 1.0, R) * smoothstep(0.10, 0.48, yh);   // far scud is lost in the rain
       col = mix(col, VEIL * vec3(0.80, 0.83, 0.87), scud * 0.32 * sm);
     }
-    float sheetsDown = fbm(vec2(s.x * 9.0 + s.y * 1.2 - uTime * 0.3, s.y * 2.2 - uTime * 1.6));
-    col = mix(col, VEIL * 1.04, R * farW * 0.10 * smoothstep(0.45, 0.85, sheetsDown));
+    if (farW > 0.0) {
+      float sheetsDown = fbm(vec2(s.x * 9.0 + s.y * 1.2 - uTime * 0.3, s.y * 2.2 - uTime * 1.6));
+      col = mix(col, VEIL * 1.04, R * farW * 0.10 * smoothstep(0.45, 0.85, sheetsDown));
+    }
     // lamps: the rain between us and them scatters their light into a halo
     col += vec3(1.0, 0.80, 0.52) * glow * (0.10 + 0.20 * glow) * R;
 
     // ---- falling rain: lit by the sky, so it shows against dark things, barely against bright ----
     vec2 q = gl_FragCoord.xy / uRes.y;
     q.x += q.y * slant + uPar.x * 0.01;
-    float band = 0.55 + 0.9 * smoothstep(0.3, 0.8, fbm(vec2(q.x * 1.3 + uTime * (0.25 + 0.3 * gust), q.y * 0.5)));
     float d = 0.35 + 0.65 * R;
-    float sp2 = 0.55 + 0.45 * smoothstep(0.2, 0.8, R);     // drizzle falls slower...
-    float ln = 0.55 + 0.45 * smoothstep(0.2, 0.8, R);      // ...and draws shorter streaks
-    float far  = streaks(q, 1.0 / 300.0, 1.10 * sp2, 0.026 * ln, 0.9, 0.40 * d * band, 1.0) * smoothstep(0.34, 0.26, depth);
-    float far2 = streaks(q + 0.013, 1.0 / 210.0, 1.30 * sp2, 0.036 * ln, 1.0, 0.36 * d * band, 5.0) * smoothstep(0.45, 0.36, depth);
-    float mid  = streaks(q, 1.0 / 130.0, 1.75 * sp2, 0.080 * ln, 1.2, 0.36 * d * band, 2.0) * smoothstep(0.62, 0.54, depth);
-    float nearS = streaks(q, 1.0 / 62.0, 2.55 * sp2, 0.150 * ln, 1.6, 0.22 * d * band, 3.0) * smoothstep(0.86, 0.78, depth);
-    float lens = streaks(q, 1.0 / 14.0, 3.60 * sp2, 0.34 * ln, 11.0, 0.12 * d, 4.0);   // a few out-of-focus drops right by the lens
+    float ln = 0.55 + 0.45 * smoothstep(0.2, 0.8, R);      // drizzle falls slower (uPh.w) and draws shorter streaks
+    // each sheet only where its depth mask is not zero (the far sheets are hidden behind near things)
+    float far = 0.0, far2 = 0.0, mid = 0.0, nearS = 0.0;
+    if (depth < 0.86) {
+      float band = 0.55 + 0.9 * smoothstep(0.3, 0.8, fbm(vec2(q.x * 1.3 + uPh.x, q.y * 0.5)));
+      if (depth < 0.34) far  = streaks(q, 1.0 / 300.0, 1.10, 0.026 * ln, 0.9, 0.40 * d * band, 1.0) * smoothstep(0.34, 0.26, depth);
+      if (depth < 0.45) far2 = streaks(q + 0.013, 1.0 / 210.0, 1.30, 0.036 * ln, 1.0, 0.36 * d * band, 5.0) * smoothstep(0.45, 0.36, depth);
+      if (depth < 0.62) mid  = streaks(q, 1.0 / 130.0, 1.75, 0.080 * ln, 1.2, 0.36 * d * band, 2.0) * smoothstep(0.62, 0.54, depth);
+      nearS = streaks(q, 1.0 / 62.0, 2.55, 0.150 * ln, 1.6, 0.22 * d * band, 3.0) * smoothstep(0.86, 0.78, depth);
+    }
+    float lens = streaks(q, 1.0 / 14.0, 3.60, 0.34 * ln, 11.0, 0.12 * d, 4.0);   // a few out-of-focus drops right by the lens
     float amt = far * 0.30 + far2 * 0.40 + mid * 0.68 + nearS * 0.95 + lens * 0.5;
     amt *= 0.75 + 0.25 * smoothstep(0.3, 0.8, R);
     amt *= smoothstep(0.0, 0.2, R);
-    float nearW = clamp((mid * 0.4 + nearS + lens * 0.3) / max(amt, 1e-3), 0.0, 1.0);   // near drops catch more light
-    // A falling drop shows a blurred average of everything around it (about 0.66 here): brighter than
-    // dark foliage, about the same as the bright sky, a touch darker than the brightest of it.
-    vec3 dropCol = mix(vec3(0.64, 0.665, 0.69), vec3(0.76, 0.785, 0.81), nearW) + vec3(1.0, 0.78, 0.5) * sqrt(clamp(glow, 0.0, 1.0)) * 1.1;
-    float lampL = sqrt(clamp(glow, 0.0, 1.0));
-    float showDark = 0.10 + 0.78 * smoothstep(0.02, 0.30, 0.74 - lum(col));        // vanish over bright sky
-    float shower = 1.0 - smoothstep(0.3, 0.7, R);
-    float sunlit = shower * smoothstep(0.42, 0.70, lum(texture2D(uPlate, uv).rgb)) * smoothstep(0.66, 0.2, s.y);
-    float vis = mix(showDark, 1.5, sunlit) * mix(1.0, 0.30, shower * (1.0 - sunlit)) + lampL * 1.5;
-    dropCol = mix(dropCol, vec3(1.0, 0.9, 0.72), sunlit * 0.85);            // backlit drops glitter warm
-    col = mix(col, dropCol, clamp(amt * 0.75 * vis, 0.0, 0.9));
-    col += vec3(0.9, 0.92, 0.95) * clamp(amt, 0.0, 1.0) * 0.035;   // and a glint of the sky in it
+    if (amt > 0.0) {   // (most pixels of a frame have no drop on them)
+      float nearW = clamp((mid * 0.4 + nearS + lens * 0.3) / max(amt, 1e-3), 0.0, 1.0);   // near drops catch more light
+      // A falling drop shows a blurred average of everything around it (about 0.66 here): brighter than
+      // dark foliage, about the same as the bright sky, a touch darker than the brightest of it.
+      vec3 dropCol = mix(vec3(0.64, 0.665, 0.69), vec3(0.76, 0.785, 0.81), nearW) + vec3(1.0, 0.78, 0.5) * sqrt(clamp(glow, 0.0, 1.0)) * 1.1;
+      float lampL = sqrt(clamp(glow, 0.0, 1.0));
+      float showDark = 0.10 + 0.78 * smoothstep(0.02, 0.30, 0.74 - lum(col));        // vanish over bright sky
+      float shower = 1.0 - smoothstep(0.3, 0.7, R);
+      float sunlit = shower * smoothstep(0.42, 0.70, lum(texture2D(uPlate, uv).rgb)) * smoothstep(0.66, 0.2, s.y);
+      float vis = mix(showDark, 1.5, sunlit) * mix(1.0, 0.30, shower * (1.0 - sunlit)) + lampL * 1.5;
+      dropCol = mix(dropCol, vec3(1.0, 0.9, 0.72), sunlit * 0.85);            // backlit drops glitter warm
+      col = mix(col, dropCol, clamp(amt * 0.75 * vis, 0.0, 0.9));
+      col += vec3(0.9, 0.92, 0.95) * clamp(amt, 0.0, 1.0) * 0.035;   // and a glint of the sky in it
+    }
   }
   gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
 }`;
@@ -576,6 +650,8 @@ const st = {
   mode: LEVELS[Q.get('rain')] !== undefined ? Q.get('rain') : 'live',
   live: null, rain: 0, target: 0, par: [0, 0], parTarget: [0, 0], push: 0,
   raf: 0, last: 0, fps: 30, frames: 0, lastFetch: 0, scale: 1, late: 0,
+  K: null,    // the clock (see clockAdvance)
+  fail: '',   // why the still picture is showing instead, if it is: for the browser checks
 };
 window.__cine = st;   // read by the browser checks
 
@@ -641,42 +717,78 @@ document.addEventListener('visibilitychange', () => {
 });
 
 let G = null;
-if (REDUCED) return;   // the still picture stays; no WebGL, no extra downloads
+if (REDUCED) { st.fail = 'reduced-motion'; return; }   // the still picture stays; no WebGL, no extra downloads
 
 try { G = initGL(); } catch (e) { G = null; }
-if (!G) return;
+if (!G) { st.fail = st.fail || 'no-webgl'; return; }
 
 function initGL() {
   const gl = canvas.getContext('webgl', { antialias: false, alpha: false, premultipliedAlpha: false, powerPreference: 'low-power' });
   if (!gl) return null;
-  const sh = (type, src) => {
-    const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
-    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
-    return s;
-  };
+  // The shader needs 32-bit floats. With only 16-bit ones (some older phone GPUs have no highp in
+  // fragment shaders) its pixel positions, hashes and clock fall apart (checked by emulating them):
+  // keep the still picture there. ?test&prec=low pretends to be such a GPU.
+  const hp = gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT);
+  if (!hp || hp.precision < 20 || (Q.has('test') && Q.get('prec') === 'low')) { st.fail = 'no-highp'; return null; }
+  canvas.addEventListener('webglcontextlost', e => {
+    e.preventDefault();   // ask for it back
+    // hide the canvas at once (its contents are gone; a fade would show them blank over the picture)
+    canvas.style.transition = 'none'; canvas.classList.remove('on'); void canvas.offsetWidth; canvas.style.transition = '';
+    G.ready = false; st.gl = null; st.fail = 'context-lost'; stop();
+  });
+  canvas.addEventListener('webglcontextrestored', () => { boot(); });
+  return { gl, U: null, ready: false, imgs: null };
+}
+
+// Compile and link without blocking the page. Uncached, this shader takes seconds to compile on
+// Windows (measured 4.5 s on the laptop's Intel GPU): asked for its status straight away, the browser
+// would freeze the page for that long. With KHR_parallel_shader_compile the status is polled instead.
+function link() {
+  const gl = G.gl;
+  const mk = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
+  const vs = mk(gl.VERTEX_SHADER, VERT), fs = mk(gl.FRAGMENT_SHADER, FRAG);
   const prog = gl.createProgram();
-  gl.attachShader(prog, sh(gl.VERTEX_SHADER, VERT));
-  gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FRAG));
-  gl.linkProgram(prog);
-  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+  gl.attachShader(prog, vs); gl.attachShader(prog, fs); gl.linkProgram(prog);
+  const par = gl.getExtension('KHR_parallel_shader_compile');
+  return new Promise((res, rej) => {
+    const check = () => {
+      if (gl.isContextLost()) return rej(new Error('context lost'));
+      if (par && !gl.getProgramParameter(prog, par.COMPLETION_STATUS_KHR)) return void setTimeout(check, 40);
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return rej(new Error(gl.getShaderInfoLog(fs) || gl.getProgramInfoLog(prog)));
+      res(prog);
+    };
+    setTimeout(check, 0);
+  });
+}
+
+function useProgram(prog) {
+  const gl = G.gl;
   gl.useProgram(prog);
-  const buf = gl.createBuffer();
-  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
   const loc = gl.getAttribLocation(prog, 'p');
   gl.enableVertexAttribArray(loc);
   gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
   const U = {};
-  ['uPlate', 'uAux', 'uNrm', 'uFx', 'uSky', 'uPeople', 'uCover', 'uRes', 'uTime', 'uRain', 'uPx', 'uPush', 'uPar']
+  ['uPlate', 'uAux', 'uNrm', 'uFx', 'uSky', 'uPeople', 'uCover', 'uRes', 'uTime', 'uRain', 'uPx', 'uPush', 'uPar', 'uGust', 'uPh', 'uLight']
     .forEach(n => { U[n] = gl.getUniformLocation(prog, n); });
-  gl.uniform1i(U.uPlate, 0); gl.uniform1i(U.uAux, 1); gl.uniform1i(U.uNrm, 2); gl.uniform1i(U.uFx, 3); gl.uniform1i(U.uSky, 4); gl.uniform1i(U.uPeople, 5);
-  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); canvas.classList.remove('on'); st.gl = null; stop(); });
-  return { gl, U, ready: false };
+  ['uPlate', 'uAux', 'uNrm', 'uFx', 'uSky', 'uPeople'].forEach((n, i) => gl.uniform1i(U[n], i));
+  G.U = U;
+  // The first draw with a new program costs ~90 ms more on Windows (the driver finishes the shader
+  // then): do it now, into one pixel, while the textures are still loading and the picture shows.
+  gl.viewport(0, 0, 1, 1);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
 }
 
 function loadImage(src) {
   // resolve on onload; decode() is never awaited (it can stall in a hidden tab)
   return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
+}
+// Decoded off the main thread (createImageBitmap): uploading an undecoded <img> decodes it during
+// texImage2D, on the main thread (measured ~270 ms for the 1920 plate, ~400 ms for all six).
+function toBitmap(img) {
+  if (typeof createImageBitmap !== 'function') return Promise.resolve(img);
+  return createImageBitmap(img, { premultiplyAlpha: 'none', colorSpaceConversion: 'default' }).catch(() => img);
 }
 
 function texture(unit, img) {
@@ -687,10 +799,12 @@ function texture(unit, img) {
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, img);
+  // RGBA: a decoded bitmap is RGBA already, and RGB made the browser repack it (twice as slow)
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
 }
 
 function resize() {
+  if (!G.ready) return;
   const r = canvas.getBoundingClientRect();   // on phones the picture is a band above the words
   const tier = rasterTier(NARROW.matches, devicePixelRatio, navigator.hardwareConcurrency);
   const [w, h] = backingSize(r.width, r.height, devicePixelRatio, tier, st.scale);
@@ -700,22 +814,48 @@ function resize() {
   gl.uniform4fv(G.U.uCover, coverRect(w, h, 0.505, 0.55, 0.965));
   gl.uniform2f(G.U.uRes, w, h);
   gl.uniform1f(G.U.uPx, w / Math.max(1, r.width));
-  if (G.ready) draw(performance.now());
+  paint();
 }
 
-function draw(now) {
-  const gl = G.gl, U = G.U;
-  const k = 1 - Math.pow(0.97, (now - (st.last || now)) / 16.667 || 1);
+// Advance the rain level, the parallax and the clock to `now` (the time of this frame).
+function step(now) {
+  const gap = st.last ? now - st.last : 0;
+  const k = 1 - Math.pow(0.97, gap / 16.667 || 1);
   st.rain += (st.target - st.rain) * Math.min(1, k * 0.6);
   if (Math.abs(st.target - st.rain) < 0.002) st.rain = st.target;
   st.par[0] += (st.parTarget[0] - st.par[0]) * k;
   st.par[1] += (st.parTarget[1] - st.par[1]) * k;
-  const t = (now / 1000) % 3600;
-  gl.uniform1f(U.uTime, t);
-  gl.uniform1f(U.uRain, st.rain);
-  gl.uniform1f(U.uPush, st.push);
-  gl.uniform2f(U.uPar, st.par[0] + 0.25 * Math.sin(t * 0.07), st.par[1] + 0.2 * Math.sin(t * 0.05));
+  // a paused loop (tab hidden, hero scrolled away) resumes where it was, not where the wall clock
+  // is; slow frames (down to 4 a second) still keep real time
+  clockAdvance(st.K, Math.min(gap / 1000, 0.25), st.rain);
+}
+
+// One time state into the uniforms. par: parallax, or null for the pointer plus a slow drift.
+function setTime(T, par) {
+  const gl = G.gl, U = G.U, ph = phases(T);
+  gl.uniform1f(U.uTime, T.c);
+  gl.uniform1f(U.uGust, gustAt(T.g));
+  gl.uniform4f(U.uPh, ph[0], ph[1], ph[2], ph[3]);
+  const lx = 0.55 * Math.sin(T.g * 0.045), ll = Math.hypot(lx, 0.55, 0.62);
+  gl.uniform3f(U.uLight, lx / ll, 0.55 / ll, 0.62 / ll);   // the warm light drifting across the surfaces
+  if (par) gl.uniform2f(U.uPar, par[0], par[1]);
+  else gl.uniform2f(U.uPar, st.par[0] + 0.25 * Math.sin(T.g * 0.07), st.par[1] + 0.2 * Math.sin(T.g * 0.05));
+}
+
+function paint(par) {
+  const gl = G.gl, K = st.K;
+  gl.uniform1f(G.U.uRain, st.rain);
+  gl.uniform1f(G.U.uPush, st.push);
+  setTime(K.a, par);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
+  if (K.b) {   // the clock's wrap: the new loop fades in over the old one
+    setTime(K.b, par);
+    gl.enable(gl.BLEND);
+    gl.blendColor(0, 0, 0, dissolveWeight(K));
+    gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.disable(gl.BLEND);
+  }
   st.frames++;
 }
 
@@ -724,10 +864,11 @@ function frame(now) {
   if (!shouldRun(st)) return;
   const gap = now - st.last;
   if (gap >= 1000 / st.fps - 2) {
-    // frames arriving late for a second or more: draw fewer pixels
-    st.late = gap > 1000 / st.fps * 1.5 && st.last ? st.late + 1 : 0;
+    // frames arriving late for a second or more: draw fewer pixels (not counted while the two
+    // clocks are crossfaded, which draws twice for two seconds an hour)
+    st.late = gap > 1000 / st.fps * 1.5 && st.last && !st.K.b ? st.late + 1 : 0;
     if (st.late > st.fps && st.scale > 0.4) { st.scale = Math.max(0.4, st.scale * 0.8); st.late = 0; resize(); }
-    draw(now); st.last = now;
+    step(now); paint(); st.last = now;
   }
   st.raf = requestAnimationFrame(frame);
 }
@@ -753,34 +894,63 @@ addEventListener('scroll', () => {
 
 // ?test&plate=NAME loads hero/NAME.jpg instead, so frames can be compared plate by plate
 const testPlate = Q.has('test') && /^[\w-]+$/.test(Q.get('plate') || '') ? `hero/${Q.get('plate')}.jpg` : '';
-Promise.all([
-  loadImage(testPlate || plateFor(NARROW.matches, innerWidth, devicePixelRatio)),
-  loadImage('hero/layers.jpg'),
-  loadImage('hero/normal.jpg'),
-  loadImage('hero/fx.png'),
-  loadImage('hero/sky.png'),
-  loadImage('hero/people.png'),
-]).then(([plate, aux, nrm, fx, sky, people]) => {
-  texture(0, plate); texture(1, aux); texture(2, nrm); texture(3, fx); texture(4, sky); texture(5, people);
-  G.ready = true;
-  st.gl = G.gl;
-  resize();
-  draw(performance.now());
-  canvas.classList.add('on');
-  start();
-  if (Q.has('test')) {
-    window.__cineFrame = (t, rain, w, h, par) => {
-      stop(); st.mode = 'test';
-      canvas.width = w; canvas.height = h;
-      const gl = G.gl, U = G.U;
-      gl.viewport(0, 0, w, h);
-      gl.uniform4fv(U.uCover, coverRect(w, h, 0.505, 0.55, 0.965));
-      gl.uniform2f(U.uRes, w, h); gl.uniform1f(U.uPx, 1);
-      gl.uniform1f(U.uTime, t); gl.uniform1f(U.uRain, rain); gl.uniform1f(U.uPush, 0);
-      gl.uniform2f(U.uPar, (par || [0, 0])[0], (par || [0, 0])[1]);
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
-      return canvas.toDataURL('image/png');
-    };
-  }
-}).catch(() => { /* the still picture stays */ });
+const SOURCES = [testPlate || plateFor(NARROW.matches, innerWidth, devicePixelRatio),
+  'hero/layers.jpg', 'hero/normal.jpg', 'hero/fx.png', 'hero/sky.png', 'hero/people.png'];
+
+// Link the shader and load the pictures side by side; the still picture shows until the first
+// frame is drawn, and stays if anything fails. Called again when a lost context comes back
+// (the decoded pictures are kept).
+function boot() {
+  const gl = G.gl;
+  G.ready = false;
+  if (!G.imgs) G.imgs = Promise.all(SOURCES.map(s => loadImage(s).then(toBitmap)));
+  const tick = () => new Promise(res => setTimeout(res, 0));
+  return Promise.all([link().then(useProgram), G.imgs]).then(async ([, imgs]) => {
+    for (let i = 0; i < imgs.length; i++) {   // one upload per task, so none holds up the page long
+      if (gl.isContextLost()) return;
+      texture(i, imgs[i]);
+      await tick();
+    }
+    if (gl.isContextLost()) return;
+    G.ready = true;
+    st.gl = gl; st.fail = '';
+    resize();   // sizes the canvas and draws the first frame
+    canvas.classList.add('on');
+    start();
+    if (Q.has('test')) testHooks();
+  }).catch(e => {   // the still picture stays
+    st.fail = gl.isContextLost() ? 'context-lost' : 'setup';
+    if (Q.has('test')) st.error = String(e && e.message || e);
+  });
+}
+st.K = { a: clockAt(0, 0), b: null };
+boot();
+
+// Test hooks (?test only): exact frames for the browser checks.
+function testHooks() {
+  const size = (w, h) => {
+    const gl = G.gl, U = G.U;
+    canvas.width = w; canvas.height = h;
+    gl.viewport(0, 0, w, h);
+    gl.uniform4fv(U.uCover, coverRect(w, h, 0.505, 0.55, 0.965));
+    gl.uniform2f(U.uRes, w, h); gl.uniform1f(U.uPx, 1);
+  };
+  // the frame at time t (s since the clock's origin) and rain level, parallax par
+  window.__cineFrame = (t, rain, w, h, par) => {
+    stop(); st.mode = 'test'; size(w, h);
+    st.K = { a: clockAt(t, rain), b: null }; st.rain = st.target = rain; st.push = 0;
+    paint(par || [0, 0]);
+    return canvas.toDataURL('image/png');
+  };
+  // the runtime's own path: start the clock at t0 (or keep it, t0 = null), advance n frames of
+  // 1/30 s, draw the last one (with the wrap's crossfade, if it is due)
+  window.__cineRun = (t0, rain, w, h, n) => {
+    stop(); st.mode = 'test'; size(w, h);
+    if (t0 !== null) st.K = { a: clockAt(t0, rain), b: null };
+    st.rain = st.target = rain; st.push = 0; st.par = [0, 0];
+    for (let i = 0; i < n; i++) clockAdvance(st.K, 1 / 30, rain);
+    paint();
+    return { url: canvas.toDataURL('image/png'), c: st.K.a.c, b: st.K.b ? st.K.b.c : null, w: dissolveWeight(st.K) };
+  };
+}
 })();

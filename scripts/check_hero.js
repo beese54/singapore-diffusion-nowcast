@@ -77,4 +77,34 @@ ok(!H.shouldRun({ ...base, reduced: true }), 'stops under reduced motion');
     .map(m => m.slice(1, 6).map(Number).join(','));
   ok(shader.length === 3 && shader.join(';') === built.join(';'), `people boxes: shader ${shader.join(';')} vs build ${built.join(';')}`);
 }
+// the clock: gusts in 0..1; stepping frame by frame matches the integral; the phases never jump
+{
+  let g = [], k = 0;
+  for (let t = 0; t < 600; t += 0.37) g.push(H.gustAt(t));
+  ok(g.every(x => x >= 0 && x <= 1) && Math.max(...g) > 0.9 && Math.min(...g) < 0.1, 'gusts span 0..1');
+  const K = { a: H.clockAt(0, 1), b: null };
+  for (let i = 0; i < 30 * 120; i++) H.clockAdvance(K, 1 / 30, 1);
+  const ex = H.clockAt(120, 1);
+  ok(Math.abs(K.a.ig - ex.ig) < 1e-3 && Math.abs(K.a.fall - ex.fall) < 1e-9 && Math.abs(K.a.c - 120) < 1e-9, `frame steps match the integral ${K.a.ig} ${ex.ig}`);
+  // the phases move by about (speed x one frame), never by (speed change x elapsed time)
+  let worst = 0, T = H.clockAt(2990, 1), p0 = H.phases(T);
+  for (let i = 0; i < 30 * 60; i++) { T = H.clockStep(T, 1 / 30, 1); const p1 = H.phases(T); worst = Math.max(worst, ...p1.map((v, j) => Math.abs(v - p0[j]))); p0 = p1; }
+  ok(worst < 0.04, `phase steps per frame at t ~ 3000 s: max ${worst.toFixed(4)}`);
+  // the wrap: the new loop fades in from 0 to 1 over DISSOLVE seconds, then takes over at clock DISSOLVE
+  const W = { a: H.clockAt(H.LOOP - 0.5, 1), b: null }; let wPrev = 0, maxStep = 0, took = false;
+  for (let i = 0; i < 30 * 4; i++) {
+    H.clockAdvance(W, 1 / 30, 1); const w = H.dissolveWeight(W);
+    if (W.b) { maxStep = Math.max(maxStep, w - wPrev); wPrev = w; }
+    if (!W.b && W.a.c < 3 && !took) { took = Math.abs(W.a.c - H.DISSOLVE) < 0.04; }
+  }
+  ok(took && maxStep < 0.03 && Math.abs(W.a.c - 3.5) < 1e-6, `clock wraps with a ${H.DISSOLVE} s crossfade (max weight step ${maxStep.toFixed(3)})`);
+  // LOOP must be a whole number of every repeating cycle in the shader (flowTex periods, the clouds' P)
+  const fs = require('fs'), path = require('path');
+  const js = fs.readFileSync(path.join(__dirname, '..', 'dashboard', 'hero.js'), 'utf8');
+  const periods = [...js.matchAll(/flowTex\([^;]*?, ([\d.]+), [^;]*?\);/g)].map(m => +m[1])
+    .concat([...js.matchAll(/float P = ([\d.]+);\s+\/\/ copies/g)].map(m => +m[1]));
+  ok(periods.length >= 4 && periods.every(p => Math.abs(H.LOOP / p - Math.round(H.LOOP / p)) < 1e-6), `LOOP ${H.LOOP} s is a multiple of ${periods.join(', ')}`);
+  // no speed x elapsed time in the shader where the speed changes (gusts): those must be uPh phases
+  ok(!/uTime \* \([^)]*gust/.test(js) && !/uTime \* [\d.]+ \* \(1\.0 \+ gust\)/.test(js), 'no gust-dependent speed multiplies uTime');
+}
 console.log(`check_hero: ${n} checks passed`);

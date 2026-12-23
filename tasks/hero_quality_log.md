@@ -213,3 +213,59 @@ Kept: the distance veil ("strongest part"), no flicker, flow direction and speed
   the edges of the crop).
 - Renders: scratchpad r4/people/ (v1-v8 drafts, fin/ final frames, h5/ old-shader frames at the same t,
   add*_*.png what the change adds, ext*/ lean extremes, page/ screenshots).
+
+### Round 4, builder 4: speed, robustness, other GPUs (2026-12-23)
+- **Long-open flicker fixed** (found by rendering t = 3004 s, the page open ~50 min): rain bands, veil
+  curtains and splash mist moved by `uTime * (a + b * gust)`, so every gust change shifted them by
+  b x elapsed time. At t = 3004 s in a downpour the veil over the far towers jumped 4.7/255 a frame on
+  average (max 8.7; sky 3.9), 30x the 0.14 at t = 43 s: read as a flashing veil. Now those phases, and the
+  rain's fall (its speed follows the rain level, which also jumped every streak during a mode change),
+  are integrals worked out on the CPU (`uPh`); gusts (`uGust`, the same float32 hash in JS) and the sun's
+  drift (`uLight`) come from the CPU too. After: 0.07 (towers) and 0.05 (sky) at t = 3004 s, the same as
+  at t = 43 s. Same frame as before wherever the gusts had been steady (t = 3.3 s, all rain levels: max
+  diff 1/255); with the old phase formula plugged back in, max diff 1 at t = 27.1 s, so nothing else moved.
+- **Clock wrap**: was `now % 3600` with a hard jump (measured at the old wrap: near ledge 4.5/255 step dry,
+  canal 3.9 downpour, plus the parallax drift jumping). Now the shader clock counts frames since load
+  (a paused loop resumes where it was), wraps at 3060 s (multiple of every repeating cycle, checked) and
+  crossfades old and new clock over 2 s (two draws for those 2 s). Runtime path rendered across the wrap
+  (`__cineRun`, downpour and dry, 960x540): every consecutive-frame difference within the ordinary range
+  (whole frame 1.6-2.2/255 downpour, 0.14-0.17 dry). Mid-crossfade the rain shows twice the streaks at
+  half strength for about a second (crop read: reads as a lighter gust band); dry sky changes 0.07/255 a
+  frame instead of 0.01. Once every 51 minutes.
+- **16-bit GPUs**: emulated in numpy: with fp16 the hash gives 18 distinct values instead of ~2600 (93% of
+  rain cells would hold a drop instead of 39%), the far rain lattice steps 0.25 cell (~5 px) at t = 5 s and
+  2 cells at t = 60 s, picture pixel positions step 0.5 px. Not fixable by wrapping time, so GPUs without
+  fragment highp (precision < 20 bits) keep the still picture. Forcing `precision mediump` in SwiftShader
+  changes 0.08% of pixels at t = 3000 s (single drops at hash edges) because SwiftShader runs mediump at
+  ~32 bits: it cannot show the 16-bit failure, hence the emulation.
+- **Start-up on Windows** (real Chrome, Intel UHD via ANGLE/D3D11, `EXT_disjoint_timer_query`): an uncached
+  compile of the shader took **5.5 s and froze the page** (status asked for at once). Now linked in the
+  background (`KHR_parallel_shader_compile`, polled): fresh load with an uncached shader, the canvas came on
+  at 4.7 s and the main thread never stalled more than 53 ms meanwhile; no long task from the hero. One call
+  for the umbrella drips instead of three cut the compile 5.7 -> 4.4 s (same pixels). Texture uploads from
+  undecoded `<img>` took ~420 ms on the main thread (plate 269 ms); now decoded off-thread
+  (`createImageBitmap`), uploaded as RGBA (RGB made Chrome repack: 74-87 ms vs 38-46 ms for all six), one
+  per task. The first draw with a new program cost 36-92 ms more: now a one-pixel warm-up draw while the
+  pictures load. **The 77 ms spike**: most likely that first draw or an upload; could not watch frame pacing
+  live (the Chrome window was covered, rAF ran at 1 fps), so it is inferred, not confirmed.
+- **Cost** (GPU timer, 1549x775, interleaved, medians): downpour 6.92 -> 6.21 ms, drizzle 6.68 -> 5.94,
+  dry ~3.5 unchanged. Where it goes (downpour): falling rain ~2.5 ms, veil noise + scud ~1.5, surface
+  impacts ~0.6, the rest of the rain block ~0.5, the picture/water/clouds ~2. Cuts, all pixel-identical:
+  rain sheets and their gust bands skipped where their depth mask is zero, the drop shading skipped where no
+  drop falls, veil curtains skipped in the last metres, per-pixel gust
+  noise and light vector moved to the CPU. SwiftShader cannot rank this (it runs both sides of every branch:
+  a shader that returns at its first line cost as much as the whole one).
+- **Failure paths, read in screenshots** (SwiftShader Playwright): reduced motion (emulated: canvas
+  display none, only the poster plate requested, no errors; the rain buttons then change only the words:
+  left as is, noted in the README), no WebGL, no highp (`?test&prec=low`), fx.png 404 (only the browser's
+  own 404 line in the console), a shader link error, context lost (canvas hidden at once, no fade of blank
+  contents) then restored (relinked, pictures re-uploaded from the kept bitmaps, drawing again): all keep
+  the still picture and log no JS errors; `window.__cine.fail` names the cause.
+- **Checks**: check_hero 44 (6 new: gust range, frame steps = integral, phase steps per frame at 3000 s,
+  wrap crossfade, LOOP is a multiple of the shader's cycles, no gust x uTime; the phase check fails on the
+  old formula: step 13.4), numbers 686/686, motion_check identical to the old shader at t = 20 s, desktop
+  and phone screenshots in three modes read.
+- **Not checked**: real phones and other GPUs (only Intel UHD and SwiftShader); frame pacing on the real
+  GPU live (window covered); a real 16-bit GPU (emulated).
+- Renders and scripts: scratchpad r4/perf/ (rt.py A/B and timing with a replaced hero.js, wrap.py,
+  fallbacks.py, fp16.py; ab/, big/, wrap0/, wrap1/, oldwrap/, mp/, fb/, page/).

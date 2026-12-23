@@ -78,6 +78,21 @@ same file below 760 px, so phones download one plate.
 **Test hook.** With `?test` in the address, `window.__cineFrame(t, rain, w, h, par)` stops the loop and
 returns one frame as a data URL, for frame-by-frame review (flicker, motion, 100% crops); `&plate=NAME`
 loads `hero/NAME.jpg` instead of the usual plate, to compare plates frame by frame.
+`window.__cineRun(t0, rain, w, h, n)` runs the runtime's own clock instead (start at `t0`, or `null` to
+carry on; advance `n` frames of 1/30 s; draw the last, with the wrap's crossfade when due), and
+`&prec=low` makes the page behave as on a GPU without 32-bit fragment floats. `window.__cine.fail` says
+why the still picture is showing instead of the canvas (`reduced-motion`, `no-webgl`, `no-highp`,
+`setup`, `context-lost`; empty when the canvas runs).
+
+**Time.** The shader's clock (`uTime`) counts from page load and wraps every **3060 s** (51 min), a
+common multiple of its repeating cycles (water 0.3 / 0.8 / 0.85 s, clouds 10 s: checked by
+`check_hero.js`), so 32-bit floats keep sub-pixel precision; at the wrap the old and new clock are
+crossfaded over 2 s (two draws for those 2 s). Movements whose speed changes (rain bands, veil curtains
+and splash mist with the gusts; the rain's fall with the rain level) take their phase from integrals
+worked out on the CPU (`uPh`), not speed × time: speed × time jumped whenever the speed changed, more
+the longer the page was open (at 50 min the veil over the far towers flickered by ~5/255 a frame).
+Gusts (`uGust`) and the sun's drift (`uLight`) come from the CPU too, on a clock that never wraps.
+A paused loop resumes where it stopped.
 
 **Live rain.** The browser asks data.gov.sg's free real-time rainfall feed
 (`api-open.data.gov.sg/v2/real-time/api/rainfall`, CORS open, no key) on load and every 5 minutes
@@ -99,8 +114,18 @@ ResizeObserver resizes the backing store (once per frame at most).
 visible and motion is allowed (`shouldRun`); otherwise the requestAnimationFrame is cancelled.
 
 **Fail visible / reduced motion.** The still picture (`<img>`) is always underneath; the canvas fades in
-only after its first frame. Under `prefers-reduced-motion: reduce` no WebGL context is made and no
-textures beyond the still picture are fetched; the live gauge line still shows.
+only after its first frame. It stays (canvas never shown) without WebGL, on GPUs with no 32-bit floats
+in fragment shaders (`highp`; with 16-bit floats the shader's hash, pixel positions and clock fall
+apart), on a link error or a picture that fails to load. A lost WebGL context hides the canvas at once;
+when the browser restores it the shader is linked again and the kept pictures re-uploaded. Under
+`prefers-reduced-motion: reduce` no WebGL context is made and no textures beyond the still picture are
+fetched; the live gauge line still shows (the rain buttons then change only the words).
+
+**Start-up.** Uncached, the shader takes ~4.5 s to compile on Windows (ANGLE/Direct3D, the laptop's
+Intel GPU; cached by the browser after that). It links in the background (`KHR_parallel_shader_compile`,
+status polled), the pictures decode off the main thread (`createImageBitmap`) and upload one per task,
+and a one-pixel warm-up draw takes the driver's first-draw cost (~40-90 ms) while the pictures load.
+Before this, a first visit froze the page for ~5.5 s and texture uploads took ~400 ms on the main thread.
 
 **Weight.** Desktop: picture 463 KB + layers 132 KB + normals 99 KB + effects 77 KB; phones load the
 379 KB phone picture instead (220 KB before 23 Dec 2026, which was soft on 3x screens).
@@ -115,6 +140,8 @@ textures beyond the still picture are fetched; the live gauge line still shows.
 | 30 fps at 1656 × 725; 4.5 ms a frame (downpour), 4.8 ms (no rain) | Chrome, visible tab, `readPixels`-synced timing | pass (browser) |
 | Scrolled away: 0 frames and no pending rAF; back on screen: ~30 fps again | Chrome, visible tab, `window.__cine` | pass (browser) |
 | Reduced motion | code path only (`return` before WebGL); not run in a browser | not browser-verified |
+| (2026-12-23) Reduced motion, no WebGL, no highp, a picture 404, a link error, context lost then restored: still picture shown, no JS errors, `__cine.fail` names the cause; restored context draws again | Playwright (SwiftShader), screenshots read | pass |
+| (2026-12-23) Clock wrap: consecutive frames across the wrap change no more than ordinary frames | `__cineRun`, frame differences by region | pass |
 
 ## The story: "Follow one storm" (`story.js`, Pattern BB)
 
