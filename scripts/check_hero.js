@@ -47,6 +47,18 @@ for (const [w, h, dpr, small] of [[1920, 937, 1, false], [2560, 1300, 2, false],
   const [bw, bh] = H.backingSize(w, h, dpr, small);
   ok(bw * bh <= (small ? 0.6e6 : 1.2e6) * 1.001 && bw <= Math.round(w * 1.5), `budget ${w}x${h}@${dpr} -> ${bw}x${bh}`);
 }
+// phones (narrow, dpr >= 2, > 4 cores): up to 2x CSS and 0.8 MP; a 393x443 band at 3x gets 2x
+for (const [w, h, dpr] of [[393, 443, 3], [430, 485, 3], [360, 416, 2]]) {
+  const [bw, bh] = H.backingSize(w, h, dpr, 'phone');
+  ok(bw * bh <= 0.8e6 * 1.001 && bw <= Math.round(w * 2), `phone budget ${w}x${h}@${dpr} -> ${bw}x${bh}`);
+}
+ok(H.backingSize(393, 443, 3, 'phone')[0] === 786, 'phone band at 3x is drawn at 2x');
+ok(H.rasterTier(true, 3, 8) === 'phone' && H.rasterTier(true, 3, 4) === 'small' && H.rasterTier(true, 1.5, 8) === 'small'
+  && H.rasterTier(false, 2, 8) === 'desk' && H.rasterTier(false, 1, 4) === 'small', 'raster tiers');
+// plates: phones the 1664 px plate, desktops 1920 (1280 only for small backing stores)
+ok(H.plateFor(true, 393, 3) === 'hero/plate_1664.jpg' && H.plateFor(false, 1440, 1) === 'hero/plate_1920.jpg'
+  && H.plateFor(false, 1280, 1.5) === 'hero/plate_1920.jpg' && H.plateFor(false, 1100, 1) === 'hero/plate_1280.jpg'
+  && H.plateFor(false, 844, 3) === 'hero/plate_1920.jpg', 'plate choice (same as the poster srcset)');
 // lowering the scale lowers the pixel count
 ok(H.backingSize(1920, 937, 1.5, false, 0.5)[0] * H.backingSize(1920, 937, 1.5, false, 0.5)[1] <= 0.3e6 * 1.01, 'scale 0.5 = quarter pixels');
 // the loop runs only when everything allows it

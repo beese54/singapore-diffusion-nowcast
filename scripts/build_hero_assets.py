@@ -3,11 +3,14 @@
 Inputs are three images made with Google Gemini (Nano Banana) on 22 Dec 2026,
 kept out of git in data/raw/hero_src/ (2688 x 1512 each):
   plate.jpg   the picture: a canal in a Singapore housing estate in a storm
+  plate_clean.jpg  the same picture with its baked-in rain taken out (scripts/build_hero_clean.py);
+              used by default, so "No rain" is dry and the shader's rain is the only rain
   depth.jpg   inverse depth, white = near, black = sky
   normal.jpg  camera-space surface normals (R = right, G = up, B = toward camera)
 
 Outputs, read by dashboard/hero.js:
-  plate_1920.jpg, plate_1280.jpg   the picture at two sizes
+  plate_1920.jpg, plate_1280.jpg   the picture for wide screens
+  plate_1664.jpg   the picture for phones (full frame, so it lines up with the maps below)
   layers.jpg   960 x 540: R = depth, G = flowing-water mask, B = faces-up mask
                (JPEG without chroma subsampling, so the channels stay apart)
   normal.jpg   640 x 360, for the drifting light (it only shades softly)
@@ -15,7 +18,7 @@ Outputs, read by dashboard/hero.js:
 The water mask is traced by hand on the 1600 x 900 picture and kept off the
 near railing and ledge using the depth map.
 
-    python scripts/build_hero_assets.py [--src data/raw/hero_src] [--out dashboard/hero]
+    python scripts/build_hero_assets.py [--src data/raw/hero_src] [--out dashboard/hero] [--raw-plate]
 """
 import argparse
 from pathlib import Path
@@ -36,12 +39,17 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--src", default="data/raw/hero_src")
     ap.add_argument("--out", default="dashboard/hero")
+    ap.add_argument("--raw-plate", action="store_true", help="use plate.jpg as made, with its baked-in rain")
     a = ap.parse_args()
     src, out = Path(a.src), Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
 
-    plate = Image.open(src / "plate.jpg").convert("RGB")
-    for w, q in ((1920, 80), (1280, 80)):
+    name = "plate.jpg" if a.raw_plate else "plate_clean.jpg"
+    if not (src / name).exists():
+        raise SystemExit(f"{src / name} is missing: run python scripts/build_hero_clean.py first (or pass --raw-plate)")
+    plate = Image.open(src / name).convert("RGB")
+    # 1664: phones (the 52svh band shows ~48% of the width: ~800 px of it, 1:1 with a 2x backing store)
+    for w, q in ((1920, 80), (1280, 80), (1664, 82)):
         plate.resize((w, w * 9 // 16), Image.LANCZOS).save(
             out / f"plate_{w}.jpg", quality=q, optimize=True, progressive=True)
 

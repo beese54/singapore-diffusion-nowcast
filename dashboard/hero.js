@@ -6,11 +6,13 @@
 //
 // Runtime rules (Pattern BB, adapted to a shader that animates over time):
 // - Raster budget: the canvas backing store is the hero's CSS size x min(dpr,
-//   1.5), scaled down to at most 1.2 MP (0.6 MP on small or weak devices), at
+//   1.5), scaled down to at most 1.2 MP (0.6 MP on small or weak devices; phones
+//   with dpr >= 2 and > 4 cores: up to 2x and 0.8 MP, see rasterTier), at
 //   30 frames a second. A shader's cost is its pixel count: on the laptop that
 //   built it a 1.8 MP frame took 18 ms, too much. If frames still come late
-//   the runtime lowers the resolution further (down to 40%). The picture is
-//   soft anyway, so the CSS upscale does not show.
+//   the runtime lowers the resolution further (down to 40%). On desktops the
+//   picture is soft enough that the CSS upscale does not show; on 3x phones it
+//   did, hence the phone tier and its own plate (plateFor).
 //    Because the picture is cropped to the hero's shape inside the
 //   shader, a resize handler IS needed here (ResizeObserver, once per frame).
 // - The loop runs only while the hero is on screen, the tab is visible and
@@ -77,19 +79,38 @@ function coverRect(cw, ch, fx, fy, m) {
   return [sx, sy, (1 - sx) * fx, (1 - sy) * fy];
 }
 
-// Backing-store size for the canvas: the raster budget.
-function backingSize(cssW, cssH, dpr, small, scale) {
-  const k = Math.min(dpr || 1, 1.5) * (scale || 1);
+// Raster tier. 'phone': a narrow screen (the picture is a 52svh band) with dpr >= 2 and more
+// than 4 cores: up to 2x CSS, 0.8 MP, because there the 1.5x backing store, not the picture,
+// was what made the band soft on 3x screens. 'small': other narrow screens and weak devices.
+function rasterTier(narrow, dpr, cores) {
+  if (narrow && (dpr || 1) >= 2 && (cores || 8) > 4) return 'phone';
+  return narrow || (cores || 8) <= 4 ? 'small' : 'desk';
+}
+
+// Backing-store size for the canvas: the raster budget. tier: 'desk' | 'small' | 'phone'
+// (true/false still mean small/desk).
+function backingSize(cssW, cssH, dpr, tier, scale) {
+  const phone = tier === 'phone', small = tier === true || tier === 'small';
+  const k = Math.min(dpr || 1, phone ? 2 : 1.5) * (scale || 1);
   let w = Math.max(1, Math.round(cssW * k)), h = Math.max(1, Math.round(cssH * k));
-  const cap = (small ? 0.6e6 : 1.2e6) * (scale || 1) * (scale || 1);
+  const cap = (phone ? 0.8e6 : small ? 0.6e6 : 1.2e6) * (scale || 1) * (scale || 1);
   if (w * h > cap) { const s = Math.sqrt(cap / (w * h)); w = Math.round(w * s); h = Math.round(h * s); }
   return [w, h];
+}
+
+// Which picture to load. Narrow screens: the full-frame 1664 px plate (the same file the poster's
+// <picture> picks there, so it downloads once); it is about 1:1 with a 2x phone's backing store
+// on the band shown. Wider screens: what the poster's srcset (1280w, 1920w, sizes 100vw) picks,
+// so the canvas reuses that download instead of fetching the other size.
+function plateFor(narrow, cssW, dpr) {
+  if (narrow) return 'hero/plate_1664.jpg';
+  return cssW * (dpr || 1) > 1280 ? 'hero/plate_1920.jpg' : 'hero/plate_1280.jpg';
 }
 
 // The loop's on/off rule, kept pure so the harness can check it.
 function shouldRun(st) { return !!(st.gl && st.onScreen && st.pageVisible && !st.reduced); }
 
-if (typeof module !== 'undefined') module.exports = { rainFromReadings, statusText, coverRect, backingSize, shouldRun, LEVELS };
+if (typeof module !== 'undefined') module.exports = { rainFromReadings, statusText, coverRect, backingSize, rasterTier, plateFor, shouldRun, LEVELS };
 if (typeof document === 'undefined') return;
 
 // ---------- the shader ----------
@@ -409,6 +430,7 @@ const root = document.getElementById('cine');
 if (!root) return;
 const Q = new URLSearchParams(location.search);
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const NARROW = matchMedia('(max-width: 760px)');   // the CSS's phone layout: the picture is a band
 const GAUGES = 'https://api-open.data.gov.sg/v2/real-time/api/rainfall';
 const canvas = document.getElementById('cine-gl');
 const statusEl = document.getElementById('cine-status');
@@ -537,8 +559,8 @@ function texture(unit, img) {
 
 function resize() {
   const r = canvas.getBoundingClientRect();   // on phones the picture is a band above the words
-  const small = innerWidth < 760 || (navigator.hardwareConcurrency || 8) <= 4;
-  const [w, h] = backingSize(r.width, r.height, devicePixelRatio, small, st.scale);
+  const tier = rasterTier(NARROW.matches, devicePixelRatio, navigator.hardwareConcurrency);
+  const [w, h] = backingSize(r.width, r.height, devicePixelRatio, tier, st.scale);
   if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
   const gl = G.gl;
   gl.viewport(0, 0, w, h);
@@ -596,9 +618,10 @@ addEventListener('scroll', () => {
   st.push = Math.min(1, Math.max(0, scrollY / Math.max(1, root.offsetHeight)));
 }, { passive: true });
 
-const big = innerWidth * Math.min(devicePixelRatio || 1, 1.5) > 1300;
+// ?test&plate=NAME loads hero/NAME.jpg instead, so frames can be compared plate by plate
+const testPlate = Q.has('test') && /^[\w-]+$/.test(Q.get('plate') || '') ? `hero/${Q.get('plate')}.jpg` : '';
 Promise.all([
-  loadImage(big ? 'hero/plate_1920.jpg' : 'hero/plate_1280.jpg'),
+  loadImage(testPlate || plateFor(NARROW.matches, innerWidth, devicePixelRatio)),
   loadImage('hero/layers.jpg'),
   loadImage('hero/normal.jpg'),
   loadImage('hero/fx.png'),

@@ -32,7 +32,9 @@ opens on the final step; sliders remain user-driven.
 ## The opening screen (`hero.js`, Pattern BB adapted to a shader)
 
 **What it is.** One full-screen WebGL fragment shader draws the hero from three layers made with
-Google Gemini and built by `scripts/build_hero_assets.py` into `hero/`: the picture (1920 or 1280 px),
+Google Gemini and built by `scripts/build_hero_assets.py` into `hero/`: the picture (1920 or 1280 px on
+wide screens, 1664 px on phones; made from a copy with the rain the AI painted into it taken out by
+`scripts/build_hero_clean.py`, so "No rain" is dry and the shader's rain is the only rain),
 a packed `layers.jpg` (R depth, G flowing-water mask, B faces-up mask) and a surface-normal map. On top it
 adds flowing canal water, a slowly drifting warm light, a gentle depth parallax on pointer and scroll,
 grey distance haze, ripples on hard ground, and rain in four sheets (the far sheets hide behind nearer
@@ -47,10 +49,15 @@ metres go darker and wetter instead, with splashes on the near ledge. Rounds, cr
 measurements: `tasks/hero_quality_log.md`.
 
 **Phones.** Below 760 px the picture is a band (52svh) above the words, not behind them, so the canal
-is never under text; the canvas is sized from its own box.
+is never under text; the canvas is sized from its own box. The band shows about 48% of the picture's
+width, and on 3x screens the 1.5x backing store (not the picture) made it soft, so phones with dpr ≥ 2
+and more than 4 cores draw at up to 2x (0.8 MP cap) from a full-frame 1664 px plate (about 1:1 there;
+full frame, so it lines up with the depth, normal and effects maps). The poster `<picture>` picks the
+same file below 760 px, so phones download one plate.
 
 **Test hook.** With `?test` in the address, `window.__cineFrame(t, rain, w, h, par)` stops the loop and
-returns one frame as a data URL, for frame-by-frame review (flicker, motion, 100% crops).
+returns one frame as a data URL, for frame-by-frame review (flicker, motion, 100% crops); `&plate=NAME`
+loads `hero/NAME.jpg` instead of the usual plate, to compare plates frame by frame.
 
 **Live rain.** The browser asks data.gov.sg's free real-time rainfall feed
 (`api-open.data.gov.sg/v2/real-time/api/rainfall`, CORS open, no key) on load and every 5 minutes
@@ -61,7 +68,8 @@ No rain / Drizzle / Downpour (`?rain=dry|drizzle|downpour`). Credit and licence 
 Licence 1.0) are in the hero and the footer.
 
 **Raster budget.** Backing store = hero CSS size × min(dpr, 1.5), capped at **1.2 MP** (0.6 MP below
-760 px wide or on ≤ 4 cores), at **30 frames a second**. Measured on the build laptop (Chrome, visible tab):
+760 px wide or on ≤ 4 cores; phones with dpr ≥ 2 and > 4 cores: × min(dpr, 2), capped at 0.8 MP), at
+**30 frames a second**. Measured on the build laptop (Chrome, visible tab):
 1.8 MP took 18 ms a frame; after the cap and skipping water and sky work outside their masks, **4.5 ms
 at 1656 × 725**. If frames still arrive late for about a second, the resolution drops by 20% steps to 40%.
 Unlike the radar panels, the picture is cropped to the hero's shape inside the shader, so a
@@ -74,7 +82,8 @@ visible and motion is allowed (`shouldRun`); otherwise the requestAnimationFrame
 only after its first frame. Under `prefers-reduced-motion: reduce` no WebGL context is made and no
 textures beyond the still picture are fetched; the live gauge line still shows.
 
-**Weight.** Desktop: picture 465 KB + layers 132 KB + normals 99 KB; phones load the 220 KB picture.
+**Weight.** Desktop: picture 463 KB + layers 132 KB + normals 99 KB + effects 77 KB; phones load the
+379 KB phone picture instead (220 KB before 23 Dec 2026, which was soft on 3x screens).
 
 ### Hero verification (2026-12-22)
 

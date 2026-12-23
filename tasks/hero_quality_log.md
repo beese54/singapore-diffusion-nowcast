@@ -95,3 +95,42 @@ Kept: the distance veil ("strongest part"), no flicker, flow direction and speed
 - The sky clouds do not drift (displacing them pulls building edges into the sky).
 - On phones the band is the 1920 px picture cropped to its middle; fine at 2x, soft on 3x screens.
 - Only checked on this laptop's Intel GPU and in software rendering; no real phone or other GPUs.
+
+### Round 4, builder 1: a clean, sharper picture (2026-12-23)
+- **Baked rain removed** (`scripts/build_hero_clean.py` -> `data/raw/hero_src/plate_clean.jpg`, same
+  2688x1512 grid as depth/normal; `build_hero_assets.py` now uses it, `--raw-plate` for the original).
+  Measured on the source: streaks lean 2 degrees from vertical (sky and trees agree), 1-2 px wide; visible
+  only on the sky and over foliage and shade (none seen on facades, railings or water at 3x zoom).
+  Sky: thin bright ridges coherent along the streak take the median of the pixels 3-5 px aside. Foliage:
+  the side median failed there (the veil is so dense the median holds streaks too; a first try also ate
+  leaf highlights and looked combed), so what is removed is the bright detail that stays coherent along
+  the streak over 21 px (leaf texture does not), positive part only (dark branches kept). Protected: thin
+  uprights in the depth map (lamp posts), strong edges (shelter columns, trunks), water, near rail/ledge,
+  far footbridge. Three false starts are worth knowing: "depth < 0.06 = sky" ate the upper left building
+  (depth map gives it ~0.04), a green test that gave grey 25% weight hit window grids, and a left-bank
+  shade zone smoothed bark (left bank had no visible streaks; dropped).
+  Result: 3.6% of pixels changed (mean 4.3, max 61 levels), all in sky/foliage/shade; outfall, canal,
+  near rail differ only by re-encoding (max 6-7). 100% before/after crops read: sky dashes gone, the big
+  right-bank tree's streak veil gone, leaves/palms/person/umbrella/columns/lamps/antenna unchanged.
+  Line energy at the rain angle vs +-20 degrees on the big tree: 1.43 -> 1.08 (1.0 = no direction).
+- **Left in:** the warm-lit trees left of centre keep some drooping vertical texture; at 1920 it reads as
+  wet foliage painted into the picture, and removing more would flatten the trees.
+- **Phones:** the task assumed plate_1920 cropped; phones actually loaded plate_1280, about 1:1 with their
+  1.5x backing store (590x665 on a 393x852 3x phone). Renders upscaled to 3x showed the backing store, not
+  the plate, made the band soft: the full 2688 source at 1.5x backing looked no better (just aliased),
+  2x backing was a clear gain, and at 2x a 1664 plate matched 1920. So: new full-frame `plate_1664.jpg`
+  (379 KB; full frame keeps uv alignment with layers/normal/fx and works in landscape), a 'phone' raster
+  tier (narrow + dpr >= 2 + > 4 cores: up to 2x, 0.8 MP; still under the desktop's 1.2 MP, and the
+  late-frame fallback still applies), and the poster `<picture>` takes the same file below 760 px, so one
+  download. Checked in Chromium: 1440@1 and 1280@1.5 load plate_1920, 1100@1 plate_1280, 390@3 and 360@2
+  plate_1664 (backing 780x878 / 720x832); a landscape phone (844@3) used to fetch both 1920 (poster) and
+  1280 (canvas): the canvas now follows the srcset rule, one download everywhere.
+- **plate_1920:** re-made from the clean source with the same settings. A light unsharp mask was tried
+  (radius 0.8, 45%): no visible gain at desktop backing sizes, +45 KB, not shipped.
+- **Measured after:** flow unchanged (canal toward camera 1.0-1.6 px/frame mid, 2.3-2.4 near; sky and
+  trees still); phone frames: still regions change 0.04 levels a frame, no pixel > 8 (no shimmer). Dry
+  near-canal brightness change reaches 4.4/255 a frame, the same with the old plates (pre-existing).
+  check_hero 37 checks (6 new: phone tier, plate choice), numbers checker 686/686.
+- **Not checked:** real phones. iOS Safari may report few cores (then iPhones keep the old 1.5x tier with
+  the new plate); phone GPU cost at 2x is inferred, not measured.
+- Renders: scratchpad r4/plates/ (final/, phone/, desk/, work/ for the cleaning crops).
