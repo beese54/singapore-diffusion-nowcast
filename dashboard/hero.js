@@ -820,6 +820,8 @@ window.__cine = st;   // read by the browser checks
 function setTarget() {
   if (st.mode === 'live') st.target = st.live && st.live.ok ? st.live.level : (st.live ? 0.6 : 0);
   else st.target = LEVELS[st.mode];
+  // the still picture (reduced motion, or no WebGL) greys over too, so it never shows sun under "Raining now"
+  root.dataset.wet = st.target >= 0.5 ? 'heavy' : st.target > 0.05 ? 'light' : '';
   render();
 }
 

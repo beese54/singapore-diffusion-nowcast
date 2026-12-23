@@ -60,6 +60,9 @@ small { color: var(--muted); font-weight: normal; }
   color: #f2f5f7; isolation: isolate; }
 .cine-poster, .cine-gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .cine-poster { object-fit: cover; object-position: 50.5% 55%; transform: scale(1.036); transform-origin: 50.5% 55%; }
+/* when only the still picture shows (reduced motion or no WebGL), rain greys it over instead of animating */
+.cine[data-wet="light"] .cine-poster { filter: saturate(0.8) brightness(0.94); }
+.cine[data-wet="heavy"] .cine-poster { filter: saturate(0.35) contrast(0.78) brightness(1.03); }
 .cine-gl { opacity: 0; transition: opacity 0.9s ease; }
 .cine-gl.on { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .cine-gl { display: none; } }

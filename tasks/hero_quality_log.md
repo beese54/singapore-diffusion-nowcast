@@ -426,3 +426,9 @@ stable sky/buildings, flow direction and gradient, drizzle look, desktop text la
     clock crossfade doubles the streaks for about a second: both rare, both visible if one is watching.
 - Renders: scratchpad r4/final/ (still_*, seq_* downpour run, dseq_* dry run, crops/, page/ screenshots,
   console_*.png, tools/console.py and clicks.py).
+
+### After round 4 (2026-12-23): reduced motion follows the mode
+- With reduced motion (or no WebGL) the still picture used to stay sunny under "Raining now". It now greys over
+  in rain (drizzle: slightly muted; downpour: desaturated, flatter), set from the same target as the shader.
+  Checked in Playwright with reduced motion emulated: dry / drizzle / downpour give no filter / light / heavy,
+  no page errors; downpour screenshot read.
