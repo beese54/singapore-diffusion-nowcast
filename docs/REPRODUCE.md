@@ -90,6 +90,13 @@ python src/inference/nowcast.py --time "2026-09-22 16:15" \
 `--time` is the last observed frame in SGT (`--utc` for UTC; default: newest frame). Output:
 `results/nowcast_<time>/lead<N>.zarr` and `summary.png`. Measured: 19.6 s for 8 members × 3 leads.
 
+**Private live log (Phase 5).** `python scripts/live_nowcast_log.py` is one tick: fetch the last hour of
+radar, read the rain gauges, and only when it rains (a wet gauge, or >= 5 heavy pixels in the newest
+image) forecast once per new image and log the warnings at every known drain-sensor site
+(`data/processed/live_nowcast/`, gitignored). `--force` forecasts even when dry (a test; left out of
+scoring). `python scripts/live_nowcast_report.py` scores the log against drain alerts that came after it
+started. Scheduled as *SG-Weather Live Nowcast* (every 5 min) and *SG-Weather Live Report* (Mondays 09:30).
+
 ## 7. Tests
 
 ```bash
